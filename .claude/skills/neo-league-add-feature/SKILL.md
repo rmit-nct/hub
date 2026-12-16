@@ -1,6 +1,6 @@
 ---
 name: neo-league-add-feature
-description: Use when implementing any NEO League S3 platform feature or requirement (apps/neo-league, apps/db nl_* tables). Walks Feature Map approval → tagged tests → implementation → gates → live verification → Evidence Report PR.
+description: Use when implementing any NEO League S3 platform feature or requirement (apps/neo-league, apps/db nl_* tables). Walks Feature Map approval → tagged tests → implementation → gates → live verification → Codex review → Evidence Report PR → Verify report artifact.
 ---
 
 # Add a NEO League feature
@@ -45,3 +45,12 @@ Read `apps/neo-league/AGENTS.md` first. Follow these steps in order.
 7. **PR** into `feat/neo-league-s3-platform` with:
    `bun run gates --report /tmp/evidence.md` pasted in, the step 5 screenshots
    and DB state per requirement ID, and a "Known gaps" section.
+8. **Verify report** for the user, published with the `Artifact` tool (load
+   the `artifact-design` and `artifact-capabilities` skills first). One card
+   per requirement ID: its tagged tests and results, the step 5 screenshots
+   (`assets` capability), the resulting `nl_*` rows, and the Codex findings
+   with what you did about each. Each card has a ✓/✗ verdict and a note box,
+   saved with the `db` capability. Put the link in the PR description.
+   On a new push to the PR, republish to the same URL; don't create a new one.
+   When the user says they are done, read the verdicts with `ArtifactData`.
+   Any ✗ → fix it and repeat from step 4. All ✓ → the PR is ready to merge.
