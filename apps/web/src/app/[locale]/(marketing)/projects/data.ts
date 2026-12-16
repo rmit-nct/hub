@@ -985,4 +985,259 @@ export const projects: Project[] = [
       'To build a modular platform that allows for the addition of advanced sensors/features',
     githubUrl: 'https://github.com/rmit-nct/NeoWeather.git',
   },
+  {
+    name: 'Neo Gesture Car',
+    description:
+      'Drive the club Bluetooth car with bare-hand gestures seen by a camera instead of a phone controller. It reuses the NEO HandNav hand tracker and gesture classifier, adds a car mode that turns gestures into drive commands, and sends them over an HC-05 serial link to upgraded car firmware with automatic stop and a fixed safe speed.',
+    type: 'hardware',
+    techStack: [
+      'Arduino Uno',
+      'HC-05 Bluetooth',
+      'L298N',
+      'Python',
+      'MediaPipe',
+      'OpenCV',
+      'pyserial',
+    ],
+    status: 'ongoing',
+    semester: 'C/2026',
+    manager: 'Vu Anh Duc',
+    members: [
+      {
+        name: 'Vu Anh Duc',
+        role: 'Leader, Developer',
+      },
+      {
+        name: 'Nha Truc',
+        role: 'Developer',
+      },
+      {
+        name: 'Lai Huy Vu',
+        role: 'Developer',
+      },
+      {
+        name: 'Nguyen Duc Hoang Anh',
+        role: 'Developer',
+      },
+      {
+        name: 'Nguyen Dinh Song Phuong',
+        role: 'Developer',
+      },
+    ],
+    purpose:
+      'To join two existing club projects, NEO HandNav and the club remote-controlled car, into one product, giving members hands-on experience with computer vision, Bluetooth serial communication and safety-first embedded firmware.',
+    githubUrl: 'https://github.com/rmit-nct/NeoGestureCar',
+  },
+  {
+    name: 'Neo Recon Monitor',
+    description:
+      'A lightweight automated reconnaissance and attack surface monitoring system that discovers subdomains, collects DNS records and detects active web services across authorized domains. It stores scan snapshots, compares successive scans to detect changes and sends notifications through a Discord webhook.',
+    type: 'software',
+    techStack: [
+      'Python',
+      'subfinder',
+      'httpx',
+      'dnspython',
+      'SQLite',
+      'Discord Webhooks',
+    ],
+    status: 'ongoing',
+    semester: 'C/2026',
+    manager: 'Nguyen Le Hien Thu',
+    members: [
+      {
+        name: 'Nguyen Le Hien Thu',
+        role: 'Leader, Developer',
+      },
+      {
+        name: 'Nguyen Dang Quoc An',
+        role: 'Developer',
+      },
+      {
+        name: 'Nguyen Tuan Kiet',
+        role: 'Developer',
+      },
+      {
+        name: 'Le Nhat Minh',
+        role: 'Developer',
+      },
+      {
+        name: 'Luong Quoc Viet',
+        role: 'Developer',
+      },
+    ],
+    purpose:
+      'To provide a simple and reliable way to monitor external assets over time within authorized scope only, teaching members defensive security practices such as allowlist validation, change detection and alerting.',
+    githubUrl: 'https://github.com/rmit-nct/Neo-Recon-Monitor',
+  },
+  {
+    name: 'Neo Chatbot Assistant',
+    description:
+      'A public AI chatbot for the NCT Hub website that answers questions about the club, including its history, Executive Board, departments, previous projects and events. It uses retrieval-augmented generation over a club knowledge base and cites the source of every answer, with no login required.',
+    type: 'web',
+    techStack: [
+      'Python',
+      'FastAPI',
+      'React',
+      'TypeScript',
+      'Vite',
+      'Tailwind CSS',
+      'shadcn/ui',
+      'Supabase',
+      'pgvector',
+      'OpenRouter',
+    ],
+    status: 'ongoing',
+    semester: 'C/2026',
+    manager: 'Dang Minh Tam',
+    members: [
+      {
+        name: 'Dang Minh Tam',
+        role: 'Leader, Developer',
+      },
+      {
+        name: 'Nguyen Ngoc Quang Dang',
+        role: 'Developer',
+      },
+      {
+        name: 'Truong Kiem Minh',
+        role: 'Developer',
+      },
+      {
+        name: 'Hoang Dinh Thinh',
+        role: 'Developer',
+      },
+      {
+        name: 'Tran Vinh Trong',
+        role: 'Developer',
+      },
+    ],
+    purpose:
+      'To give new members and visitors one place to get answers about the club instead of searching Facebook posts and Drive, while teaching members how to build a RAG pipeline on the NCT Hub stack.',
+    githubUrl: 'https://github.com/rmit-nct/Neo-ChatBot-Assistant',
+  },
+  {
+    name: 'Neo Ambient Mixer',
+    description:
+      'A web-based relaxation app with atmospheric visual scenes and an ambient sound mixer. Users switch between scenes such as Rainy Cabin and Ocean Escape, mix six independent sound channels, apply presets, set a sleep timer and keep their preferences between sessions.',
+    type: 'web',
+    techStack: ['HTML5', 'CSS3', 'JavaScript', 'localStorage'],
+    status: 'ongoing',
+    semester: 'C/2026',
+    manager: 'Ta Quang Thanh',
+    members: [
+      {
+        name: 'Ta Quang Thanh',
+        role: 'Leader, Developer',
+      },
+      {
+        name: 'Ngo Yen Thy',
+        role: 'Developer',
+      },
+      {
+        name: 'Tran Hong Bao Ngoc',
+        role: 'Developer',
+      },
+      {
+        name: 'Bui Ngoc Khoi Nguyen',
+        role: 'Developer',
+      },
+    ],
+    purpose:
+      'To create a simple and visually appealing platform that helps users relax, focus or unwind, while teaching members modular front-end development and browser audio handling.',
+    githubUrl: 'https://github.com/rmit-nct/Neo-Ambient-Mixer',
+  },
+  {
+    name: 'Neo Bin',
+    description:
+      'A smart, touchless trash bin driven by an Arduino UNO. An HC-SR04 ultrasonic sensor detects a hand or person in front of the bin, a servo lifts the lid automatically and closes it again after a short delay, all running on portable battery power.',
+    type: 'hardware',
+    techStack: ['Arduino UNO', 'HC-SR04', 'Servo Motor', '18650 Battery'],
+    status: 'ongoing',
+    semester: 'C/2026',
+    manager: 'Nguyen Huynh Minh Khoi',
+    members: [
+      {
+        name: 'Nguyen Huynh Minh Khoi',
+        role: 'Leader, Developer',
+      },
+      {
+        name: 'Nguyen Tuan Thanh',
+        role: 'Developer',
+      },
+      {
+        name: 'Phan Hung Khoa',
+        role: 'Developer',
+      },
+    ],
+    purpose:
+      'To introduce members to sensors, actuators, wiring and basic embedded programming through a modular platform that can be extended with extra sensors and features later.',
+  },
+  {
+    name: 'Neo Scoreboard',
+    description:
+      'A mechanical "digital clock"-style two-team scoreboard showing 00–99 for each team. Each of the four 7-segment digits is built from servo-driven segments, 28 SG90 servos in total, controlled by an Arduino UNO through two PCA9685 PWM boards and updated with four push buttons.',
+    type: 'hardware',
+    techStack: [
+      'Arduino UNO',
+      'PCA9685',
+      'SG90 Servo',
+      'LM2596',
+      '18650 Battery',
+    ],
+    status: 'ongoing',
+    semester: 'C/2026',
+    manager: 'Pham Thoi Ngo Huy',
+    members: [
+      {
+        name: 'Pham Thoi Ngo Huy',
+        role: 'Leader, Developer',
+      },
+      {
+        name: 'Nguyen Tuyen',
+        role: 'Developer',
+      },
+      {
+        name: 'Le Hoang Thinh',
+        role: 'Developer',
+      },
+      {
+        name: 'Nguyen Le Hoang Nguyen',
+        role: 'Developer',
+      },
+    ],
+    purpose:
+      'To teach members how to drive many servos at once over I2C and design a safe battery power system, building a modular platform that can later become a real clock, countdown timer or remote-controlled scoreboard.',
+  },
+  {
+    name: 'Neo Internal Workspace',
+    description:
+      'One installable web app where applicants, members, managers and the Executive Board work from the same data. Phase 1 covers recruitment for all three departments, membership and member fee, and the semester workflow of the Tech department, replacing scattered forms, spreadsheets and standalone tools.',
+    type: 'web',
+    techStack: ['Next.js', 'TypeScript', 'Supabase', 'Turborepo', 'PWA'],
+    status: 'ongoing',
+    semester: 'C/2026',
+    manager: 'Nguyen Phuc Thinh',
+    members: [
+      {
+        name: 'Nguyen Phuc Thinh',
+        role: 'Leader, Developer',
+      },
+      {
+        name: 'Tran Duc Khang',
+        role: 'Developer',
+      },
+      {
+        name: 'Nguyen Trong Giap',
+        role: 'Developer',
+      },
+      {
+        name: 'Hoang Hieu Minh',
+        role: 'Developer',
+      },
+    ],
+    purpose:
+      'To remove duplicated data and repeated manual work across semesters, and to protect applicant privacy by moving club operations into a single role-based workspace built inside the official NCT monorepo.',
+    githubUrl: 'https://github.com/rmit-nct/Neo-Internal-Workspace',
+  },
 ];
