@@ -13,6 +13,6 @@
     "esModuleInterop": true,
     "resolveJsonModule": true
   },
-  "include": ["src", ".next/types/**/*.ts"],
+  "include": ["src", "scripts", "vitest.config.ts", ".next/types/**/*.ts"],
   "exclude": ["node_modules", "dist", ".turbo"]
 }

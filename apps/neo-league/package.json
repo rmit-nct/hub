@@ -10,6 +10,11 @@
     "start": "next start",
     "preview": "next build && next start -p 7804 --turbopack",
     "type-check": "tsc --build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:arch": "depcruise src --config .dependency-cruiser.cjs",
+    "gates": "bun scripts/gates.ts",
+    "gates:selftest": "bun scripts/gates-selftest.ts",
     "stop": "cd ../db && bun sb:stop",
     "sb:status": "cd ../db && bun sb:status",
     "sb:start": "cd ../db && bun sb:start",
@@ -42,8 +47,11 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "babel-plugin-react-compiler": "1.0.0",
+    "dependency-cruiser": "^18.9.1",
+    "fast-check": "^4.11.0",
     "tailwindcss": "^4.3.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.10"
   },
   "packageManager": "bun@1.3.14"
 }
