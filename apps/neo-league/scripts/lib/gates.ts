@@ -97,7 +97,14 @@ export function runGate(name: GateName, options: GateOptions = {}): GateResult {
     }
     case 'arch': {
       const r = run(
-        ['bunx', 'depcruise', 'src', '--config', '.dependency-cruiser.cjs'],
+        [
+          'bunx',
+          '--bun',
+          'depcruise',
+          'src',
+          '--config',
+          '.dependency-cruiser.cjs',
+        ],
         APP_DIR
       );
       return finish(r.ok ? 'pass' : 'fail', r.output);

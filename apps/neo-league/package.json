@@ -12,7 +12,7 @@
     "type-check": "tsc --build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:arch": "depcruise src --config .dependency-cruiser.cjs",
+    "check:arch": "bunx --bun depcruise src --config .dependency-cruiser.cjs",
     "gates": "bun scripts/gates.ts",
     "gates:selftest": "bun scripts/gates-selftest.ts",
     "stop": "cd ../db && bun sb:stop",

@@ -65,7 +65,11 @@ jobs:
         run: |
           {
             echo "# NEO League Evidence Report"
-            [ -f "$RUNNER_TEMP/evidence.md" ] && cat "$RUNNER_TEMP/evidence.md"
+            if [ -f "$RUNNER_TEMP/evidence.md" ]; then
+              cat "$RUNNER_TEMP/evidence.md"
+            fi
             echo
-            [ -f "$RUNNER_TEMP/selftest.log" ] && sed -n '/^## Gate self-test/,$p' "$RUNNER_TEMP/selftest.log"
+            if [ -f "$RUNNER_TEMP/selftest.log" ]; then
+              sed -n '/^## Gate self-test/,$p' "$RUNNER_TEMP/selftest.log"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
