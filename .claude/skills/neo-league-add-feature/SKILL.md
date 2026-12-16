@@ -7,7 +7,7 @@ description: Use when implementing any NEO League S3 platform feature or require
 
 Read `apps/neo-league/AGENTS.md` first. Follow these steps in order.
 
-1. **Find the requirement** in `docs/neo-league/features/*.md`.
+1. **Find the requirement** in `apps/docs/neo-league/features/*.mdx`.
    - Missing or `status: draft` → write/adjust the entry (ID, Given/When/Then)
      and **stop**: ask the user to approve it. Never implement a draft.
 2. **Write tests first**, each tagged `[<ID>]` in its name/description:

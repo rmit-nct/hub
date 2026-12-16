@@ -1,8 +1,12 @@
-# Data model — Phase 2 scope
+---
+title: 'Data model — Phase 2 scope'
+description: 'Tables, constraints and the RPC write path for Phase 2'
+updated: '2026-12-16'
+---
 
 All objects live in `public` with the `nl_` prefix and have RLS enabled.
 Times are `timestamptz`; windows are compared in the database (see
-[team-lifecycle.md](team-lifecycle.md)). This is a specification, not a
+[team-lifecycle.md](/neo-league/spec/team-lifecycle)). This is a specification, not a
 migration — names may still change during review.
 
 Tables for later phases (check-in, checkpoints, submissions, judging, scores,
@@ -92,7 +96,7 @@ participants.
 | `name` | text | 3–40 chars, trimmed |
 | `name_key` | text | `lower(regexp_replace(trim(name), '\s+', ' ', 'g'))`, **unique** |
 | `invite_code` | text | `NEO-` + 4 chars from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (no 0/O/1/I/L), **unique** |
-| `status` | `nl_team_status` | see [team-lifecycle.md](team-lifecycle.md) |
+| `status` | `nl_team_status` | see [team-lifecycle.md](/neo-league/spec/team-lifecycle) |
 | `open_to_members` | boolean | default false; forced false when the team has 4 members |
 | `looking_for` | text | ≤ 200 chars, shown in Team Finder |
 | `is_matched` | boolean | team created by the matching run |
@@ -144,7 +148,7 @@ disagree with it.
 | `nl_match_runs` | `id`, `status`, `params` (jsonb), `summary` (jsonb), `created_by`, `created_at`, `published_at`, `published_by` |
 | `nl_match_proposals` | `id`, `run_id`, `user_id`, `team_id` (existing team) **or** `group_no` (new team), `status`, `expires_at` (publish + 48 h), `responded_at` |
 
-The matching algorithm itself is specified in [../features/matching.md](../features/matching.md)
+The matching algorithm itself is specified in [../features/matching.md](/neo-league/features/matching)
 and implemented in Phase 4; the tables are created in Phase 2 so the schema is
 stable.
 

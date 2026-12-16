@@ -3,7 +3,8 @@ import { join, relative } from 'node:path';
 
 /**
  * Feature Map: requirement IDs + acceptance criteria live in
- * docs/neo-league/features/*.md. Tests reference an ID with a tag like
+ * apps/docs/neo-league/features/*.mdx (published in the NCT docs site).
+ * Tests reference an ID with a tag like
  * `[R1.team.cap-40]` in the test name (Vitest) or description (pgTAP).
  */
 
@@ -162,7 +163,7 @@ export interface FeatureMapPaths {
 export function featureMapPaths(repoRoot: string): FeatureMapPaths {
   return {
     repoRoot,
-    featuresDir: join(repoRoot, 'docs/neo-league/features'),
+    featuresDir: join(repoRoot, 'apps/docs/neo-league/features'),
     testRoots: [
       join(repoRoot, 'apps/neo-league/src'),
       join(repoRoot, 'apps/neo-league/tests'),
@@ -175,7 +176,7 @@ export function checkFeatureMap(paths: FeatureMapPaths): CoverageResult {
   const rel = (file: string) => relative(paths.repoRoot, file);
 
   const features = listFiles(paths.featuresDir)
-    .filter((file) => file.endsWith('.md') && !file.endsWith('README.md'))
+    .filter((file) => /\.mdx?$/.test(file) && !/(^|\/)index\.mdx?$/.test(file))
     .flatMap((file) => parseFeatures(readFileSync(file, 'utf8'), rel(file)));
 
   const references = paths.testRoots

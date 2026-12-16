@@ -5,7 +5,7 @@ on:
     paths:
       - "apps/neo-league/**"
       - "apps/db/supabase/**"
-      - "docs/neo-league/**"
+      - "apps/docs/neo-league/**"
       - "packages/**"
       - "bun.lock"
       - ".github/workflows/neo-league-gates.yaml"
@@ -14,7 +14,7 @@ on:
     paths:
       - "apps/neo-league/**"
       - "apps/db/supabase/**"
-      - "docs/neo-league/**"
+      - "apps/docs/neo-league/**"
       - "packages/**"
       - "bun.lock"
       - ".github/workflows/neo-league-gates.yaml"

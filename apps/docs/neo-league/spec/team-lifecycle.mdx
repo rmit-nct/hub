@@ -1,4 +1,8 @@
-# Team lifecycle
+---
+title: 'Team lifecycle'
+description: 'Team state machine, timeline and concurrency rules'
+updated: '2026-12-16'
+---
 
 ## Timeline (Vietnam time, from `nl_event_settings`)
 
@@ -47,11 +51,11 @@ flags added in Phase 3; they do not change this state machine.
 
 | Action | forming | registered | withdrawn | not_participating / disqualified |
 |---|---|---|---|---|
-| Join (code, request, invite) | ✅ if < 4 | ✅ if < 4 (also when cap is full, D3) | ❌ | ❌ |
+| Join (code, request, invite) | ✅ if fewer than 4 | ✅ if fewer than 4 (also when cap is full, D3) | ❌ | ❌ |
 | Leave / remove member | ✅ | ✅ (may drop to forming, D4) | ❌ | ❌ |
 | Commit | ✅ if 3–4 members and slot free | — | ❌ | ❌ |
 | Withdraw | — | ✅ captain, until 8 Mar | — | — |
-| Open to new members | ✅ | ✅ if < 4 | ❌ | ❌ |
+| Open to new members | ✅ | ✅ if fewer than 4 | ❌ | ❌ |
 
 After the lock (5 Mar 23:59) only admins can change members, always with a
 reason in the audit log.

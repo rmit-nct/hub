@@ -2,7 +2,7 @@
 
 Rules for anyone (human or AI) working on the NEO League Season 3 competition
 platform in `apps/neo-league` and `apps/db`. The root `AGENTS.md` still applies;
-this file adds to it. Plan: `docs/neo-league/PLAN.md`.
+this file adds to it. Plan and spec: `apps/docs/neo-league/` (NCT docs site).
 
 **Most of these rules are enforced by gates.** If a gate disagrees with this
 file, the gate wins — fix the file.
@@ -10,7 +10,7 @@ file, the gate wins — fix the file.
 ## 1. Workflow (do not skip steps)
 
 1. **Feature Map first.** Write or update the requirement in
-   `docs/neo-league/features/<module>.md` with `status: draft`. A human
+   `apps/docs/neo-league/features/<module>.mdx` with `status: draft`. A human
    approves acceptance criteria and changes it to `status: approved`.
    **Do not implement anything that is not approved.**
 2. **Tests first.** Tag every test with its requirement ID:

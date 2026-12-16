@@ -1,4 +1,8 @@
-# RLS matrix — Phase 2 tables
+---
+title: 'RLS matrix — Phase 2 tables'
+description: 'Who can read what, and which RPC each role may call'
+updated: '2026-12-16'
+---
 
 Roles:
 - **anon**: not signed in.
@@ -9,7 +13,7 @@ Roles:
 
 Every table has RLS enabled and **only `select` policies**. No role,
 admin included, can insert/update/delete directly; all writes go through
-the RPCs in [data-model.md](data-model.md). The pgTAP tests check both
+the RPCs in [data-model.md](/neo-league/spec/data-model). The pgTAP tests check both
 directions: who **can** read a row and who **cannot**.
 
 ## Read access (`select`)
