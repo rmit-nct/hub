@@ -135,6 +135,10 @@ The project uses [Biome](https://biomejs.dev/) for fast linting and formatting.
     -   `@ncthub/utils` -> `packages/utils`
     -   `@ncthub/types` -> `packages/types`
 
+### NEO League S3 Platform
+Work in `apps/neo-league` or on `nl_*` database objects follows
+`apps/neo-league/AGENTS.md` (architecture rules, gates, Definition of Done).
+
 ## 4. Cursor/Agent Specifics
 -   **Environment Variables:** Check `turbo.json` `globalEnv` for required keys (e.g., `NEXT_PUBLIC_SUPABASE_URL`, `OPENAI_API_KEY`).
 -   **Supabase:** The project uses local Supabase (`apps/db`). Ensure it is running (`bun sb:start`) if working on database-related features.
