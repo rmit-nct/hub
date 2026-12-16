@@ -32,17 +32,14 @@ Read `apps/neo-league/AGENTS.md` first. Follow these steps in order.
    - Skill does not exist yet (first R1 slice) → stop and ask the user to run
      `/pstack:create-verification-skill`, writing to `.claude/skills/` (not
      `.cursor/skills/`). You cannot invoke it yourself.
-6. **Review** the diff against `feat/neo-league-s3-platform`. Run `/code-review`
-   yourself, plus two independent reviewers started together. Both are
-   read-only and get the same brief (diff range, the touched Feature Map
-   entries, `apps/neo-league/AGENTS.md`; report correctness bugs, RLS/race
-   holes and requirements without a real test, each with file:line):
-   - **Claude, fresh context:** an `Agent` subagent (`general-purpose`) that
-     has not seen this conversation.
-   - **Codex via Orca:** write the brief to a file, then
-     `$ORCA_CLI_COMMAND orchestration worker-start --environment local --worktree current --agent codex --spec-file <brief>`
-     and end your turn; Orca wakes you with its report. If Orca is not
-     running, say so in the PR instead of skipping silently.
+6. **Review** the diff against `feat/neo-league-s3-platform` with one
+   independent reviewer: Codex via Orca, read-only. Write its brief to a file
+   (diff range, the touched Feature Map entries, `apps/neo-league/AGENTS.md`;
+   report correctness bugs, RLS/race holes and requirements without a real
+   test, each with file:line), then run
+   `$ORCA_CLI_COMMAND orchestration worker-start --environment local --worktree current --agent codex --spec-file <brief>`
+   and end your turn; Orca wakes you with its report. If Orca is not running,
+   say so in the PR instead of skipping silently.
    Fix findings you can confirm. List the ones you reject, with the reason, in
    the PR under "Review".
 7. **PR** into `feat/neo-league-s3-platform` with:
