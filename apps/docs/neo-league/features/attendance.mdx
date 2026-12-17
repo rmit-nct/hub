@@ -31,11 +31,11 @@ Given a registered team's members open their team page
 Then they see that teams which do not attend without withdrawing may face consequences in future club events
 And no automatic penalty is applied by the system
 
-## R3.reinstate.admin — Admin can reinstate until the D13 deadline
+## R3.reinstate.admin — Admin can reinstate until 12 April
 status: draft
 
 Given a withdrawn team and fewer than 40 registered teams
-When an admin reinstates it before the reinstatement deadline (D13) with a reason
+When an admin reinstates it before 12 Apr 2027 23:59:59 Vietnam time with a reason (D13)
 Then the team becomes `registered` again and the change is in the audit log
 When no slot is free or the date has passed
 Then reinstatement is rejected (NL_REGISTRATION_FULL / NL_REINSTATE_CLOSED)

@@ -8,8 +8,8 @@ updated: '2026-12-18'
 
 ```
 live 21 Feb ── 22 Feb 00:00 ──────────────── 4 Apr 23:59 ── 5 Apr ──── 7 Apr 23:59 ── 12 Apr 23:59 ── 17 Apr
-  │ sign in,     │ create/join/commit teams     │ close + lock  │ matching │ accept ends  │ withdraw ends │ Hackathon
-  │ profile      │ Team Finder                  │ (D12)         │ run      │              │ final lists   │ Day
+  │ staff only   │ sign in, profile, teams,     │ close + lock, │ matching │ accept ends  │ withdraw and  │ Hackathon
+  │ (D11)        │ Team Finder                  │ auto-register │ draft    │              │ reinstate end │ Day
 ```
 
 ## States
@@ -21,7 +21,7 @@ live 21 Feb ── 22 Feb 00:00 ────────────────
    └─────────┘ ◀─────────────────────────────────────────────── └────────────┘
      │   ▲      member leaves/removed → 2 members (D4)              │     ▲
      │   │                                                          │     │ admin reinstates
-     │   │                                         captain withdraws│     │ (until D13,
+     │   │                                         captain withdraws│     │ (until 12 Apr,
      │   │                                         (until 12 Apr)   ▼     │  slot free)
      │   │                                                    ┌───────────┐
      │   │                                                    │ withdrawn │
@@ -42,7 +42,7 @@ live 21 Feb ── 22 Feb 00:00 ────────────────
 |---|---|---|
 | `forming` | 1–4 members, not committed (or fell below 3) | No |
 | `registered` | 3–4 members and captain committed | **Yes** |
-| `withdrawn` | Captain withdrew; admin may reinstate until the D13 deadline | No |
+| `withdrawn` | Captain withdrew; admin may reinstate until 12 Apr (D13) | No |
 | `not_participating` | At the close it had fewer than 3 members, or no slot was left (D12) | No |
 | `disqualified` | Admin decision with reason | No |
 
