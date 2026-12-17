@@ -1,15 +1,15 @@
 ---
 title: 'Team lifecycle'
 description: 'Team state machine, timeline and concurrency rules'
-updated: '2026-12-16'
+updated: '2026-12-17'
 ---
 
 ## Timeline (Vietnam time, from `nl_event_settings`)
 
 ```
-site live ── 4 Jan 00:00 ─────────────── 26 Feb ── 5 Mar 23:59 ── 8 Mar 23:59 ── 10 Mar 23:59 ── 13 Mar
-  │ sign in,     │ create/join/commit teams   │ matching │ close + lock  │ withdraw ends │ reinstate ends │ Hackathon
-  │ profile      │ Team Finder (until 26 Feb) │ run      │               │ final lists   │                │ Day
+live 21 Feb ── 22 Feb 00:00 ──────────────── 4 Apr 23:59 ── 5 Apr ──── 7 Apr 23:59 ── 12 Apr 23:59 ── 17 Apr
+  │ sign in,     │ create/join/commit teams     │ close + lock  │ matching │ accept ends  │ withdraw ends │ Hackathon
+  │ profile      │ Team Finder                  │ (D12)         │ run      │              │ final lists   │ Day
 ```
 
 ## States
@@ -21,15 +21,15 @@ site live ── 4 Jan 00:00 ─────────────── 26 Fe
    └─────────┘ ◀─────────────────────────────────────────────── └────────────┘
      │   ▲      member leaves/removed → 2 members (D4)              │     ▲
      │   │                                                          │     │ admin reinstates
-     │   │                                         captain withdraws│     │ (until 10 Mar,
-     │   │                                         (until 8 Mar)    ▼     │  slot free)
+     │   │                                         captain withdraws│     │ (until D13,
+     │   │                                         (until 12 Apr)   ▼     │  slot free)
      │   │                                                    ┌───────────┐
      │   │                                                    │ withdrawn │
      │   │                                                    └───────────┘
      │   │
      │   └── (team deleted when its last member leaves before the close)
      │
-     │ registration closes (5 Mar 23:59) while still forming
+     │ registration closes (4 Apr 23:59) while still forming (D12)
      ▼
  ┌───────────────────┐        any state ── admin, with reason ──▶ ┌──────────────┐
  │ not_participating │                                             │ disqualified │
@@ -40,7 +40,7 @@ site live ── 4 Jan 00:00 ─────────────── 26 Fe
 |---|---|---|
 | `forming` | 1–4 members, not committed (or fell below 3) | No |
 | `registered` | 3–4 members and captain committed | **Yes** |
-| `withdrawn` | Captain withdrew; admin may reinstate until 10 Mar | No |
+| `withdrawn` | Captain withdrew; admin may reinstate until the D13 deadline | No |
 | `not_participating` | Was still forming when registration closed | No |
 | `disqualified` | Admin decision with reason | No |
 
@@ -54,10 +54,10 @@ flags added in Phase 3; they do not change this state machine.
 | Join (code, request, invite) | ✅ if fewer than 4 | ✅ if fewer than 4 (also when cap is full, D3) | ❌ | ❌ |
 | Leave / remove member | ✅ | ✅ (may drop to forming, D4) | ❌ | ❌ |
 | Commit | ✅ if 3–4 members and slot free | — | ❌ | ❌ |
-| Withdraw | — | ✅ captain, until 8 Mar | — | — |
+| Withdraw | — | ✅ captain, until 12 Apr | — | — |
 | Open to new members | ✅ | ✅ if fewer than 4 | ❌ | ❌ |
 
-After the lock (5 Mar 23:59) only admins can change members, always with a
+After the lock (4 Apr 23:59) only admins can change members, always with a
 reason in the audit log.
 
 ## Concurrency rules

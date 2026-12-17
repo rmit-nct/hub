@@ -1,7 +1,7 @@
 ---
 title: 'Data model — Phase 2 scope'
 description: 'Tables, constraints and the RPC write path for Phase 2'
-updated: '2026-12-16'
+updated: '2026-12-17'
 ---
 
 All objects live in `public` with the `nl_` prefix and have RLS enabled.
@@ -46,14 +46,14 @@ nl_event_settings (single row)      nl_audit_log (append-only)
 
 | Column | Type | Default / rule |
 |---|---|---|
-| `registration_opens_at` | timestamptz | 2027-01-04 00:00 +07 |
-| `finder_opens_at` / `finder_closes_at` | timestamptz | 2027-01-04 00:00 +07 / 2027-02-26 23:59:59 +07 |
-| `registration_closes_at` | timestamptz | 2027-03-05 23:59:59 +07 (also the team lock) |
-| `withdraw_deadline_at` | timestamptz | 2027-03-08 23:59:59 +07 |
-| `reinstate_until_at` | timestamptz | 2027-03-10 23:59:59 +07 |
+| `registration_opens_at` | timestamptz | 2027-02-22 00:00 +07 |
+| `finder_opens_at` / `finder_closes_at` | timestamptz | 2027-02-22 00:00 +07 / 2027-04-04 23:59:59 +07 |
+| `registration_closes_at` | timestamptz | 2027-04-04 23:59:59 +07 (also the team lock) |
+| `withdraw_deadline_at` | timestamptz | 2027-04-12 23:59:59 +07 |
+| `reinstate_until_at` | timestamptz | pending D13 |
 | `max_teams` | int | 40 |
 | `min_team_size` / `max_team_size` | int | 3 / 4 |
-| `commitment_text` | text | "Our team commits to attend Hackathon Day on 13 March 2027 and will withdraw on the platform by 8 March if we cannot." |
+| `commitment_text` | text | "Our team commits to attend Hackathon Day on 17 April 2027 and will withdraw on the platform by 12 April if we cannot." |
 | `consent_version` | text | version of the privacy notice participants accept |
 | `updated_at`, `updated_by` | | |
 
@@ -84,9 +84,9 @@ Phase 3 adds checkpoint, freeze and reveal columns here.
 | `nl_staff_invites` | `email` (lower-cased), `role`, `invited_by`, `created_at`, `claimed_at`, `claimed_by` | unique pending `(email, role)` |
 
 An invited person gets the role the first time they open NEO League after
-signing in (`nl_claim_staff_invites()`). The shared Hub sign-up trigger is not
-modified. Staff do not need a participant profile; staff cannot also be
-participants.
+signing in (`nl_claim_staff_invites()`). NEO League has its own Supabase
+project (D1), so there are no sign-up triggers from other apps. Staff do not
+need a participant profile; staff cannot also be participants.
 
 ### `nl_teams`
 

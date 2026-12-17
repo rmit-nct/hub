@@ -1,7 +1,7 @@
 ---
 title: 'Teams — create, join, commit, lock (R1)'
 description: 'R1 team creation, joining, commitment, cap and lock'
-updated: '2026-12-16'
+updated: '2026-12-17'
 ---
 
 Module: `teams`. State machine and race rules:
@@ -70,7 +70,7 @@ Then the team is deleted
 status: draft
 
 Given a forming team with 3 or 4 members and fewer than 40 registered teams
-When the captain ticks the commitment "Our team commits to attend Hackathon Day on 13 March 2027 and will withdraw on the platform by 8 March if we cannot."
+When the captain ticks the commitment "Our team commits to attend Hackathon Day on 17 April 2027 and will withdraw on the platform by 12 April if we cannot."
 Then the team becomes `registered` and the commitment time and captain are stored
 When the team has fewer than 3 members, or a non-captain tries
 Then it is rejected (NL_TEAM_TOO_SMALL / NL_NOT_CAPTAIN)
@@ -88,14 +88,17 @@ And registered teams of 3 can still add a 4th member (D3)
 status: draft
 
 Given a registered team with 3 members
-When one member leaves or is removed
+When a member clicks Leave, or the captain clicks Remove
+Then a confirmation dialog warns that the team will lose its slot and must commit again
+And nothing changes if they cancel
+When they confirm
 Then the team returns to `forming`, its commitment is cleared and its slot is freed (D4)
 And all members are told they must reach 3 members and commit again
 
-## R1.team.registration-close — Registration closes on 5 March
+## R1.team.registration-close — Registration closes on 4 April
 status: draft
 
-Given the time is after 5 Mar 2027 23:59:59 Vietnam time (D5)
+Given the time is after 4 Apr 2027 23:59:59 Vietnam time (D5)
 Then creating, joining, leaving, removing and committing are all rejected with NL_REGISTRATION_CLOSED
 And teams still `forming` become `not_participating`
 

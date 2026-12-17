@@ -1,16 +1,18 @@
 ---
 title: 'NEO League S3 Platform — Implementation Plan'
 description: 'Implementation plan for the NEO League Season 3 competition platform'
-updated: '2026-12-16'
+updated: '2026-12-17'
 ---
 
 Approved by the project owner on 16 Dec 2026. Source: *NEO League Season 3 –
-Competition Platform, Project Proposal v1.1* (R1–R10). Working rules for
+Competition Platform, Project Proposal v1.1* (R1–R10). Dates follow the
+*NEO League 2027 Proposal* (Event Scale Level 3), which replaced the earlier
+timeline on 17 Dec 2026. Working rules for
 contributors: [`apps/neo-league/AGENTS.md`](https://github.com/rmit-nct/hub/blob/main/apps/neo-league/AGENTS.md).
 
 ## Goal
 
-Run the whole Round 1 journey of Hackathon Day (13 Mar 2027) — registration,
+Run the whole Round 1 journey of Hackathon Day (17 Apr 2027) — registration,
 team matching, check-in, checkpoint submissions, judging, scoring and the live
 Hallway Display — in one platform. Quality is enforced by automated gates; the
 project owner approves acceptance criteria and verifies output through
@@ -68,21 +70,24 @@ gate fails for the right reason.
 |---|---|---|---|
 | 0. Harness | 17–19 Dec 2026 | Gates, CI, hooks, skills, this plan | Gate self-test report |
 | 1. Spec | 18–20 Dec 2026 | Data model, team state machine, RLS matrix, Feature Map for R1–R2 | **Approve spec + criteria** |
-| 2. Registration ⚠️ critical path | 21 Dec 2026 – 2 Jan 2027 | identity + teams migrations, Google auth, onboarding, create/join team, caps/lock, commitment/withdraw, Team Finder | Evidence Report + preview |
-| Live | **4 Jan 2027** | Registration and Team Finder open | Production smoke test |
-| 3. Hackathon core | 5–31 Jan 2027 | event-control, submissions + validity checks, judging, scoring SQL, QR check-in, simulation + Playwright | **Midpoint 31 Jan: all four parts end to end** |
-| 4. Polish | 1–25 Feb 2027 (Tết ~6–14 Feb) | Matching (run 26 Feb), Hallway Display + Freeze/Reveal, admin controls, alerts, one-time codes, reminder emails | Evidence Reports |
-| 5. Test | 26 Feb – 10 Mar 2027 | k6 (200 users), security review, full-day simulation, RMIT Wi-Fi (WebSocket fallback) | Load + security report |
-| 6. Dry run & event | 11–13 Mar 2027 | Rehearsal, operator guide, judge guide | Owner + organizers |
-| 7. Wrap-up | until 31 Mar 2027 | README, demo video, fixes, data-deletion script (by 8 Aug 2027) | Final handover |
+| 1b. Own Supabase | late Dec 2026 | Move the harness (db gate, CI, migration skill, `sb:*` scripts) to NEO League's own Supabase project (D1) | Gate self-test report |
+| 2. Registration | 4 Jan – 31 Jan 2027 | identity + teams migrations, Google auth, onboarding, create/join team, caps/lock, commitment/withdraw, Team Finder | Evidence Report + preview |
+| Release prep | 1–20 Feb 2027 (Tết ~5–13 Feb) | Production Supabase + Google OAuth, smoke test, fixes | Production smoke test |
+| Live | **21 Feb 2027** (registration opens 22 Feb) | Registration and Team Finder open | — |
+| 3. Hackathon core | 22 Feb – 15 Mar 2027 | event-control, submissions + validity checks, judging, scoring SQL, QR check-in, simulation + Playwright | **Midpoint 15 Mar: all four parts end to end** |
+| 4. Polish | 16 Mar – 4 Apr 2027 | Matching (run 5 Apr, accept by 7 Apr), Hallway Display + Freeze/Reveal, admin controls, alerts, one-time codes, reminder emails (6, 8, 11 Apr) | **Submissions, judging and leaderboard ready 4 Apr** |
+| 5. Test | 22 Mar – 13 Apr 2027 | k6 (200 users), security review, full-day simulation, RMIT Wi-Fi (WebSocket fallback) | Load + security report |
+| 6. Dry run & event | 14–17 Apr 2027 | Judge briefing and dry run on RMIT Wi-Fi (14–15 Apr), operator guide, Hackathon Day 17 Apr | Owner + organizers |
+| 7. Wrap-up | until 31 May 2027 | README, demo video, fixes, data-deletion script (by 27 Aug 2027) | Final handover |
 
 ## Risks
 
-1. **Visual not decided while registration must go live on 4 Jan** — ship the
+1. **Visual not decided while registration must go live on 21 Feb** — ship the
    default UI and restyle later.
-2. **Google OAuth production credentials** must be configured on Supabase
-   production by ~30 Dec (needs an admin).
-3. **Phase 2 is tight and spans the holidays** — fallback: open registration
-   first, Team Finder by ~7 Jan (needs organizer agreement).
-4. **Rubric and Challenge Brief are final only by 20 Feb** — rubric is stored
+2. **Google OAuth production credentials** must be configured on NEO League's
+   own Supabase production project by ~14 Feb (needs an admin).
+3. **Tết (~5–13 Feb) falls between Registration and go-live** — Phase 2 ends
+   31 Jan so the break only affects release prep.
+4. **Rules and rubric are published at registration launch (by 15 Feb); the
+   Challenge Brief is final by 3 Apr** — rubric is stored
    as configuration, editable without a migration.
