@@ -39,8 +39,8 @@ tables (assigned submissions only).
 
 | Function | Who can call | Returns | Never returns |
 |---|---|---|---|
-| `nl_team_roster(team_id)` | members of that team, admin | full name, university, background, skills, role | email, student ID |
-| `nl_finder_list_people()` | participant, during finder window | published cards: full name, university, background, skills, intro | email, student ID, team |
+| `nl_team_roster(team_id)` | members of that team, admin | full name, university, background, role | email, student ID |
+| `nl_finder_list_people()` | participant, during finder window | published cards: full name, university, background, intro | email, student ID, team |
 | `nl_finder_list_teams()` | participant, during finder window | open teams: name, member count, members' backgrounds, looking_for | invite code, member names |
 | `nl_registration_status()` | anon and up | registered count / 40, open or closed | team names |
 
@@ -54,6 +54,6 @@ tables (assigned submissions only).
 | `nl_send_team_request` | participant without a team (to an open team), or captain (to a published solo) | finder window |
 | `nl_respond_team_request` | the side that did not send it | join rules apply |
 | `nl_cancel_team_request` | the sender | still pending |
-| `nl_leave_team` | member | before lock; captain must transfer first |
-| `nl_transfer_captain`, `nl_remove_member`, `nl_regenerate_invite_code`, `nl_set_team_openness`, `nl_commit_team`, `nl_withdraw_team` | captain of that team | each with its window (see team-lifecycle) |
+| `nl_leave_team` | member | before lock; for the captain it dissolves the team (D7) |
+| `nl_remove_member`, `nl_regenerate_invite_code`, `nl_set_team_openness`, `nl_commit_team`, `nl_withdraw_team` | captain of that team | each with its window (see team-lifecycle) |
 | `nl_admin_*` | admin | reason required, writes audit log |

@@ -61,10 +61,21 @@ status: draft
 Given registration is still open
 When a member leaves, or the captain removes a member
 Then that person is no longer in the team and may join another team
-When the captain tries to leave while other members remain
-Then it is rejected with NL_TRANSFER_CAPTAIN_FIRST (D7)
-When the last member leaves
-Then the team is deleted
+And the captain's Leave button dissolves the team instead (see R1.team.captain-leaves-dissolves)
+
+## R1.team.captain-leaves-dissolves — The captain leaving dissolves the team
+status: draft
+
+Given registration is still open and the user is the captain
+When the captain clicks Leave
+Then a confirmation dialog says the whole team will be dissolved and lists the members who will be removed
+And nothing changes if they cancel
+When they confirm
+Then the team is deleted, a registered team's slot is freed, and every member is teamless and may join another team (D7)
+And every member gets an email saying the team was dissolved by the captain (sent once `notifications` ships in Phase 4)
+And the change is recorded in the audit log
+Given registration has closed
+Then the captain cannot leave; only Withdraw is available (D6)
 
 ## R1.team.commit — Attendance commitment registers the team
 status: draft
@@ -110,6 +121,9 @@ When an admin adds, removes or moves a member, or changes the captain
 Then the change is made only with a written reason
 And it is recorded in the audit log with before and after values
 And the 4-member maximum and one-team-per-person rules still apply
+Given registration is still open
+When an admin changes the captain of a team (there is no self-service transfer, D7)
+Then the same reason and audit rules apply
 
 ## R1.team.registration-status — Public registration counter
 status: draft

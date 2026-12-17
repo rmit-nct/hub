@@ -69,7 +69,6 @@ Phase 3 adds checkpoint, freeze and reveal columns here.
 | `university` | text | from the list, or free text when "Other" (2–120 chars) |
 | `student_id` | text | 3–20 chars, letters/digits; **unique per `(lower(university), upper(student_id))`** (D10) |
 | `background` | `nl_background` | required |
-| `skills` | text[] | 2–3 distinct values from the skills list |
 | `is_adult_confirmed` | boolean | must be `true` |
 | `is_undergrad_confirmed` | boolean | must be `true` |
 | `consent_at` | timestamptz | set by the server when consent is given |
@@ -127,7 +126,7 @@ locked (`select … for update`), so it cannot drift.
 | `is_published` | boolean | only for people without a team; auto-unpublished on joining |
 | `updated_at` | timestamptz | |
 
-University, background and skills come from the profile, so they cannot
+University and background come from the profile, so they cannot
 disagree with it.
 
 ### `nl_team_requests`
@@ -177,8 +176,7 @@ code (e.g. `NL_TEAM_FULL`) that the UI maps to a message.
 | `nl_claim_staff_invites()` | signed-in user | apply pending staff invites for own email |
 | `nl_create_team(name)` | profile, no team | create team, become captain, get invite code |
 | `nl_join_team(code)` | profile, no team | join by code |
-| `nl_leave_team()` | member | leave (captain must transfer first, D7) |
-| `nl_transfer_captain(user_id)` | captain | |
+| `nl_leave_team()` | member | leave; for the captain this dissolves the team (D7) |
 | `nl_remove_member(user_id)` | captain | before lock |
 | `nl_regenerate_invite_code()` | captain | old code stops working |
 | `nl_commit_team()` | captain | forming → registered (cap check) |
@@ -189,5 +187,5 @@ code (e.g. `NL_TEAM_FULL`) that the UI maps to a message.
 | `nl_cancel_team_request(id)` | sender | |
 | `nl_withdraw_team(reason)` | captain | until withdraw deadline |
 | `nl_finder_list_people()` / `nl_finder_list_teams()` | profile | safe columns only |
-| `nl_team_roster(team_id)` | member or admin | names, university, background, skills |
-| `nl_admin_*` (invite staff, reinstate, disqualify, move/remove member after lock, edit settings) | admin | every call writes `nl_audit_log` with a reason |
+| `nl_team_roster(team_id)` | member or admin | names, university, background |
+| `nl_admin_*` (invite staff, reinstate, disqualify, move/remove member after lock, change captain, edit settings) | admin | every call writes `nl_audit_log` with a reason |

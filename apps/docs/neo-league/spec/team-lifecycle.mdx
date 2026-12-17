@@ -27,7 +27,7 @@ live 21 Feb ── 22 Feb 00:00 ────────────────
      │   │                                                    │ withdrawn │
      │   │                                                    └───────────┘
      │   │
-     │   └── (team deleted when its last member leaves before the close)
+     │   └── (team deleted when its captain leaves before the close; members become teamless, D7)
      │
      │ registration closes (4 Apr 23:59) while still forming (D12)
      ▼
@@ -52,7 +52,7 @@ flags added in Phase 3; they do not change this state machine.
 | Action | forming | registered | withdrawn | not_participating / disqualified |
 |---|---|---|---|---|
 | Join (code, request, invite) | ✅ if fewer than 4 | ✅ if fewer than 4 (also when cap is full, D3) | ❌ | ❌ |
-| Leave / remove member | ✅ | ✅ (may drop to forming, D4) | ❌ | ❌ |
+| Leave / remove member | ✅ (captain leaving dissolves the team, D7) | ✅ (may drop to forming, D4; captain leaving dissolves the team and frees the slot, D7) | ❌ | ❌ |
 | Commit | ✅ if 3–4 members and slot free | — | ❌ | ❌ |
 | Withdraw | — | ✅ captain, until 12 Apr | — | — |
 | Open to new members | ✅ | ✅ if fewer than 4 | ❌ | ❌ |

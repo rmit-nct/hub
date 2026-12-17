@@ -22,7 +22,7 @@ status: draft
 
 Given a participant without a team
 When they publish their card with a one-line intro (≤ 140 chars)
-Then other participants see their full name, university, background, skills and intro
+Then other participants see their full name, university, background and intro
 And never their email or student ID
 
 ## R2.finder.open-team — Teams can be open to new members
@@ -73,19 +73,13 @@ When an admin runs automatic matching
 Then a draft result is produced that only admins can see
 And the admin can edit the draft (move people, change groups) or discard it before publishing
 
-## R2.match.fill-open-teams-first — Fill open teams first
-status: draft
-
-Given open teams with fewer than 4 members and unmatched solo participants
-When matching runs
-Then open teams are filled first, preferring participants whose background the team does not have yet
-
 ## R2.match.new-teams-balanced — Form balanced new teams
 status: draft
 
-Given the participants left after filling open teams
+Given the unmatched participants
 When matching forms new teams
-Then teams have 4 members, using teams of 3 only when the numbers do not divide by 4
+Then existing teams are never topped up; a team of 3 stays at 3 (D8)
+And new teams have 4 members, using teams of 3 only when the numbers do not divide by 4
 And each new team has at least one Tech and one non-Tech member whenever the pool allows it
 And no participant is placed twice
 And 1–2 people who cannot form a team of 3 are listed for admins to handle manually

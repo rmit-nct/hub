@@ -1,7 +1,7 @@
 ---
 title: 'Phase 1 Spec — Registration & Team Finder (R1, R2, R3 withdrawal)'
 description: 'Phase 1 spec overview, design principles and owner decisions'
-updated: '2026-12-17'
+updated: '2026-12-18'
 ---
 
 Status: **draft — waiting for owner approval.** Nothing here is implemented.
@@ -43,11 +43,11 @@ Defaults are what the spec currently assumes. Mark each ✅ or give a change.
 | **D3** | When 40 teams are registered, what is still allowed? | ✅ No new teams can register. Forming teams may keep members but cannot commit. Registered teams of 3 may still add a 4th member until the lock. |
 | **D4** | A registered team drops to 2 members (someone leaves). | ✅ Team returns to `forming`, **loses its slot** and must commit again later. Leaving a registered team of 3 shows a confirmation warning that the team will lose its slot. |
 | **D5** | Exact deadline times. | ✅ From the NEO League 2027 Proposal, end of day in Vietnam time: platform live 21 Feb; registration and Team Finder 22 Feb 00:00 – 4 Apr 23:59:59 (earlier if 40 teams are reached, D3); matching run 5 Apr, accept by 7 Apr 23:59:59; withdraw by 12 Apr 23:59:59; Hackathon Day 17 Apr. Reinstatement: see D13. |
-| **D6** | Who may withdraw the team? | **Captain only**, after a confirmation dialog. |
-| **D7** | Captain wants to leave. | Must transfer captaincy first. If the captain is the last member, leaving deletes the team. |
-| **D8** | Can matching create teams beyond the 40-team cap? | **No**: matching only uses free slots; extra participants stay in the pool for admins. |
-| **D9** | University and skills input. | University from a fixed list of HCMC universities plus "Other (type it)". Skills: pick 2–3 from a fixed list (list to be supplied by the Program team; placeholder list in identity.md). |
-| **D10** | Duplicate people with two Gmail accounts. | Student ID must be unique per university; a second profile with the same pair is rejected. |
-| **D11** | Before 22 Feb. | Sign-in and profile completion are open as soon as the site is live (21 Feb); creating/joining teams opens 22 Feb 00:00. |
+| **D6** | Who may withdraw the team? | ✅ **Captain only**, after a confirmation dialog. Every member gets an email when the team is withdrawn (sent once `notifications` ships in Phase 4). If the captain cannot be reached, an admin withdraws the team with a reason. |
+| **D7** | Captain wants to leave. | ✅ **The captain leaving dissolves the team** (before the 4 Apr lock): after a confirmation dialog the team is deleted, a registered team frees its slot, and every member becomes teamless and may join another team. Every member gets an email (Phase 4). There is no captaincy transfer; an admin can change the captain with a reason. After the lock the captain can only withdraw (D6). |
+| **D8** | Can matching create teams beyond the 40-team cap? | ✅ **No**: matching only uses free slots; extra participants stay in the pool for admins. Matching only forms new teams; it does not top up existing teams of 3 (a team of 3 is fine). |
+| **D9** | University and skills input. | ✅ University from a fixed list of HCMC universities plus "Other (type it)"; the owner sends the list later, and it is stored as configuration. **No skills field**: background (Tech / Business / Design / Other) is enough. |
+| **D10** | Duplicate people with two Gmail accounts. | ✅ Student ID must be unique per university; a second profile with the same pair is rejected. Variants typed under "Other" may slip through; admins handle them and the student card check at check-in is the last guard. |
+| **D11** | Before 22 Feb. | ✅ **One opening time for participants: 22 Feb 00:00.** Sign-in, profile completion, teams and Team Finder all open then. Staff (admins, judges) can sign in as soon as the site is live, to set up and test. |
 | **D12** | Matching now runs **after** registration closes (close 4 Apr, matching 5 Apr). What happens to teams still `forming` at the close, and do matched teams need a captain commit (D2)? | *Open, to be decided.* |
 | **D13** | The new proposal has no reinstatement date. Keep reinstatement, and until when? The guest list goes to RMIT Security on 13 Apr. | *Open, to be decided.* |

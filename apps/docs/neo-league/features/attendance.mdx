@@ -16,6 +16,14 @@ Then the team becomes `withdrawn`, its slot is freed and the time and reason are
 When a non-captain tries, or the deadline has passed
 Then it is rejected (NL_NOT_CAPTAIN / NL_WITHDRAW_CLOSED) (D6)
 
+## R3.withdraw.email-members — Members are emailed when the team withdraws
+status: draft
+
+Given a team that has just been withdrawn, by its captain or by an admin
+Then every member gets an email saying the team was withdrawn, by whom and when
+And the email is sent once, even if the request is retried
+Ships with the `notifications` module in Phase 4 (D6)
+
 ## R3.withdraw.notice — Deterrent notice is shown
 status: draft
 
