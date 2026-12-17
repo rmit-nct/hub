@@ -1,7 +1,7 @@
 ---
 title: 'Team lifecycle'
 description: 'Team state machine, timeline and concurrency rules'
-updated: '2026-12-17'
+updated: '2026-12-18'
 ---
 
 ## Timeline (Vietnam time, from `nl_event_settings`)
@@ -29,7 +29,9 @@ live 21 Feb ── 22 Feb 00:00 ────────────────
      │   │
      │   └── (team deleted when its captain leaves before the close; members become teamless, D7)
      │
-     │ registration closes (4 Apr 23:59) while still forming (D12)
+     │ registration closes (4 Apr 23:59) while still forming:
+     │   3–4 members and a slot left → registered (auto, earliest to reach 3 first, D12)
+     │   otherwise ↓
      ▼
  ┌───────────────────┐        any state ── admin, with reason ──▶ ┌──────────────┐
  │ not_participating │                                             │ disqualified │
@@ -41,7 +43,7 @@ live 21 Feb ── 22 Feb 00:00 ────────────────
 | `forming` | 1–4 members, not committed (or fell below 3) | No |
 | `registered` | 3–4 members and captain committed | **Yes** |
 | `withdrawn` | Captain withdrew; admin may reinstate until the D13 deadline | No |
-| `not_participating` | Was still forming when registration closed | No |
+| `not_participating` | At the close it had fewer than 3 members, or no slot was left (D12) | No |
 | `disqualified` | Admin decision with reason | No |
 
 Check-in, no-show and disqualification during Hackathon Day are attendance
@@ -69,6 +71,7 @@ rule. Each is one RPC in one transaction, and each gets a concurrency test.
 |---|---|
 | 5th member joins at the same time as the 4th | `nl_join_team` locks the team row (`for update`) and counts members inside the lock |
 | One person joins two teams at once | unique index on `nl_team_members.user_id` |
+| Closing job runs twice, or a commit lands at the close | `nl_close_registration` locks `nl_event_settings`, skips teams already handled, and every RPC checks the window inside the transaction |
 | 40th and 41st team commit at the same time | `nl_commit_team` / reinstate lock the `nl_event_settings` row, then count `registered` teams |
 | Two teams take the same name | unique index on `name_key` |
 | Accepting a request after the team filled up | `nl_respond_team_request` reuses the join logic under the same lock |

@@ -1,7 +1,7 @@
 ---
 title: 'Data model — Phase 2 scope'
 description: 'Tables, constraints and the RPC write path for Phase 2'
-updated: '2026-12-17'
+updated: '2026-12-18'
 ---
 
 All objects live in `public` with the `nl_` prefix and have RLS enabled.
@@ -39,6 +39,7 @@ nl_event_settings (single row)      nl_audit_log (append-only)
 | `nl_request_status` | `pending`, `accepted`, `declined`, `cancelled` |
 | `nl_match_run_status` | `draft`, `published`, `discarded` |
 | `nl_proposal_status` | `proposed`, `accepted`, `declined`, `expired` |
+| `nl_registration_route` | `commit`, `auto_at_close`, `matching` |
 
 ## Tables
 
@@ -51,6 +52,8 @@ nl_event_settings (single row)      nl_audit_log (append-only)
 | `registration_closes_at` | timestamptz | 2027-04-04 23:59:59 +07 (also the team lock) |
 | `withdraw_deadline_at` | timestamptz | 2027-04-12 23:59:59 +07 |
 | `reinstate_until_at` | timestamptz | pending D13 |
+| `match_draft_at` | timestamptz | 2027-04-05 00:00 +07 (system builds the matching draft) |
+| `match_accept_until_at` | timestamptz | 2027-04-07 23:59:59 +07 |
 | `max_teams` | int | 40 |
 | `min_team_size` / `max_team_size` | int | 3 / 4 |
 | `commitment_text` | text | "Our team commits to attend Hackathon Day on 17 April 2027 and will withdraw on the platform by 12 April if we cannot." |
@@ -99,6 +102,8 @@ need a participant profile; staff cannot also be participants.
 | `open_to_members` | boolean | default false; forced false when the team has 4 members |
 | `looking_for` | text | ≤ 200 chars, shown in Team Finder |
 | `is_matched` | boolean | team created by the matching run |
+| `registered_via` | `nl_registration_route` | `commit`, `auto_at_close` or `matching` (D12) |
+| `min_size_reached_at` | timestamptz | last time the team reached 3 members; orders auto-registration at the close (D12) |
 | `committed_at`, `committed_by` | | set when the captain commits; cleared when the team returns to `forming` |
 | `registered_at` | timestamptz | last time it entered `registered` |
 | `withdrawn_at`, `withdrawn_by`, `withdraw_reason` | | |
@@ -145,7 +150,7 @@ disagree with it.
 | Table | Columns |
 |---|---|
 | `nl_match_runs` | `id`, `status`, `params` (jsonb), `summary` (jsonb), `created_by`, `created_at`, `published_at`, `published_by` |
-| `nl_match_proposals` | `id`, `run_id`, `user_id`, `team_id` (existing team) **or** `group_no` (new team), `status`, `expires_at` (publish + 48 h), `responded_at` |
+| `nl_match_proposals` | `id`, `run_id`, `user_id`, `group_no` (new team only, D8), `status`, `responded_at`, `commitment_accepted_at`; the deadline is `match_accept_until_at` |
 
 The matching algorithm itself is specified in [../features/matching.md](/neo-league/features/matching)
 and implemented in Phase 4; the tables are created in Phase 2 so the schema is
@@ -186,6 +191,10 @@ code (e.g. `NL_TEAM_FULL`) that the UI maps to a message.
 | `nl_respond_team_request(id, accept)` | the other side | accept = join with all join rules |
 | `nl_cancel_team_request(id)` | sender | |
 | `nl_withdraw_team(reason)` | captain | until withdraw deadline |
+| `nl_close_registration()` | scheduler (service role) | runs once after `registration_closes_at`: auto-registers eligible forming teams, marks the rest `not_participating` (D12); safe to re-run |
+| `nl_build_match_draft()` | scheduler (service role) or admin | builds the draft at `match_draft_at` |
+| `nl_respond_match_proposal(id, accept)` | the matched participant | accept ticks the commitment; until `match_accept_until_at` |
+| `nl_finalize_matching()` | scheduler (service role) | after `match_accept_until_at`: groups with 3+ acceptances become `registered` teams |
 | `nl_finder_list_people()` / `nl_finder_list_teams()` | profile | safe columns only |
 | `nl_team_roster(team_id)` | member or admin | names, university, background |
 | `nl_admin_*` (invite staff, reinstate, disqualify, move/remove member after lock, change captain, edit settings) | admin | every call writes `nl_audit_log` with a reason |

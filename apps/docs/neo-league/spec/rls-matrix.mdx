@@ -1,7 +1,7 @@
 ---
 title: 'RLS matrix — Phase 2 tables'
 description: 'Who can read what, and which RPC each role may call'
-updated: '2026-12-16'
+updated: '2026-12-18'
 ---
 
 Roles:
@@ -48,7 +48,7 @@ tables (assigned submissions only).
 
 | RPC | Allowed caller | Extra conditions |
 |---|---|---|
-| `nl_upsert_profile` | user / participant | not staff; before lock |
+| `nl_upsert_profile` | user / participant | not staff; from 22 Feb 00:00 (D11) until lock |
 | `nl_claim_staff_invites` | any signed-in user | invite email = caller's email |
 | `nl_create_team`, `nl_join_team`, `nl_save_finder_card` | participant without a team | registration window (finder window for the card) |
 | `nl_send_team_request` | participant without a team (to an open team), or captain (to a published solo) | finder window |
@@ -56,4 +56,7 @@ tables (assigned submissions only).
 | `nl_cancel_team_request` | the sender | still pending |
 | `nl_leave_team` | member | before lock; for the captain it dissolves the team (D7) |
 | `nl_remove_member`, `nl_regenerate_invite_code`, `nl_set_team_openness`, `nl_commit_team`, `nl_withdraw_team` | captain of that team | each with its window (see team-lifecycle) |
+| `nl_respond_match_proposal` | the matched participant | after publish, until `match_accept_until_at` (D12) |
+| `nl_close_registration`, `nl_finalize_matching` | scheduler (service role) only | after their time; idempotent |
+| `nl_build_match_draft` | scheduler or admin | after `match_draft_at` |
 | `nl_admin_*` | admin | reason required, writes audit log |

@@ -1,7 +1,7 @@
 ---
 title: 'Teams — create, join, commit, lock (R1)'
 description: 'R1 team creation, joining, commitment, cap and lock'
-updated: '2026-12-17'
+updated: '2026-12-18'
 ---
 
 Module: `teams`. State machine and race rules:
@@ -111,7 +111,23 @@ status: draft
 
 Given the time is after 4 Apr 2027 23:59:59 Vietnam time (D5)
 Then creating, joining, leaving, removing and committing are all rejected with NL_REGISTRATION_CLOSED
-And teams still `forming` become `not_participating`
+
+## R1.team.auto-register-at-close — Forming teams of 3+ are registered at the close
+status: draft
+
+Given registration has just closed and F slots are free under the 40-team cap
+When the closing job runs
+Then forming teams with 3–4 members become `registered` (via `auto_at_close`), earliest to reach 3 members first, until the F slots are used
+And every other forming team, including all teams under 3 members, becomes `not_participating` together with its members (D12)
+And members of those teams are not added to the matching pool
+And running the job again changes nothing
+
+## R1.team.auto-register-notice — Forming teams of 3+ are told in advance
+status: draft
+
+Given a forming team with 3–4 members before the close
+When its members open the team page
+Then they see that the team will be registered automatically at the close if a slot is left, that registering commits the team to attend Hackathon Day on 17 April 2027 and to withdraw on the platform by 12 April if it cannot, and that committing now secures a slot (D2, D12)
 
 ## R1.team.admin-edit-after-lock — Only admins change teams after the lock
 status: draft

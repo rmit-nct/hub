@@ -1,7 +1,7 @@
 ---
 title: 'Team Finder and matching (R2)'
 description: 'R2 Team Finder and automatic matching'
-updated: '2026-12-17'
+updated: '2026-12-18'
 ---
 
 Module: `matching`. Team Finder ships in Phase 2 (live 21 Feb). The automatic
@@ -65,12 +65,12 @@ Then their card is unpublished and their other pending requests and invites are 
 When a team reaches 4 members
 Then it is no longer open and its pending requests are cancelled
 
-## R2.match.preview — Admin runs matching as a preview
+## R2.match.preview — The system drafts matching, an admin reviews it
 status: draft
 
-Given the finder has closed
-When an admin runs automatic matching
-Then a draft result is produced that only admins can see
+Given registration has closed and the closing job has run
+When the time reaches 5 Apr 2027 00:00 Vietnam time (or an admin runs it again)
+Then a draft is built from every participant with a profile and no team, and only admins can see it
 And the admin can edit the draft (move people, change groups) or discard it before publishing
 
 ## R2.match.new-teams-balanced — Form balanced new teams
@@ -91,12 +91,13 @@ Given F free slots under the 40-team cap
 When matching runs
 Then at most F new teams are proposed, and remaining participants stay in the pool for admins (D8)
 
-## R2.match.publish-48h — Matched participants have 48 hours to accept
+## R2.match.accept-window — Matched participants accept by 7 April
 status: draft
 
 When an admin publishes the matching result
-Then each matched participant sees their proposal and can accept or decline within 48 hours
-When everyone in a proposed new team accepts
-Then the team is created (marked as matched) with a captain chosen by the admin
-When someone declines or the 48 hours pass
-Then they return to the pool for a manual second pass by admins
+Then each matched participant sees their proposed team and can accept or decline until 7 Apr 2027 23:59:59 Vietnam time
+And accepting requires ticking the commitment to attend Hackathon Day on 17 April 2027 and to withdraw by 12 April if they cannot (D12)
+When the window ends and 3 or 4 people in a proposed team have accepted
+Then the team is created as `registered` (via `matching`) with a captain chosen by the admin
+When fewer than 3 have accepted
+Then the people who accepted return to the pool for a manual pass by admins, and the others are not placed
