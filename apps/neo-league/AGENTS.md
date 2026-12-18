@@ -20,8 +20,11 @@ file, the gate wins — fix the file.
    `it('[R1.team.cap-40] rejects the 41st team', …)` or, in pgTAP,
    `'[R1.team.cap-40] …'` as the description.
 3. **Implement** until `bun run gates` is green.
-4. **Self-review** with `/code-review`, then open a PR to
+4. **Independent review** by Cursor (via Orca, read-only), then open a PR to
    `feat/neo-league-s3-platform` with the Evidence Report (see §6).
+5. **Verify report**: a Claude Artifact with one ✓/✗ card per requirement,
+   each with screenshot evidence. Fix every ✗ (with new screenshots) until
+   all cards are ✓, then merge. Full steps: skill `neo-league-add-feature`.
 
 ## 2. Architecture: modular monolith
 
@@ -113,8 +116,9 @@ A change is done only when **all** of these hold:
 - [ ] New tables have RLS + pgTAP tests for who can and cannot read/write.
 - [ ] No unexplained TODOs; known gaps are listed in the PR.
 - [ ] The PR description contains the Evidence Report produced by
-      `bun run gates --report evidence.md`, plus screenshots or a preview URL
-      for anything visible, and a "Known gaps" section.
+      `bun run gates --report evidence.md`, a "Review" section and a
+      "Known gaps" section.
+- [ ] The Verify report has a screenshot on every card and every card is ✓.
 
 ## 7. UI
 
