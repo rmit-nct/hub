@@ -183,6 +183,7 @@ code (e.g. `NL_TEAM_FULL`) that the UI maps to a message.
 | `nl_join_team(code)` | profile, no team | join by code |
 | `nl_leave_team()` | member | leave; for the captain this dissolves the team (D7) |
 | `nl_remove_member(user_id)` | captain | before lock |
+| `nl_transfer_captain(user_id)` | captain | hand the captaincy to a member; until `withdraw_deadline_at` (R1.team.transfer-captain) |
 | `nl_regenerate_invite_code()` | captain | old code stops working |
 | `nl_commit_team()` | captain | forming → registered (cap check) |
 | `nl_set_team_openness(open, looking_for)` | captain | Team Finder visibility |

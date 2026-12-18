@@ -55,6 +55,7 @@ tables (assigned submissions only).
 | `nl_respond_team_request` | the side that did not send it | join rules apply |
 | `nl_cancel_team_request` | the sender | still pending |
 | `nl_leave_team` | member | before lock; for the captain it dissolves the team (D7) |
+| `nl_transfer_captain` | captain of that team | team forming or registered, until `withdraw_deadline_at` |
 | `nl_remove_member`, `nl_regenerate_invite_code`, `nl_set_team_openness`, `nl_commit_team`, `nl_withdraw_team` | captain of that team | each with its window (see team-lifecycle) |
 | `nl_respond_match_proposal` | the matched participant | after publish, until `match_accept_until_at` (D12) |
 | `nl_close_registration`, `nl_finalize_matching` | scheduler (service role) only | after their time; idempotent |

@@ -5,8 +5,21 @@ updated: '2026-12-18'
 ---
 
 Status: **draft — waiting for owner approval.** Nothing here is implemented.
-Once approved, the Feature Map entries change to `status: approved` and Phase 2
-(implementation) may start.
+
+## Requirement approval
+
+The owner approves requirements file by file in this table. Entries keep
+`status: draft` until their slice is implemented: the implementation PR changes
+them to `status: approved` together with their tagged tests, because the
+Feature Map gate rejects an approved requirement that has no test. A file
+marked ✅ here may be implemented.
+
+| File | Requirements | Approved |
+|---|---|---|
+| [identity](/neo-league/features/identity) | 10 | ✅ 2026-12-18 (keeps the "18 or older" tick) |
+| [teams](/neo-league/features/teams) | 17 | ✅ 2026-12-18 (no team rename; adds `R1.team.transfer-captain`) |
+| [matching](/neo-league/features/matching) | 11 | ✅ 2026-12-18 (Tech/non-Tech balance; a matched group with fewer than 3 acceptances is dropped and frees its slot) |
+| [attendance](/neo-league/features/attendance) | 4 | ⏳ |
 
 | Document | Content |
 |---|---|
@@ -44,7 +57,7 @@ Defaults are what the spec currently assumes. Mark each ✅ or give a change.
 | **D4** | A registered team drops to 2 members (someone leaves). | ✅ Team returns to `forming`, **loses its slot** and must commit again later. Leaving a registered team of 3 shows a confirmation warning that the team will lose its slot. |
 | **D5** | Exact deadline times. | ✅ From the NEO League 2027 Proposal, end of day in Vietnam time: platform live 21 Feb; registration and Team Finder 22 Feb 00:00 – 4 Apr 23:59:59 (earlier if 40 teams are reached, D3); matching run 5 Apr, accept by 7 Apr 23:59:59; withdraw and reinstate by 12 Apr 23:59:59 (D13); Hackathon Day 17 Apr. |
 | **D6** | Who may withdraw the team? | ✅ **Captain only**, after a confirmation dialog. Every member gets an email when the team is withdrawn (sent once `notifications` ships in Phase 4). If the captain cannot be reached, an admin withdraws the team with a reason. |
-| **D7** | Captain wants to leave. | ✅ **The captain leaving dissolves the team** (before the 4 Apr lock): after a confirmation dialog the team is deleted, a registered team frees its slot, and every member becomes teamless and may join another team. Every member gets an email (Phase 4). There is no captaincy transfer; an admin can change the captain with a reason. After the lock the captain can only withdraw (D6). |
+| **D7** | Captain wants to leave. | ✅ **The captain leaving dissolves the team** (before the 4 Apr lock): after a confirmation dialog the team is deleted, a registered team frees its slot, and every member becomes teamless and may join another team. Every member gets an email (Phase 4). Before leaving, the captain can **hand the captaincy to another member** (R1.team.transfer-captain), so the team continues; the dialog suggests this. Transfer is allowed until 12 Apr 23:59:59. An admin can also change the captain with a reason. After the lock the captain cannot leave and can only withdraw (D6). |
 | **D8** | Can matching create teams beyond the 40-team cap? | ✅ **No**: matching only uses free slots; extra participants stay in the pool for admins. Matching only forms new teams; it does not top up existing teams of 3 (a team of 3 is fine). |
 | **D9** | University and skills input. | ✅ University from a fixed list of HCMC universities plus "Other (type it)"; the owner sends the list later, and it is stored as configuration. **No skills field**: background (Tech / Business / Design / Other) is enough. |
 | **D10** | Duplicate people with two Gmail accounts. | ✅ Student ID must be unique per university; a second profile with the same pair is rejected. Variants typed under "Other" may slip through; admins handle them and the student card check at check-in is the last guard. |
