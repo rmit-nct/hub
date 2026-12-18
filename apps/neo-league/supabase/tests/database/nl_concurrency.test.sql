@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(8);
+select plan(13);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 
@@ -66,7 +66,7 @@ select pg_temp.remote('setup', $s$
     withdraw_deadline_at = now() + interval '2 days', max_teams = 40 where id = 1;
   insert into auth.users (id, email, aud, role)
   select gen_random_uuid(), 'conc-' || n || '@test.local', 'authenticated', 'authenticated'
-  from unnest(array['c1','c2','c3','x','y','k1','k2','k3','l1','l2','l3','t1','t2']) n;
+  from unnest(array['c1','c2','c3','x','y','k1','k2','k3','l1','l2','l3','t1','t2','u','r1','z']) n;
   insert into public.nl_profiles (user_id, email, full_name, university, student_id, background,
     is_adult_confirmed, is_undergrad_confirmed, consent_at, consent_version)
   select u.id, u.email, 'Conc ' || split_part(u.email, '@', 1), 'Concurrency University',
@@ -160,6 +160,51 @@ select is(pg_temp.outcome('b'), 'NL_ROLE_CHANGED',
 select is((select count(*)::int from public.nl_team_members m join public.nl_teams t on t.id = m.team_id
            where t.name = 'Conc T' and m.member_role = 'captain'), 1,
   '[R1.team.transfer-captain] the team still has exactly one captain');
+select pg_temp.remote('b', 'reset role;');
+
+
+-- ------------------------------------------------ R1.team.registration-close: writes vs the closing job
+-- (a) A registration write in progress holds the settings row FOR SHARE, so
+--     the closing job (FOR UPDATE) has to wait for it and then sees its result.
+select pg_temp.remote('a', pg_temp.as_user_sql(pg_temp.cid('z')) || ' begin;');
+select pg_temp.remote_call('a', 'select public.nl_create_team(''Conc Late'')');
+select pg_temp.remote('b', 'set lock_timeout = ''300ms''');
+select extensions.dblink_send_query('b', 'select 1 from public.nl_event_settings where id = 1 for update');
+select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
+  '[R1.team.registration-close] the closing job cannot run while a registration write is in progress');
+select pg_temp.remote('a', 'commit; reset role;');
+select pg_temp.remote('b', 'reset lock_timeout;');
+-- (b) A transaction that started before the deadline but writes after the
+--     closing job has run is rejected, not slipped in after the close.
+select pg_temp.remote('a', pg_temp.as_user_sql(pg_temp.cid('u')) || ' begin;');
+select pg_temp.remote_call('a', 'select now()');
+select pg_temp.remote('b', 'begin; update public.nl_event_settings set registration_closed_processed_at = now() where id = 1;');
+select extensions.dblink_send_query('a', 'select 1 from public.nl_create_team(''Conc After Close'')');
+select pg_temp.remote('b', 'commit;');
+select is(pg_temp.outcome('a'), 'NL_REGISTRATION_CLOSED',
+  '[R1.team.registration-close] a write that waited for the closing job is rejected even though its transaction began before the deadline');
+select pg_temp.remote('a', 'rollback; reset role;');
+select pg_temp.remote('setup', 'update public.nl_event_settings set registration_closed_processed_at = null where id = 1');
+select is((select count(*)::int from public.nl_teams where name = 'Conc After Close'), 0,
+  '[R1.team.registration-close] no team was created after the close');
+
+-- ------------------------------------------------ R2.finder.request-to-join: accept vs join by code
+select pg_temp.remote('setup', format($s$
+  update public.nl_teams set open_to_members = true where name = 'Conc T';
+  insert into public.nl_team_requests (team_id, user_id, direction, created_by)
+  select t.id, %1$L, 'user_to_team', %1$L from public.nl_teams t where t.name = 'Conc T';
+$s$, pg_temp.cid('r1')));
+select pg_temp.remote('a', pg_temp.as_user_sql((select m.user_id from public.nl_team_members m join public.nl_teams t on t.id = m.team_id
+  where t.name = 'Conc T' and m.member_role = 'captain')) || ' begin;');
+select pg_temp.remote_call('a', format('select public.nl_respond_team_request(%L, true)',
+  (select r.id from public.nl_team_requests r where r.user_id = pg_temp.cid('r1'))));
+select pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('r1')));
+select extensions.dblink_send_query('b', format('select 1 from public.nl_join_team(%L)', pg_temp.code('Conc T')));
+select pg_temp.remote('a', 'commit; reset role;');
+select is(pg_temp.outcome('b'), 'NL_ALREADY_IN_TEAM',
+  '[R2.finder.request-to-join] accepting a request while the same person joins by code: no deadlock, the second gets a clear error');
+select is((select count(*)::int from public.nl_team_members where user_id = pg_temp.cid('r1')), 1,
+  '[R2.finder.request-to-join] the person is in the team exactly once');
 select pg_temp.remote('b', 'reset role;');
 
 -- Cleanup of committed data (audit rows need the append-only trigger off).

@@ -101,21 +101,24 @@ as $$
   select count(*)::int from public.nl_teams t where t.status = 'registered';
 $$;
 
+-- Locks the settings row FOR SHARE: the closing job (FOR UPDATE) waits for
+-- in-flight registration writes, and a write that waited for the closing job
+-- sees registration_closed_processed_at and is rejected, even when its
+-- transaction (and so now()) started before the deadline.
 create function public.nl_require_registration_open()
 returns void
 language plpgsql
-stable
 security definer
 set search_path = ''
 as $$
 declare
   v public.nl_event_settings;
 begin
-  select * into v from public.nl_event_settings where id = 1;
+  select * into v from public.nl_event_settings where id = 1 for share;
   if now() < v.registration_opens_at then
     perform public.nl_raise('NL_REGISTRATION_NOT_OPEN');
   end if;
-  if now() > v.registration_closes_at then
+  if now() > v.registration_closes_at or v.registration_closed_processed_at is not null then
     perform public.nl_raise('NL_REGISTRATION_CLOSED');
   end if;
 end;
@@ -479,9 +482,10 @@ declare
   v_team public.nl_teams;
   v_count int;
 begin
-  perform public.nl_require_registration_open();
-  -- Settings first: serialises every commit/reinstate against the 40 cap.
+  -- Settings first, FOR UPDATE before any FOR SHARE (no lock upgrade):
+  -- serialises every commit/reinstate against the 40 cap and the close.
   select * into v_settings from public.nl_event_settings where id = 1 for update;
+  perform public.nl_require_registration_open();
   v_team := public.nl_lock_own_team_as_captain();
   if v_team.status <> 'forming' then
     perform public.nl_raise('NL_TEAM_NOT_FORMING');
@@ -887,6 +891,14 @@ declare
   v_is_captain boolean;
 begin
   perform public.nl_require_finder_open();
+  if p_accept then
+    perform public.nl_require_registration_open();
+  end if;
+  -- Lock order settings → team → request, the same as joining by code
+  -- (nl_add_member locks the team, then nl_after_join updates requests).
+  perform 1 from public.nl_teams t
+  where t.id = (select r.team_id from public.nl_team_requests r where r.id = p_request_id)
+  for update;
   select * into v_req from public.nl_team_requests where id = p_request_id for update;
   if v_req.id is null or v_req.status <> 'pending' then
     perform public.nl_raise('NL_REQUEST_NOT_PENDING');
@@ -905,7 +917,6 @@ begin
   where id = v_req.id
   returning * into v_req;
   if p_accept then
-    perform public.nl_require_registration_open();
     perform public.nl_add_member(
       v_req.team_id, v_req.user_id,
       case when v_req.direction = 'user_to_team' then 'request' else 'invite' end::public.nl_join_source
