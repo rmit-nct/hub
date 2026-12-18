@@ -629,7 +629,7 @@ export type Database = {
       };
       nl_admin_set_match_group: {
         Args: {
-          p_group_no: number;
+          p_group_no?: number;
           p_reason: string;
           p_run_id: string;
           p_user_id: string;
@@ -1025,7 +1025,7 @@ export type Database = {
         };
       };
       nl_send_team_request: {
-        Args: { p_message: string; p_team_id: string; p_user_id: string };
+        Args: { p_message?: string; p_team_id?: string; p_user_id?: string };
         Returns: {
           created_at: string;
           created_by: string;

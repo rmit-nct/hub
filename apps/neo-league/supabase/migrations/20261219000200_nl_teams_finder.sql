@@ -811,7 +811,7 @@ begin
 end;
 $$;
 
-create function public.nl_send_team_request(p_team_id uuid, p_user_id uuid, p_message text)
+create function public.nl_send_team_request(p_team_id uuid default null, p_user_id uuid default null, p_message text default null)
 returns public.nl_team_requests
 language plpgsql
 security definer

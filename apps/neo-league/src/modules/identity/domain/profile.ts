@@ -1,0 +1,85 @@
+import { z } from 'zod';
+
+export const BACKGROUNDS = ['tech', 'business', 'design', 'other'] as const;
+export type Background = (typeof BACKGROUNDS)[number];
+
+export const BACKGROUND_LABELS: Record<Background, string> = {
+  tech: 'Tech',
+  business: 'Business',
+  design: 'Design',
+  other: 'Other',
+};
+
+export const OTHER_UNIVERSITY = '__other__';
+
+const collapse = (s: string) => s.trim().replace(/\s+/g, ' ');
+
+/**
+ * Profile form rules (R1.profile.fields). The database enforces the same
+ * rules in nl_upsert_profile; this schema only gives instant feedback.
+ */
+export const profileSchema = z
+  .object({
+    fullName: z
+      .string()
+      .transform(collapse)
+      .pipe(
+        z
+          .string()
+          .min(2, 'Use 2–100 characters.')
+          .max(100, 'Use 2–100 characters.')
+      ),
+    university: z.string().transform(collapse),
+    universityOther: z.string().transform(collapse).optional(),
+    studentId: z
+      .string()
+      .transform((s) => s.replace(/\s+/g, '').toUpperCase())
+      .pipe(
+        z.string().regex(/^[A-Z0-9]{3,20}$/, 'Use 3–20 letters or digits.')
+      ),
+    background: z.enum(BACKGROUNDS, { message: 'Choose your background.' }),
+    isAdult: z.literal(true, { message: 'You must be 18 or older.' }),
+    isUndergrad: z.literal(true, {
+      message: 'You must be currently enrolled as an undergraduate.',
+    }),
+    consent: z.boolean(),
+  })
+  .superRefine((v, ctx) => {
+    const name =
+      v.university === OTHER_UNIVERSITY
+        ? (v.universityOther ?? '')
+        : v.university;
+    if (name.length < 2 || name.length > 120) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [
+          v.university === OTHER_UNIVERSITY ? 'universityOther' : 'university',
+        ],
+        message: 'Choose your university, or type it under "Other".',
+      });
+    }
+  });
+
+export type ProfileInput = z.input<typeof profileSchema>;
+export type ProfileValues = z.output<typeof profileSchema>;
+
+/** Database field name (DETAIL of NL_INVALID_FIELD) → form field name. */
+export const PROFILE_DB_FIELDS: Record<string, keyof ProfileInput> = {
+  full_name: 'fullName',
+  university: 'university',
+  student_id: 'studentId',
+  background: 'background',
+  is_adult_confirmed: 'isAdult',
+  is_undergrad_confirmed: 'isUndergrad',
+  consent: 'consent',
+};
+
+export const SIGN_IN_COPY = {
+  button: 'Continue with Google',
+  hint: 'Use your personal Google account (Gmail).',
+  rmitNote:
+    'RMIT student accounts are Microsoft accounts, so they cannot be used here. Sign in with a personal Gmail instead.',
+} as const;
+
+export const CONSENT_TEXT =
+  'I agree that NEO League (RMIT NEO Culture Technology Club) processes my name, email, university, student ID and background to run the competition. My email and student ID are never shown to other participants. All NEO League data is deleted by 27 August 2027.';

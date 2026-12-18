@@ -1,0 +1,106 @@
+/**
+ * Stable error codes raised by the NEO League database (`NL_*` in the
+ * exception message, the failing field in DETAIL) and the text users see.
+ */
+export const NL_ERROR_MESSAGES = {
+  NL_NOT_SIGNED_IN: 'Please sign in first.',
+  NL_PROFILE_REQUIRED: 'Complete your profile first.',
+  NL_REGISTRATION_NOT_OPEN: 'Registration has not opened yet.',
+  NL_REGISTRATION_CLOSED: 'Registration has closed.',
+  NL_REGISTRATION_FULL: 'All 40 team slots are taken.',
+  NL_LOCKED:
+    'Profiles are locked after registration closes. Contact the organisers.',
+  NL_INVALID_FIELD: 'Please check this field.',
+  NL_STUDENT_ID_TAKEN:
+    'A profile with this student ID at this university already exists.',
+  NL_STAFF_CANNOT_PARTICIPATE:
+    'Staff accounts cannot take part as participants.',
+  NL_NOT_ADMIN: 'Only admins can do this.',
+  NL_REASON_REQUIRED: 'Write a reason (at least 3 characters).',
+  NL_INVITE_EXISTS: 'This email already has a pending invite for that role.',
+  NL_NOT_FOUND: 'Not found.',
+  NL_ALREADY_IN_TEAM: 'You are already in a team.',
+  NL_TEAM_NAME_TAKEN: 'That team name is taken.',
+  NL_INVALID_CODE:
+    'That invite code does not work. Ask your captain for the current code.',
+  NL_TEAM_FULL: 'This team already has 4 members.',
+  NL_TEAM_NOT_JOINABLE: 'This team cannot take new members.',
+  NL_NOT_A_MEMBER: 'That person is not in this team.',
+  NL_NOT_CAPTAIN: 'Only the captain can do this.',
+  NL_TEAM_LOCKED: 'This team cannot be changed any more.',
+  NL_ROLE_CHANGED:
+    'Your role in the team just changed. Reload the page and try again.',
+  NL_TRANSFER_CLOSED:
+    'The captaincy can only be handed over until 12 April. Contact an admin.',
+  NL_TEAM_NOT_FORMING: 'This team is already registered.',
+  NL_COMMITMENT_REQUIRED: 'Tick the attendance commitment to continue.',
+  NL_TEAM_TOO_SMALL: 'A team needs 3 or 4 members.',
+  NL_CANNOT_REMOVE_CAPTAIN: 'Change the captain before removing this person.',
+  NL_FINDER_CLOSED: 'Team Finder is closed.',
+  NL_TEAM_NOT_OPEN: 'This team is not looking for members.',
+  NL_PERSON_NOT_AVAILABLE: 'This person is not available any more.',
+  NL_REQUEST_EXISTS: 'There is already a pending request between you.',
+  NL_REQUEST_NOT_PENDING: 'This request is no longer pending.',
+  NL_NOT_ALLOWED: 'You cannot answer this request.',
+  NL_WITHDRAW_CLOSED: 'Withdrawal closed on 12 April. Contact the organisers.',
+  NL_TEAM_NOT_REGISTERED: 'Only a registered team can be withdrawn.',
+  NL_TEAM_NOT_WITHDRAWN: 'Only a withdrawn team can be reinstated.',
+  NL_REINSTATE_CLOSED: 'Reinstatement closed on 12 April.',
+  NL_REGISTRATION_NOT_CLOSED: 'Matching runs after registration closes.',
+  NL_MATCHING_NOT_OPEN: 'Matching opens on 5 April.',
+  NL_MATCHING_PUBLISHED: 'Matching has already been published.',
+  NL_MATCH_NOT_DRAFT: 'This matching run is not a draft any more.',
+  NL_MATCH_INVALID: 'Every group needs 3–4 people and must fit the free slots.',
+  NL_MATCH_ACCEPT_CLOSED: 'The time to accept closed on 7 April.',
+  NL_ALREADY_RESPONDED: 'You have already answered.',
+} as const;
+
+export type NlErrorCode = keyof typeof NL_ERROR_MESSAGES;
+
+export interface NlError {
+  code: NlErrorCode | 'NL_UNKNOWN';
+  field: string | null;
+  message: string;
+}
+
+function isNlErrorCode(value: string): value is NlErrorCode {
+  return Object.hasOwn(NL_ERROR_MESSAGES, value);
+}
+
+/** Turn a database error ({ message, details }) into what the UI shows. */
+export function toNlError(error: {
+  message?: string | null;
+  details?: string | null;
+}): NlError {
+  const code = (error.message ?? '').trim();
+  const field = error.details?.trim() || null;
+  if (isNlErrorCode(code)) {
+    return { code, field, message: NL_ERROR_MESSAGES[code] };
+  }
+  return {
+    code: 'NL_UNKNOWN',
+    field: null,
+    message: 'Something went wrong. Please try again.',
+  };
+}
+
+export type ActionResult<T = null> =
+  | { ok: true; data: T }
+  | { ok: false; error: NlError };
+
+/** State of a form submitted through a server action (useActionState). */
+export interface FormState {
+  status: 'idle' | 'ok' | 'error';
+  message: string | null;
+}
+
+export const IDLE_FORM: FormState = { status: 'idle', message: null };
+
+export function toFormState(
+  result: ActionResult<unknown>,
+  okMessage: string
+): FormState {
+  return result.ok
+    ? { status: 'ok', message: okMessage }
+    : { status: 'error', message: result.error.message };
+}

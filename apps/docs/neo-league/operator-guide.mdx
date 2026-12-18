@@ -1,0 +1,39 @@
+---
+title: 'Operator guide'
+description: 'One-off tasks for the NEO League project owner'
+updated: '2026-12-19'
+---
+
+## Create the first admin (R1.staff.first-admin)
+
+There is no self-service way to become admin. After the first admin exists,
+they invite everyone else from the Admin console (Invite staff).
+
+1. The person signs in once at `/sign-in` with their Google account, so that
+   they exist in Supabase Auth.
+2. The project owner opens the NEO League Supabase project → SQL Editor and runs:
+
+```sql
+insert into public.nl_staff (user_id, role)
+select id, 'admin' from auth.users where email = lower('their.name@gmail.com');
+```
+
+3. The person reloads the site and lands on `/admin`.
+
+Staff cannot also be participants: do this only for organisers.
+
+## Scheduled jobs
+
+Two `pg_cron` jobs run every minute and do nothing until their time:
+
+| Job | Function | When it acts |
+|---|---|---|
+| `nl-close-registration` | `nl_close_registration()` | once, after `registration_closes_at` (4 Apr 23:59:59): auto-registers forming teams of 3–4 while slots remain, the rest become not participating |
+| `nl-matching-tick` | `nl_matching_tick()` | builds the matching draft at `match_draft_at` (5 Apr 00:00); finalises after `match_accept_until_at` (7 Apr 23:59:59) |
+
+Both are safe to run again. Admins can rebuild the draft from the Admin console.
+
+## University list (D9)
+
+Admin console → Event settings → University list (one per line), with a reason.
+"Other (type it)" is always offered.

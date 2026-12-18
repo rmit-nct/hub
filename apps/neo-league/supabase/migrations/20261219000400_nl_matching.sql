@@ -222,7 +222,7 @@ end;
 $$;
 
 -- Admin edits a draft: put a pool person in a group, or (null) take them out.
-create function public.nl_admin_set_match_group(p_run_id uuid, p_user_id uuid, p_group_no int, p_reason text)
+create function public.nl_admin_set_match_group(p_run_id uuid, p_user_id uuid, p_reason text, p_group_no int default null)
 returns void
 language plpgsql
 security definer
@@ -506,7 +506,7 @@ grant select on public.nl_match_runs, public.nl_match_proposals to authenticated
 
 grant execute on function
   public.nl_build_match_draft(),
-  public.nl_admin_set_match_group(uuid, uuid, int, text),
+  public.nl_admin_set_match_group(uuid, uuid, text, int),
   public.nl_admin_discard_match_run(uuid, text),
   public.nl_admin_publish_match_run(uuid, text),
   public.nl_match_run_published(uuid),
