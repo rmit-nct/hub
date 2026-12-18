@@ -102,13 +102,13 @@ select pg_temp.nl_as(pg_temp.id('admin'));
 create temp table run as select id from public.nl_match_runs where status = 'draft';
 grant select on run to authenticated;
 -- Group 1 has 4 people (sizes [4, 3]); moving someone from group 2 into it would make 5.
-select is(pg_temp.nl_err($$select public.nl_admin_set_match_group((select id from run), (select user_id from public.nl_match_proposals where run_id = (select id from run) and group_no = 2 limit 1), 1, 'balance')$$),
+select is(pg_temp.nl_err($$select public.nl_admin_set_match_group((select id from run), (select user_id from public.nl_match_proposals where run_id = (select id from run) and group_no = 2 limit 1), 'balance', 1)$$),
   'NL_TEAM_FULL', '[R2.match.preview] the admin cannot make a group of 5');
-select is(pg_temp.nl_err(format($$select public.nl_admin_set_match_group((select id from run), %L, 9, 'test')$$, pg_temp.id('r1'))),
+select is(pg_temp.nl_err(format($$select public.nl_admin_set_match_group((select id from run), %L, 'test', 9)$$, pg_temp.id('r1'))),
   'NL_PERSON_NOT_AVAILABLE', '[R2.match.preview] people already in a team cannot be placed');
 select is(pg_temp.nl_err($$select public.nl_admin_publish_match_run((select id from run), '')$$), 'NL_REASON_REQUIRED:reason',
   '[R2.match.preview] publishing needs a reason');
-select is(pg_temp.nl_err($$select public.nl_admin_set_match_group((select id from run), (select user_id from public.nl_match_proposals where run_id = (select id from run) and group_no = 2 limit 1), null, 'Asked to be left out')$$),
+select is(pg_temp.nl_err($$select public.nl_admin_set_match_group((select id from run), (select user_id from public.nl_match_proposals where run_id = (select id from run) and group_no = 2 limit 1), 'Asked to be left out', null)$$),
   'ok', '[R2.match.preview] the admin can take someone out of a group');
 select is(pg_temp.nl_err($$select public.nl_admin_publish_match_run((select id from run), 'Publish')$$), 'NL_MATCH_INVALID:group_size',
   '[R2.match.new-teams-balanced] a group of 2 cannot be published');
