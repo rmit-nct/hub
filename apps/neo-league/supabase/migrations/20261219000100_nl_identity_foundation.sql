@@ -308,11 +308,12 @@ begin
   if public.nl_is_staff(v_uid) then
     perform public.nl_raise('NL_STAFF_CANNOT_PARTICIPATE');
   end if;
-  select * into v_settings from public.nl_event_settings where id = 1;
+  select * into v_settings from public.nl_event_settings where id = 1 for share;
   if now() < v_settings.registration_opens_at then
     perform public.nl_raise('NL_REGISTRATION_NOT_OPEN');
   end if;
-  if now() > v_settings.registration_closes_at then
+  if now() > v_settings.registration_closes_at
+     or v_settings.registration_closed_processed_at is not null then
     perform public.nl_raise('NL_LOCKED');
   end if;
 

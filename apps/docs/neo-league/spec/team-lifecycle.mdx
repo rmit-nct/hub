@@ -73,7 +73,8 @@ rule. Each is one RPC in one transaction, and each gets a concurrency test.
 |---|---|
 | 5th member joins at the same time as the 4th | `nl_join_team` locks the team row (`for update`) and counts members inside the lock |
 | One person joins two teams at once | unique index on `nl_team_members.user_id` |
-| Closing job runs twice, or a commit lands at the close | `nl_close_registration` locks `nl_event_settings`, skips teams already handled, and every RPC checks the window inside the transaction |
+| Closing job runs twice, or a write lands at the close | `nl_close_registration` locks `nl_event_settings` FOR UPDATE and runs once (`registration_closed_processed_at`). Every registration write locks the same row FOR SHARE: the job waits for writes in progress, and a write that waited for the job sees it has run and is rejected (NL_REGISTRATION_CLOSED), even if its transaction started before the deadline |
+| Captain accepts a request while the same person joins by code | Both lock in the order settings → team → request, so one waits for the other; the second fails with NL_ALREADY_IN_TEAM (no deadlock) |
 | 40th and 41st team commit at the same time | `nl_commit_team` / reinstate lock the `nl_event_settings` row, then count `registered` teams |
 | Captain hands over to a member who is leaving at the same moment | `nl_transfer_captain` and `nl_leave_team` both lock the team row; the second one sees the new state and fails cleanly |
 | Two teams take the same name | unique index on `name_key` |
