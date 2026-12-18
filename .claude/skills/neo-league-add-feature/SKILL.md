@@ -1,6 +1,6 @@
 ---
 name: neo-league-add-feature
-description: Use when implementing any NEO League S3 platform feature or requirement (apps/neo-league, apps/db nl_* tables). Walks Feature Map approval → tagged tests → implementation → gates → live verification → Codex review → Evidence Report PR → Verify report artifact.
+description: Use when implementing any NEO League S3 platform feature or requirement (apps/neo-league and its own Supabase project, nl_* tables). Walks Feature Map approval → tagged tests → implementation → gates → live verification → Codex review → Evidence Report PR → Verify report artifact.
 ---
 
 # Add a NEO League feature
@@ -13,7 +13,7 @@ Read `apps/neo-league/AGENTS.md` first. Follow these steps in order.
 2. **Write tests first**, each tagged `[<ID>]` in its name/description:
    - pure rules → Vitest in `src/modules/<m>/__tests__/` (use fast-check for
      rules with many inputs: caps, ranking, matching);
-   - DB rules, RLS, races → pgTAP in `apps/db/supabase/tests/database/`.
+   - DB rules, RLS, races → pgTAP in `apps/neo-league/supabase/tests/database/`.
    Run them and confirm they fail for the right reason.
 3. **Implement** inside the module layers (domain → infrastructure →
    application → ui). New tables: use the `neo-league-add-migration` skill.

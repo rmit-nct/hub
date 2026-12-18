@@ -7,7 +7,8 @@ updated: '2026-12-18'
 All objects live in `public` with the `nl_` prefix and have RLS enabled.
 Times are `timestamptz`; windows are compared in the database (see
 [team-lifecycle.md](/neo-league/spec/team-lifecycle)). This is a specification, not a
-migration — names may still change during review.
+migration — names may still change during review. Migrations and pgTAP tests
+live in NEO League's own Supabase project, `apps/neo-league/supabase/` (D1).
 
 Tables for later phases (check-in, checkpoints, submissions, judging, scores,
 leaderboard views) follow the proposal's draft data model and get their own

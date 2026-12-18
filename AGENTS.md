@@ -142,4 +142,5 @@ Work in `apps/neo-league` or on `nl_*` database objects follows
 ## 4. Cursor/Agent Specifics
 -   **Environment Variables:** Check `turbo.json` `globalEnv` for required keys (e.g., `NEXT_PUBLIC_SUPABASE_URL`, `OPENAI_API_KEY`).
 -   **Supabase:** The project uses local Supabase (`apps/db`). Ensure it is running (`bun sb:start`) if working on database-related features.
+    NEO League has its own separate Supabase project in `apps/neo-league/supabase` (ports 81xx, `bun sb:nl:start`); never put `nl_*` objects in `apps/db`.
 -   **Brevity:** When modifying code, keep changes minimal and focused. Run `bun format:fix` before submitting changes to ensure Biome compliance.

@@ -1,7 +1,8 @@
 # AGENTS.md — NEO League S3 Platform
 
 Rules for anyone (human or AI) working on the NEO League Season 3 competition
-platform in `apps/neo-league` and `apps/db`. The root `AGENTS.md` still applies;
+platform in `apps/neo-league` (app and its own Supabase project in
+`apps/neo-league/supabase`, D1). The root `AGENTS.md` still applies;
 this file adds to it. Plan and spec: `apps/docs/neo-league/` (NCT docs site).
 
 **Most of these rules are enforced by gates.** If a gate disagrees with this
@@ -11,7 +12,9 @@ file, the gate wins — fix the file.
 
 1. **Feature Map first.** Write or update the requirement in
    `apps/docs/neo-league/features/<module>.mdx` with `status: draft`. A human
-   approves acceptance criteria and changes it to `status: approved`.
+   approves it in the "Requirement approval" table of
+   `apps/docs/neo-league/spec/index.mdx`; the PR that implements it changes it
+   to `status: approved` together with its tagged tests.
    **Do not implement anything that is not approved.**
 2. **Tests first.** Tag every test with its requirement ID:
    `it('[R1.team.cap-40] rejects the 41st team', …)` or, in pgTAP,
@@ -65,8 +68,12 @@ covered by these rules; do not extend it with platform logic.
 
 ## 4. Database (gate `db`)
 
-- Migrations live in `apps/db/supabase/migrations`, named
+- NEO League has its **own Supabase project** (D1): config, migrations and
+  pgTAP tests live in `apps/neo-league/supabase/`. Never put NEO League objects
+  in `apps/db` (the Hub's project).
+- Migrations live in `apps/neo-league/supabase/migrations`, named
   `<timestamp>_nl_<module>_<change>.sql`. Never edit a merged migration.
+- pgTAP tests live in `apps/neo-league/supabase/tests/database`.
 - Every table is `public.nl_*` and **has RLS enabled** with explicit policies.
 - Official calculations (scores, Speed Points, ranks, caps) run in SQL
   functions/views — the browser never computes official results.
@@ -75,7 +82,8 @@ covered by these rules; do not extend it with platform logic.
 - `SECURITY DEFINER` functions must `set search_path = ''`.
 - Writes that race (join team, cap 40, submit checkpoint) go through one RPC
   in one transaction, with a test that runs them concurrently.
-- After changing the schema run `bun sb:typegen` and commit the types.
+- After changing the schema run `bun sb:typegen` (writes
+  `src/shared/db/database.types.ts`) and commit the types.
 
 ## 5. Commands
 
@@ -83,6 +91,8 @@ Run from `apps/neo-league`:
 
 | Command | What it does |
 |---|---|
+| `bun sb:start` / `bun sb:stop` | NEO League's local Supabase (ports 81xx; runs alongside the Hub's 80xx stack) |
+| `bun sb:reset` | Re-apply migrations and seed, regenerate types |
 | `bun run gates` | All gates + Evidence Report (db gate needs `bun sb:start`) |
 | `bun run gates --skip-db` | Fast loop without the database |
 | `bun run gates --only lint,arch` | A subset |
