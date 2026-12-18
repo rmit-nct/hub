@@ -159,7 +159,7 @@ const CASES: Case[] = [
     gate: 'features',
     expect: 'Approved requirement R99.selftest.untested',
     files: {
-      'docs/neo-league/features/__selftest.md':
+      'apps/docs/neo-league/features/__selftest.mdx':
         '## R99.selftest.untested — selftest\nstatus: approved\n',
     },
   },
