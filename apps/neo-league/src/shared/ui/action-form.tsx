@@ -79,7 +79,7 @@ export function ActionForm({
       ) : null}
       {confirm ? (
         <AlertDialog open={open} onOpenChange={setOpen}>
-          <AlertDialogContent>
+          <AlertDialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
             <AlertDialogHeader>
               <AlertDialogTitle>{confirm.title}</AlertDialogTitle>
               <AlertDialogDescription asChild>

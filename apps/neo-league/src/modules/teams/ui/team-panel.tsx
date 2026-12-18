@@ -214,7 +214,10 @@ export function TeamPanel(p: Props) {
                       alternative:
                         others.length > 0 &&
                         canTransferCaptain(team.status, count) ? (
-                          <a href="#roster" className="text-sm underline">
+                          <a
+                            href="#roster"
+                            className="h-auto whitespace-normal text-left text-sm underline"
+                          >
                             Hand over captaincy instead (use “Make captain” next
                             to a member)
                           </a>
