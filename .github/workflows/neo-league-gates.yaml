@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - "apps/neo-league/**"
-      - "apps/db/supabase/**"
       - "apps/docs/neo-league/**"
       - "packages/**"
       - "bun.lock"
@@ -13,7 +12,6 @@ on:
     branches: ["main"]
     paths:
       - "apps/neo-league/**"
-      - "apps/db/supabase/**"
       - "apps/docs/neo-league/**"
       - "packages/**"
       - "bun.lock"
@@ -48,8 +46,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Start local Supabase (database only)
-        working-directory: apps/db
+      - name: Start NEO League's local Supabase (database only)
+        working-directory: apps/neo-league
         run: bun supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor
 
       - name: Run all gates

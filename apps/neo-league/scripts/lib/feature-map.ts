@@ -167,7 +167,7 @@ export function featureMapPaths(repoRoot: string): FeatureMapPaths {
     testRoots: [
       join(repoRoot, 'apps/neo-league/src'),
       join(repoRoot, 'apps/neo-league/tests'),
-      join(repoRoot, 'apps/db/supabase/tests'),
+      join(repoRoot, 'apps/neo-league/supabase/tests'),
     ],
   };
 }
