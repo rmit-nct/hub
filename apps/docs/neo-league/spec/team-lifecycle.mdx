@@ -42,7 +42,7 @@ live 21 Feb ── 22 Feb 00:00 ────────────────
 |---|---|---|
 | `forming` | 1–4 members, not committed (or fell below 3) | No |
 | `registered` | 3–4 members and captain committed | **Yes** |
-| `withdrawn` | Captain withdrew; admin may reinstate until 12 Apr (D13) | No |
+| `withdrawn` | Captain withdrew; members may still leave before the close; admin may reinstate until 12 Apr if 3–4 members remain (D13) | No |
 | `not_participating` | At the close it had fewer than 3 members, or no slot was left (D12) | No |
 | `disqualified` | Admin decision with reason | No |
 
@@ -54,7 +54,7 @@ flags added in Phase 3; they do not change this state machine.
 | Action | forming | registered | withdrawn | not_participating / disqualified |
 |---|---|---|---|---|
 | Join (code, request, invite) | ✅ if fewer than 4 | ✅ if fewer than 4 (also when cap is full, D3) | ❌ | ❌ |
-| Leave / remove member | ✅ (captain leaving dissolves the team, D7) | ✅ (may drop to forming, D4; captain leaving dissolves the team and frees the slot, D7) | ❌ | ❌ |
+| Leave / remove member | ✅ (captain leaving dissolves the team, D7) | ✅ (may drop to forming, D4; captain leaving dissolves the team and frees the slot, D7) | Leave only (captain leaving dissolves the team; R3.withdraw.members-can-leave) | ❌ |
 | Commit | ✅ if 3–4 members and slot free | — | ❌ | ❌ |
 | Withdraw | — | ✅ captain, until 12 Apr | — | — |
 | Transfer captaincy | ✅ until 12 Apr | ✅ until 12 Apr | ❌ (admin only) | ❌ (admin only) |
