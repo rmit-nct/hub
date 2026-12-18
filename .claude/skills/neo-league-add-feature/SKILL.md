@@ -8,12 +8,12 @@ description: Use when implementing any NEO League S3 platform feature or require
 Read `apps/neo-league/AGENTS.md` first. Follow these steps in order. End every
 phase with one short line to the user summarising what was done.
 
-0. **Plan approved.** Write the phase plan and wait for the user's explicit
-   approval. No code before that.
+0. **Plan.** Write the phase plan and share it; it needs no approval.
 1. **Requirement approved.** Find it in `apps/docs/neo-league/features/*.mdx`.
    Missing or not ticked in the "Requirement approval" table of
-   `apps/docs/neo-league/spec/index.mdx` → write/adjust the entry (ID,
-   Given/When/Then) and **stop** for the user's approval. The implementing PR
+   `apps/docs/neo-league/spec/index.mdx` → write/adjust the entries (ID,
+   Given/When/Then) and **stop**: the user approves one feature file at a
+   time. This is the only approval before code. The implementing PR
    flips it to `status: approved` together with its tagged tests (the Feature
    Map gate fails an approved ID without a test).
 2. **Write tests first**, each tagged `[<ID>]` in its name/description:
@@ -41,7 +41,7 @@ phase with one short line to the user summarising what was done.
    `artifact-design` and `artifact-capabilities` first). Capture evidence into
    `apps/neo-league/.verify-evidence/pr-<n>/` (gitignored) and embed **all** of
    it in the report:
-   - anything visible: run the app locally (`bun sb:start`, `bun dev`), drive
+   - anything visible: run the app locally (from `apps/neo-league`: `bun sb:start`, `bun dev`), drive
      the changed screens in headless Chrome (Playwright, `channel: 'chrome'`)
      and screenshot each state, plus the resulting `nl_*` rows;
    - always: screenshots of the gate run, tagged test results, the CI checks
