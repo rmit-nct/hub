@@ -4,6 +4,7 @@ begin;
 
 select plan(32);
 
+select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
 update public.nl_event_settings set universities = array['RMIT University', 'HCMC University of Technology'] where id = 1;
 

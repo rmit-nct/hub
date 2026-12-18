@@ -13,9 +13,11 @@ export default async function ParticipantLayout({
     <>
       <PlatformHeader
         name={viewer.profile?.full_name ?? viewer.email}
-        isStaff={viewer.roles.length > 0}
+        roles={viewer.roles}
       />
-      <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+      <main className="nl-platform mx-auto max-w-5xl px-4 py-8">
+        {children}
+      </main>
     </>
   );
 }

@@ -4,6 +4,7 @@ begin;
 
 select plan(60);
 
+select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
 
 create temp table ids (name text primary key, id uuid);

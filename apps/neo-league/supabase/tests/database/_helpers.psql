@@ -118,3 +118,18 @@ returns void language sql as $$
   update public.nl_teams set status = 'registered', registered_via = 'commit',
     registered_at = now(), committed_at = now() where id = p_team;
 $$;
+
+-- Start from empty NEO League tables and default settings, inside the test
+-- transaction (rolled back at the end), so local dev data never affects a
+-- test. Not for nl_concurrency (its sessions cannot see uncommitted changes).
+create or replace function pg_temp.nl_clean()
+returns void language plpgsql as $$
+begin
+  truncate public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
+    public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
+    public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
+  delete from auth.users;
+  update public.nl_event_settings set max_teams = 40, registration_closed_processed_at = null,
+    universities = '{}' where id = 1;
+end;
+$$;

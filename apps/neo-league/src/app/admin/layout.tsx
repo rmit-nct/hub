@@ -11,8 +11,10 @@ export default async function AdminLayout({
   const viewer = await requireAdmin();
   return (
     <>
-      <PlatformHeader name={viewer.email} isStaff />
-      <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+      <PlatformHeader name={viewer.email} roles={viewer.roles} />
+      <main className="nl-platform mx-auto max-w-5xl px-4 py-8">
+        {children}
+      </main>
     </>
   );
 }

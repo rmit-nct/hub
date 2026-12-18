@@ -65,6 +65,7 @@ select is(
 );
 
 -- ------------------------------------------------ full flow
+select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
 create temp table ids (name text primary key, id uuid);
 grant select on ids to authenticated;

@@ -16,5 +16,6 @@ export const config = {
     '/finder',
     '/match',
     '/admin/:path*',
+    '/judge',
   ],
 };

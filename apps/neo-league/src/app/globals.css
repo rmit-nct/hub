@@ -239,3 +239,10 @@
   background-size: 200% 200%;
   animation: gradient-shift 6s ease infinite;
 }
+
+/* Platform pages (sign-in, participant, admin, judge) use shadcn components:
+   text on the primary colour must be readable. Applied to the whole document
+   (dialogs render in a portal) only when a platform page is shown. */
+:root:has(.nl-platform) {
+  --primary-foreground: #ffffff;
+}

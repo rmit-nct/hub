@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { getSettings, ProfileForm, requireViewer } from '@/modules/identity';
+import {
+  getSettings,
+  homePath,
+  ProfileForm,
+  requireViewer,
+} from '@/modules/identity';
 import { formatEventTime, isBefore } from '@/shared/clock';
 
 export const metadata: Metadata = { title: 'Your profile' };
 
 export default async function ProfilePage() {
   const viewer = await requireViewer();
-  if (viewer.roles.length > 0) redirect('/admin');
+  if (viewer.roles.length > 0) redirect(homePath(viewer));
   const settings = await getSettings();
   const p = viewer.profile;
   return (

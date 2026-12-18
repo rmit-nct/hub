@@ -11,14 +11,16 @@ const PARTICIPANT_LINKS = [
 
 export function PlatformHeader({
   name,
-  isStaff,
+  roles,
 }: {
   name: string | null;
-  isStaff: boolean;
+  roles: string[];
 }) {
-  const links = isStaff
+  const links = roles.includes('admin')
     ? [{ href: '/admin', label: 'Admin console' }]
-    : PARTICIPANT_LINKS;
+    : roles.includes('judge')
+      ? [{ href: '/judge', label: 'Judge' }]
+      : PARTICIPANT_LINKS;
   return (
     <header className="border-b">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
