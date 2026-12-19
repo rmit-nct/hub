@@ -9,7 +9,7 @@ matching run ships in Phase 4 (used on 5 Apr, after registration closes; see
 D12); its criteria are fixed now so they can be reviewed early.
 
 ## R2.finder.window — Team Finder is open 22 Feb – 4 Apr
-status: draft
+status: approved
 
 Given the time is between 22 Feb 2027 00:00 and 4 Apr 2027 23:59:59 Vietnam time
 Then participants can publish cards, list people and teams, send and answer requests
@@ -18,7 +18,7 @@ Then these actions are rejected with NL_FINDER_CLOSED and the page says when it 
 And joining by invite code still follows the registration window
 
 ## R2.finder.solo-card — Solo participants publish a card
-status: draft
+status: approved
 
 Given a participant without a team
 When they publish their card with a one-line intro (≤ 140 chars)
@@ -26,7 +26,7 @@ Then other participants see their full name, university, background and intro
 And never their email or student ID
 
 ## R2.finder.open-team — Teams can be open to new members
-status: draft
+status: approved
 
 Given a team with fewer than 4 members
 When the captain turns on "Open to new members" and describes who they need (≤ 200 chars)
@@ -34,7 +34,7 @@ Then the team appears in the finder with its name, member count, members' backgr
 And never its invite code or member names
 
 ## R2.finder.request-to-join — A solo asks to join a team
-status: draft
+status: approved
 
 Given a solo participant and an open team
 When the solo sends a request (optional message ≤ 280 chars)
@@ -43,14 +43,14 @@ When the captain accepts
 Then the solo joins the team under all join rules (max 4, one team per person, windows)
 
 ## R2.finder.invite-solo — A captain invites a solo
-status: draft
+status: approved
 
 Given a captain of a team with fewer than 4 members and a published solo card
 When the captain invites that person
 Then the person can accept (joins the team under all join rules) or decline
 
 ## R2.finder.one-pending — No duplicate requests
-status: draft
+status: approved
 
 Given a pending request or invite between a person and a team
 When either side sends another one
@@ -58,7 +58,7 @@ Then it is rejected with NL_REQUEST_EXISTS
 And the sender can cancel their own pending request
 
 ## R2.finder.cleanup-on-join — Finder tidies itself
-status: draft
+status: approved
 
 When a person joins any team by any route
 Then their card is unpublished and their other pending requests and invites are cancelled
@@ -66,7 +66,7 @@ When a team reaches 4 members
 Then it is no longer open and its pending requests are cancelled
 
 ## R2.match.preview — The system drafts matching, an admin reviews it
-status: draft
+status: approved
 
 Given registration has closed and the closing job has run
 When the time reaches 5 Apr 2027 00:00 Vietnam time (or an admin runs it again)
@@ -74,7 +74,7 @@ Then a draft is built from every participant with a profile and no team, and onl
 And the admin can edit the draft (move people, change groups) or discard it before publishing
 
 ## R2.match.new-teams-balanced — Form balanced new teams
-status: draft
+status: approved
 
 Given N participants in the pool and F free slots under the cap
 When matching forms new teams
@@ -113,14 +113,14 @@ one Tech and one non-Tech member whenever there are at least as many of
 each as teams; otherwise the teams simply fill up.
 
 ## R2.match.respects-cap — Matching never exceeds 40 teams
-status: draft
+status: approved
 
 Given F free slots under the 40-team cap
 When matching runs
 Then at most F new teams are proposed, and remaining participants stay in the pool for admins (D8)
 
 ## R2.match.accept-window — Matched participants accept by 7 April
-status: draft
+status: approved
 
 When an admin publishes the matching result
 Then each matched participant sees their proposed team and can accept or decline until 7 Apr 2027 23:59:59 Vietnam time

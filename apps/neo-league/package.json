@@ -25,17 +25,20 @@
     "sb:test": "supabase test db",
     "sb:link": "supabase link",
     "sb:push": "supabase db push",
-    "sb:typegen": "supabase gen types typescript --local --schema public > src/shared/db/database.types.ts && biome format --write src/shared/db/database.types.ts",
+    "sb:typegen": "supabase gen types typescript --local --schema public | grep -v '^{\"_tag\":\"Error\"' > src/shared/db/database.types.ts && biome format --write src/shared/db/database.types.ts",
     "ui:add": "bunx shadcn-ui@latest add",
     "ui:diff": "bunx shadcn-ui@latest diff"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.10.3",
+    "@supabase/supabase-js": "^2.110.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "framer-motion": "^12.42.2",
     "next": "^16.2.10",
     "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "react-dom": "^19.2.7",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@ncthub/ui": "workspace:^",

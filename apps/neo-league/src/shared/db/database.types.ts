@@ -9,16 +9,1163 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never;
+      nl_audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          after: Json | null;
+          at: string;
+          before: Json | null;
+          id: number;
+          reason: string | null;
+          target_id: string | null;
+          target_table: string | null;
+        };
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          after?: Json | null;
+          at?: string;
+          before?: Json | null;
+          id?: never;
+          reason?: string | null;
+          target_id?: string | null;
+          target_table?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          after?: Json | null;
+          at?: string;
+          before?: Json | null;
+          id?: never;
+          reason?: string | null;
+          target_id?: string | null;
+          target_table?: string | null;
+        };
+        Relationships: [];
+      };
+      nl_event_settings: {
+        Row: {
+          commitment_text: string;
+          consent_version: string;
+          finder_closes_at: string;
+          finder_opens_at: string;
+          id: number;
+          match_accept_until_at: string;
+          match_draft_at: string;
+          max_team_size: number;
+          max_teams: number;
+          min_team_size: number;
+          registration_closed_processed_at: string | null;
+          registration_closes_at: string;
+          registration_opens_at: string;
+          reinstate_until_at: string;
+          universities: string[];
+          updated_at: string;
+          updated_by: string | null;
+          withdraw_deadline_at: string;
+        };
+        Insert: {
+          commitment_text?: string;
+          consent_version?: string;
+          finder_closes_at?: string;
+          finder_opens_at?: string;
+          id?: number;
+          match_accept_until_at?: string;
+          match_draft_at?: string;
+          max_team_size?: number;
+          max_teams?: number;
+          min_team_size?: number;
+          registration_closed_processed_at?: string | null;
+          registration_closes_at?: string;
+          registration_opens_at?: string;
+          reinstate_until_at?: string;
+          universities?: string[];
+          updated_at?: string;
+          updated_by?: string | null;
+          withdraw_deadline_at?: string;
+        };
+        Update: {
+          commitment_text?: string;
+          consent_version?: string;
+          finder_closes_at?: string;
+          finder_opens_at?: string;
+          id?: number;
+          match_accept_until_at?: string;
+          match_draft_at?: string;
+          max_team_size?: number;
+          max_teams?: number;
+          min_team_size?: number;
+          registration_closed_processed_at?: string | null;
+          registration_closes_at?: string;
+          registration_opens_at?: string;
+          reinstate_until_at?: string;
+          universities?: string[];
+          updated_at?: string;
+          updated_by?: string | null;
+          withdraw_deadline_at?: string;
+        };
+        Relationships: [];
+      };
+      nl_finder_cards: {
+        Row: {
+          intro: string;
+          is_published: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          intro?: string;
+          is_published?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          intro?: string;
+          is_published?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nl_finder_cards_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'nl_profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      nl_match_proposals: {
+        Row: {
+          commitment_accepted_at: string | null;
+          group_no: number;
+          id: string;
+          responded_at: string | null;
+          run_id: string;
+          status: Database['public']['Enums']['nl_proposal_status'];
+          user_id: string;
+        };
+        Insert: {
+          commitment_accepted_at?: string | null;
+          group_no: number;
+          id?: string;
+          responded_at?: string | null;
+          run_id: string;
+          status?: Database['public']['Enums']['nl_proposal_status'];
+          user_id: string;
+        };
+        Update: {
+          commitment_accepted_at?: string | null;
+          group_no?: number;
+          id?: string;
+          responded_at?: string | null;
+          run_id?: string;
+          status?: Database['public']['Enums']['nl_proposal_status'];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nl_match_proposals_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_match_runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'nl_match_proposals_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      nl_match_runs: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          finalized_at: string | null;
+          id: string;
+          params: Json;
+          published_at: string | null;
+          published_by: string | null;
+          status: Database['public']['Enums']['nl_match_run_status'];
+          summary: Json;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          finalized_at?: string | null;
+          id?: string;
+          params?: Json;
+          published_at?: string | null;
+          published_by?: string | null;
+          status?: Database['public']['Enums']['nl_match_run_status'];
+          summary?: Json;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          finalized_at?: string | null;
+          id?: string;
+          params?: Json;
+          published_at?: string | null;
+          published_by?: string | null;
+          status?: Database['public']['Enums']['nl_match_run_status'];
+          summary?: Json;
+        };
+        Relationships: [];
+      };
+      nl_profiles: {
+        Row: {
+          background: Database['public']['Enums']['nl_background'];
+          consent_at: string;
+          consent_version: string;
+          created_at: string;
+          email: string;
+          full_name: string;
+          is_adult_confirmed: boolean;
+          is_undergrad_confirmed: boolean;
+          student_id: string;
+          university: string;
+          university_is_other: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          background: Database['public']['Enums']['nl_background'];
+          consent_at: string;
+          consent_version: string;
+          created_at?: string;
+          email: string;
+          full_name: string;
+          is_adult_confirmed: boolean;
+          is_undergrad_confirmed: boolean;
+          student_id: string;
+          university: string;
+          university_is_other?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          background?: Database['public']['Enums']['nl_background'];
+          consent_at?: string;
+          consent_version?: string;
+          created_at?: string;
+          email?: string;
+          full_name?: string;
+          is_adult_confirmed?: boolean;
+          is_undergrad_confirmed?: boolean;
+          student_id?: string;
+          university?: string;
+          university_is_other?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      nl_staff: {
+        Row: {
+          granted_at: string;
+          granted_by: string | null;
+          role: Database['public']['Enums']['nl_staff_role'];
+          user_id: string;
+        };
+        Insert: {
+          granted_at?: string;
+          granted_by?: string | null;
+          role: Database['public']['Enums']['nl_staff_role'];
+          user_id: string;
+        };
+        Update: {
+          granted_at?: string;
+          granted_by?: string | null;
+          role?: Database['public']['Enums']['nl_staff_role'];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      nl_staff_invites: {
+        Row: {
+          claimed_at: string | null;
+          claimed_by: string | null;
+          created_at: string;
+          email: string;
+          id: string;
+          invited_by: string | null;
+          role: Database['public']['Enums']['nl_staff_role'];
+        };
+        Insert: {
+          claimed_at?: string | null;
+          claimed_by?: string | null;
+          created_at?: string;
+          email: string;
+          id?: string;
+          invited_by?: string | null;
+          role: Database['public']['Enums']['nl_staff_role'];
+        };
+        Update: {
+          claimed_at?: string | null;
+          claimed_by?: string | null;
+          created_at?: string;
+          email?: string;
+          id?: string;
+          invited_by?: string | null;
+          role?: Database['public']['Enums']['nl_staff_role'];
+        };
+        Relationships: [];
+      };
+      nl_team_members: {
+        Row: {
+          joined_at: string;
+          joined_via: Database['public']['Enums']['nl_join_source'];
+          member_role: Database['public']['Enums']['nl_member_role'];
+          team_id: string;
+          user_id: string;
+        };
+        Insert: {
+          joined_at?: string;
+          joined_via: Database['public']['Enums']['nl_join_source'];
+          member_role?: Database['public']['Enums']['nl_member_role'];
+          team_id: string;
+          user_id: string;
+        };
+        Update: {
+          joined_at?: string;
+          joined_via?: Database['public']['Enums']['nl_join_source'];
+          member_role?: Database['public']['Enums']['nl_member_role'];
+          team_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nl_team_members_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_teams';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'nl_team_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'nl_profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      nl_team_requests: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          direction: Database['public']['Enums']['nl_request_direction'];
+          id: string;
+          message: string | null;
+          responded_at: string | null;
+          responded_by: string | null;
+          status: Database['public']['Enums']['nl_request_status'];
+          team_id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          direction: Database['public']['Enums']['nl_request_direction'];
+          id?: string;
+          message?: string | null;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          status?: Database['public']['Enums']['nl_request_status'];
+          team_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          direction?: Database['public']['Enums']['nl_request_direction'];
+          id?: string;
+          message?: string | null;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          status?: Database['public']['Enums']['nl_request_status'];
+          team_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nl_team_requests_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_teams';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'nl_team_requests_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      nl_teams: {
+        Row: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        Insert: {
+          captain_since?: string;
+          committed_at?: string | null;
+          committed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invite_code: string;
+          is_matched?: boolean;
+          looking_for?: string | null;
+          min_size_reached_at?: string | null;
+          name: string;
+          name_key: string;
+          open_to_members?: boolean;
+          registered_at?: string | null;
+          registered_via?:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status?: Database['public']['Enums']['nl_team_status'];
+          updated_at?: string;
+          withdraw_reason?: string | null;
+          withdrawn_at?: string | null;
+          withdrawn_by?: string | null;
+        };
+        Update: {
+          captain_since?: string;
+          committed_at?: string | null;
+          committed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          invite_code?: string;
+          is_matched?: boolean;
+          looking_for?: string | null;
+          min_size_reached_at?: string | null;
+          name?: string;
+          name_key?: string;
+          open_to_members?: boolean;
+          registered_at?: string | null;
+          registered_via?:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status?: Database['public']['Enums']['nl_team_status'];
+          updated_at?: string;
+          withdraw_reason?: string | null;
+          withdrawn_at?: string | null;
+          withdrawn_by?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      nl_add_member: {
+        Args: {
+          p_role?: Database['public']['Enums']['nl_member_role'];
+          p_source: Database['public']['Enums']['nl_join_source'];
+          p_team: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
+      nl_admin_add_member: {
+        Args: { p_reason: string; p_team_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      nl_admin_discard_match_run: {
+        Args: { p_reason: string; p_run_id: string };
+        Returns: undefined;
+      };
+      nl_admin_disqualify_team: {
+        Args: { p_reason: string; p_team_id: string };
+        Returns: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_teams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_admin_invite_staff: {
+        Args: {
+          p_email: string;
+          p_reason: string;
+          p_role: Database['public']['Enums']['nl_staff_role'];
+        };
+        Returns: {
+          claimed_at: string | null;
+          claimed_by: string | null;
+          created_at: string;
+          email: string;
+          id: string;
+          invited_by: string | null;
+          role: Database['public']['Enums']['nl_staff_role'];
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_staff_invites';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_admin_move_member: {
+        Args: { p_reason: string; p_to_team_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      nl_admin_publish_match_run: {
+        Args: { p_reason: string; p_run_id: string };
+        Returns: {
+          created_at: string;
+          created_by: string | null;
+          finalized_at: string | null;
+          id: string;
+          params: Json;
+          published_at: string | null;
+          published_by: string | null;
+          status: Database['public']['Enums']['nl_match_run_status'];
+          summary: Json;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_match_runs';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_admin_reinstate_team: {
+        Args: { p_reason: string; p_team_id: string };
+        Returns: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_teams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_admin_remove_member: {
+        Args: { p_reason: string; p_team_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      nl_admin_set_captain: {
+        Args: { p_reason: string; p_team_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      nl_admin_set_match_group: {
+        Args: {
+          p_group_no?: number;
+          p_reason: string;
+          p_run_id: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
+      nl_admin_update_profile: {
+        Args: {
+          p_background: Database['public']['Enums']['nl_background'];
+          p_full_name: string;
+          p_reason: string;
+          p_student_id: string;
+          p_university: string;
+          p_university_is_other: boolean;
+          p_user_id: string;
+        };
+        Returns: {
+          background: Database['public']['Enums']['nl_background'];
+          consent_at: string;
+          consent_version: string;
+          created_at: string;
+          email: string;
+          full_name: string;
+          is_adult_confirmed: boolean;
+          is_undergrad_confirmed: boolean;
+          student_id: string;
+          university: string;
+          university_is_other: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_profiles';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_admin_update_settings: {
+        Args: { p_patch: Json; p_reason: string };
+        Returns: {
+          commitment_text: string;
+          consent_version: string;
+          finder_closes_at: string;
+          finder_opens_at: string;
+          id: number;
+          match_accept_until_at: string;
+          match_draft_at: string;
+          max_team_size: number;
+          max_teams: number;
+          min_team_size: number;
+          registration_closed_processed_at: string | null;
+          registration_closes_at: string;
+          registration_opens_at: string;
+          reinstate_until_at: string;
+          universities: string[];
+          updated_at: string;
+          updated_by: string | null;
+          withdraw_deadline_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_event_settings';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_admin_withdraw_team: {
+        Args: { p_reason: string; p_team_id: string };
+        Returns: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_teams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_after_join: {
+        Args: { p_team: string; p_user: string };
+        Returns: undefined;
+      };
+      nl_after_member_left: { Args: { p_team: string }; Returns: undefined };
+      nl_audit: {
+        Args: {
+          p_action: string;
+          p_after: Json;
+          p_before: Json;
+          p_reason?: string;
+          p_target_id: string;
+          p_target_table: string;
+        };
+        Returns: undefined;
+      };
+      nl_build_match_draft: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          created_by: string | null;
+          finalized_at: string | null;
+          id: string;
+          params: Json;
+          published_at: string | null;
+          published_by: string | null;
+          status: Database['public']['Enums']['nl_match_run_status'];
+          summary: Json;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_match_runs';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_cancel_team_request: {
+        Args: { p_request_id: string };
+        Returns: undefined;
+      };
+      nl_claim_staff_invites: {
+        Args: never;
+        Returns: Database['public']['Enums']['nl_staff_role'][];
+      };
+      nl_close_registration: { Args: never; Returns: string };
+      nl_commit_team: {
+        Args: { p_commitment: boolean };
+        Returns: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_teams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_create_team: {
+        Args: { p_name: string };
+        Returns: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_teams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_dissolve_team: {
+        Args: { p_reason?: string; p_team: string };
+        Returns: undefined;
+      };
+      nl_finalize_matching: { Args: never; Returns: string };
+      nl_finder_list_people: {
+        Args: never;
+        Returns: {
+          background: Database['public']['Enums']['nl_background'];
+          full_name: string;
+          intro: string;
+          university: string;
+          user_id: string;
+        }[];
+      };
+      nl_finder_list_teams: {
+        Args: never;
+        Returns: {
+          backgrounds: Database['public']['Enums']['nl_background'][];
+          looking_for: string;
+          member_count: number;
+          name: string;
+          team_id: string;
+        }[];
+      };
+      nl_is_admin: { Args: { p_user?: string }; Returns: boolean };
+      nl_is_staff: { Args: { p_user?: string }; Returns: boolean };
+      nl_join_team: { Args: { p_code: string }; Returns: string };
+      nl_leave_team: { Args: { p_as_captain?: boolean }; Returns: undefined };
+      nl_lock_own_team_as_captain: {
+        Args: never;
+        Returns: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_teams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_match_assign: {
+        Args: { p_other: string[]; p_sizes: number[]; p_tech: string[] };
+        Returns: {
+          group_no: number;
+          user_id: string;
+        }[];
+      };
+      nl_match_run_published: { Args: { p_run_id: string }; Returns: boolean };
+      nl_match_sizes: { Args: { p_f: number; p_n: number }; Returns: number[] };
+      nl_matching_tick: { Args: never; Returns: string };
+      nl_member_count: { Args: { p_team: string }; Returns: number };
+      nl_my_match_proposal: {
+        Args: never;
+        Returns: {
+          accept_until: string;
+          commitment_text: string;
+          group_no: number;
+          proposal_id: string;
+          status: Database['public']['Enums']['nl_proposal_status'];
+          teammates: Json;
+        }[];
+      };
+      nl_my_team_requests: {
+        Args: never;
+        Returns: {
+          background: Database['public']['Enums']['nl_background'];
+          created_at: string;
+          direction: Database['public']['Enums']['nl_request_direction'];
+          full_name: string;
+          id: string;
+          is_mine: boolean;
+          message: string;
+          status: Database['public']['Enums']['nl_request_status'];
+          team_id: string;
+          team_name: string;
+          university: string;
+          user_id: string;
+        }[];
+      };
+      nl_new_invite_code: { Args: never; Returns: string };
+      nl_raise: {
+        Args: { p_code: string; p_detail?: string };
+        Returns: undefined;
+      };
+      nl_regenerate_invite_code: { Args: never; Returns: string };
+      nl_registered_count: { Args: never; Returns: number };
+      nl_registration_status: {
+        Args: never;
+        Returns: {
+          closes_at: string;
+          max_teams: number;
+          opens_at: string;
+          registered: number;
+          state: string;
+        }[];
+      };
+      nl_remove_member: { Args: { p_user_id: string }; Returns: undefined };
+      nl_require_admin: { Args: never; Returns: string };
+      nl_require_finder_open: { Args: never; Returns: undefined };
+      nl_require_participant: { Args: never; Returns: string };
+      nl_require_reason: { Args: { p_reason: string }; Returns: string };
+      nl_require_registration_open: { Args: never; Returns: undefined };
+      nl_require_user: { Args: never; Returns: string };
+      nl_respond_match_proposal: {
+        Args: {
+          p_accept: boolean;
+          p_commitment: boolean;
+          p_proposal_id: string;
+        };
+        Returns: {
+          commitment_accepted_at: string | null;
+          group_no: number;
+          id: string;
+          responded_at: string | null;
+          run_id: string;
+          status: Database['public']['Enums']['nl_proposal_status'];
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_match_proposals';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_respond_team_request: {
+        Args: { p_accept: boolean; p_request_id: string };
+        Returns: {
+          created_at: string;
+          created_by: string;
+          direction: Database['public']['Enums']['nl_request_direction'];
+          id: string;
+          message: string | null;
+          responded_at: string | null;
+          responded_by: string | null;
+          status: Database['public']['Enums']['nl_request_status'];
+          team_id: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_team_requests';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_save_finder_card: {
+        Args: { p_intro: string; p_published: boolean };
+        Returns: {
+          intro: string;
+          is_published: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_finder_cards';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_send_team_request: {
+        Args: { p_message?: string; p_team_id?: string; p_user_id?: string };
+        Returns: {
+          created_at: string;
+          created_by: string;
+          direction: Database['public']['Enums']['nl_request_direction'];
+          id: string;
+          message: string | null;
+          responded_at: string | null;
+          responded_by: string | null;
+          status: Database['public']['Enums']['nl_request_status'];
+          team_id: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_team_requests';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_set_team_openness: {
+        Args: { p_looking_for: string; p_open: boolean };
+        Returns: undefined;
+      };
+      nl_team_id_of: { Args: { p_user: string }; Returns: string };
+      nl_team_name_key: { Args: { p_name: string }; Returns: string };
+      nl_team_roster: {
+        Args: { p_team_id: string };
+        Returns: {
+          background: Database['public']['Enums']['nl_background'];
+          full_name: string;
+          joined_at: string;
+          member_role: Database['public']['Enums']['nl_member_role'];
+          university: string;
+          user_id: string;
+        }[];
+      };
+      nl_transfer_captain: { Args: { p_user_id: string }; Returns: undefined };
+      nl_upsert_profile: {
+        Args: {
+          p_background: Database['public']['Enums']['nl_background'];
+          p_consent: boolean;
+          p_full_name: string;
+          p_is_adult: boolean;
+          p_is_undergrad: boolean;
+          p_student_id: string;
+          p_university: string;
+          p_university_is_other: boolean;
+        };
+        Returns: {
+          background: Database['public']['Enums']['nl_background'];
+          consent_at: string;
+          consent_version: string;
+          created_at: string;
+          email: string;
+          full_name: string;
+          is_adult_confirmed: boolean;
+          is_undergrad_confirmed: boolean;
+          student_id: string;
+          university: string;
+          university_is_other: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_profiles';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_validate_profile: {
+        Args: {
+          p_background: Database['public']['Enums']['nl_background'];
+          p_full_name: string;
+          p_student_id: string;
+          p_university: string;
+          p_university_is_other: boolean;
+        };
+        Returns: {
+          full_name: string;
+          student_id: string;
+          university: string;
+        }[];
+      };
+      nl_withdraw_team: {
+        Args: { p_reason: string };
+        Returns: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_teams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
-      [_ in never]: never;
+      nl_background: 'tech' | 'business' | 'design' | 'other';
+      nl_join_source:
+        | 'create'
+        | 'code'
+        | 'request'
+        | 'invite'
+        | 'matching'
+        | 'admin';
+      nl_match_run_status: 'draft' | 'published' | 'discarded';
+      nl_member_role: 'captain' | 'member';
+      nl_proposal_status: 'proposed' | 'accepted' | 'declined' | 'expired';
+      nl_registration_route: 'commit' | 'auto_at_close' | 'matching';
+      nl_request_direction: 'user_to_team' | 'team_to_user';
+      nl_request_status: 'pending' | 'accepted' | 'declined' | 'cancelled';
+      nl_staff_role: 'admin' | 'judge';
+      nl_team_status:
+        | 'forming'
+        | 'registered'
+        | 'withdrawn'
+        | 'disqualified'
+        | 'not_participating';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -148,6 +1295,30 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      nl_background: ['tech', 'business', 'design', 'other'],
+      nl_join_source: [
+        'create',
+        'code',
+        'request',
+        'invite',
+        'matching',
+        'admin',
+      ],
+      nl_match_run_status: ['draft', 'published', 'discarded'],
+      nl_member_role: ['captain', 'member'],
+      nl_proposal_status: ['proposed', 'accepted', 'declined', 'expired'],
+      nl_registration_route: ['commit', 'auto_at_close', 'matching'],
+      nl_request_direction: ['user_to_team', 'team_to_user'],
+      nl_request_status: ['pending', 'accepted', 'declined', 'cancelled'],
+      nl_staff_role: ['admin', 'judge'],
+      nl_team_status: [
+        'forming',
+        'registered',
+        'withdrawn',
+        'disqualified',
+        'not_participating',
+      ],
+    },
   },
 } as const;

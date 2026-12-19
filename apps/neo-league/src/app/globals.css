@@ -239,3 +239,52 @@
   background-size: 200% 200%;
   animation: gradient-shift 6s ease infinite;
 }
+
+/* Platform pages (sign-in, participant, admin, judge): a calm working
+   surface in the club palette (navy, steel, amber). Set on the whole document
+   because dialogs render in a portal; only while a platform page is shown. */
+:root:has(.nl-platform) {
+  --background: #f4f7f9;
+  --foreground: #14202e;
+  --card: #ffffff;
+  --card-foreground: #14202e;
+  --popover: #ffffff;
+  --popover-foreground: #14202e;
+  --primary: #1f2844;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eff3;
+  --secondary-foreground: #1f2844;
+  --muted: #eef3f6;
+  --muted-foreground: #52606d;
+  --accent: #e4f0f4;
+  --accent-foreground: #1f2844;
+  --destructive: #c43d36;
+  --border: #dbe3e9;
+  --input: #c9d5dd;
+  --ring: #5095aa;
+  --nl-amber: #f8b73a;
+  --nl-success: #1d7a5a;
+  --nl-success-bg: #e3f4ec;
+  --nl-warn: #8a5a00;
+  --nl-warn-bg: #fdf1d8;
+  color-scheme: light;
+  accent-color: #1f2844;
+}
+
+@layer base {
+  :where(:root:has(.nl-platform)) *,
+  :where(:root:has(.nl-platform)) ::before,
+  :where(:root:has(.nl-platform)) ::after {
+    border-color: var(--border);
+  }
+}
+
+:root:has(.nl-platform) body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+:root:has(.nl-platform) ::selection {
+  background: #cfe4ec;
+  color: #14202e;
+}

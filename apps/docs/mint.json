@@ -94,6 +94,7 @@
       "group": "NEO League",
       "pages": [
         "neo-league/index",
+        "neo-league/operator-guide",
         {
           "group": "Phase 1 Spec",
           "pages": [

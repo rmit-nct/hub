@@ -1,30 +1,89 @@
 ---
 title: 'Identity — sign-in, profile, staff roles (R1)'
 description: 'R1 sign-in, profile and staff roles'
-updated: '2026-12-18'
+updated: '2026-12-19'
 ---
 
 Module: `identity`. Decisions referenced as D# are in
 [../spec/README.md](/neo-league/spec/index).
 
-## R1.auth.google-only — Sign in with Google only
-status: draft
+## R1.auth.sign-in-options — Google or email and password
+status: approved
+
+Replaces `R1.auth.google-only` (owner request, 2026-12-19, D26).
 
 Given a visitor on the sign-in page
-Then the only sign-in option is "Continue with Google"
-And the page says "Use your personal Google account" and explains that RMIT student accounts are Microsoft accounts
-When they complete Google sign-in
+Then they see "Continue with Google" first, and below it an email and password form with "Sign in", a "Create an account" link and a "Forgot password?" link
+And the page still explains that RMIT student accounts are Microsoft accounts, so Google needs a personal Google account, while email sign-up works with any email address
+When they sign in by either way
 Then they are signed in and sent to profile completion if they have no profile yet
 
+## R1.auth.email-sign-up — Create an account with email and password
+status: approved
+
+Changed after the independent review (owner approval, 2026-12-19): the password is chosen after the address is confirmed, so nobody can register someone else's address first and get in later.
+
+Given a visitor on "Create an account"
+When they enter an email address
+Then they see "Check your inbox" with the address and a "Resend email" button, whether or not the address already has an account
+And a new address gets a confirmation email with a link
+When they open the link
+Then a page asks them to press "Continue"; only that press confirms the address, so a mail scanner that opens links cannot use it up
+And they then choose a password (at least 8 characters, one letter and one digit, typed twice) on a page that shows the address, and go to profile completion
+And no password set before the address was confirmed ever works, so nobody can register someone else's address first and get in later
+When the password is too short, too simple, or the two do not match
+Then nothing is saved and the failing field is named
+And someone who closes the page before choosing a password uses "Forgot password?" later
+
+## R1.auth.email-sign-in — Sign in with email and password
+status: approved
+
+Given a visitor with a confirmed email account
+When they enter the right email and password
+Then they are signed in
+When the email or password is wrong
+Then they see one message, "Email or password is incorrect", without saying which
+When the email is not confirmed yet
+Then they are told to open the confirmation email and can resend it
+
+## R1.auth.password-reset — Forgot password
+status: approved
+
+Given a visitor on "Forgot password?"
+When they enter an email address
+Then they always see "If an account exists, we sent a reset link", whether or not it exists
+And the link opens a page with a "Continue" button; only that press uses the link
+And the "Set a new password" page shows which account it is for and uses the same password rules as sign-up
+When they save a new password
+Then they are signed in and the old password no longer works
+And a reset link works once and expires after 1 hour
+
+## R1.auth.one-account-per-email — Google and email are the same person
+status: approved
+
+Given someone created an account with email and password and confirmed it
+When they later use "Continue with Google" with the same email address
+Then it is the same account: same profile, team and staff role
+And the same holds the other way round
+And a staff invite (R1.staff.invite-by-email) is claimed only by a confirmed email address, whichever way the person signs in
+
+## R1.auth.email-delivery — Account emails are sent from NEO League
+status: approved
+
+Given the production project
+Then confirmation and reset emails are sent through the club's AWS SES from an rmitneoleague.com address (D26)
+And they use NEO League wording and say who to contact if the person did not ask for them
+And locally they are caught by the Supabase mail viewer, so tests never send real email
+
 ## R1.profile.required-before-anything — Profile must be completed first
-status: draft
+status: approved
 
 Given a signed-in user without a NEO League profile
 When they open any participant page or call any team/finder action
 Then they are redirected to profile completion (pages) or receive NL_PROFILE_REQUIRED (RPC)
 
 ## R1.profile.opens-with-registration — Participants start on 22 February
-status: draft
+status: approved
 
 Given the time is before 22 Feb 2027 00:00 Vietnam time
 When a signed-in user who is not staff opens profile completion or calls any profile action
@@ -32,12 +91,11 @@ Then they see when registration opens and the action is rejected with NL_REGISTR
 And invited staff can sign in and use staff pages at any time
 
 ## R1.profile.fields — Profile fields and validation
-status: draft
+status: approved
 
 Given a user completing their profile
 Then they must provide: full name (2–100 chars), university (from the list or "Other" with text), student ID (3–20 letters/digits), background (Tech / Business / Design / Other)
-And they must tick "I am 18 or older" and "I am currently enrolled as an undergraduate"
-And they must accept the data-processing consent
+And they must accept the participant terms in one dialog ("Read and accept terms" → "I agree"), which confirms together that they are 18 or older, currently enrolled as an undergraduate, and accept the data-processing consent (changed at the owner's request on 2026-12-19: one dialog instead of three tick boxes)
 When any rule fails
 Then the profile is not saved and the failing field is named
 And the same rules are enforced by the database, not only by the form
@@ -46,21 +104,21 @@ The university list is supplied by the owner later and stored as
 configuration (D9). There is no skills field.
 
 ## R1.profile.consent-recorded — Consent is recorded
-status: draft
+status: approved
 
 When a profile is created
 Then the server stores the consent time and the version of the privacy notice that was shown
 And a profile without consent cannot exist
 
 ## R1.profile.unique-student — One person, one profile
-status: draft
+status: approved
 
 Given a profile with university U and student ID S already exists
 When another account tries to create a profile with the same U and S (ignoring case and spacing)
 Then it is rejected with NL_STUDENT_ID_TAKEN (D10)
 
 ## R1.profile.edit-until-lock — Profile editable until the lock
-status: draft
+status: approved
 
 Given a participant before registration closes
 When they edit their profile
@@ -71,7 +129,7 @@ Then it is rejected with NL_LOCKED
 And an admin can still edit it with a reason that is written to the audit log
 
 ## R1.profile.privacy — Other participants never see private fields
-status: draft
+status: approved
 
 Given participants A and B (teammates or not)
 When A uses any page or function
@@ -79,16 +137,16 @@ Then A can never read B's email or student ID
 And teammates and Team Finder only show full name, university, background (and the finder intro)
 
 ## R1.staff.invite-by-email — Staff roles by email invite
-status: draft
+status: approved
 
 Given an admin invites an email address as judge or admin
-When the person with that Google email first opens NEO League after signing in
+When the person with that email first opens NEO League after signing in (Google, or a confirmed email account: R1.auth.one-account-per-email)
 Then they receive the role and the invite is marked claimed
 And the invite and the claim are both written to the audit log
 And staff cannot create a participant profile (NL_STAFF_CANNOT_PARTICIPATE)
 
 ## R1.staff.first-admin — Bootstrapping the first admin
-status: draft
+status: approved
 
 Given an empty staff table in production
 Then the first admin is created by a one-off SQL statement run by the project owner (documented in the operator guide)

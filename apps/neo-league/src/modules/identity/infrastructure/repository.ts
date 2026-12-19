@@ -1,0 +1,236 @@
+import { randomBytes } from 'node:crypto';
+import { createServerSupabase, type Tables } from '@/shared/db';
+import { type ActionResult, toNlError } from '@/shared/errors';
+import type { AuthMethod, ProfileValues } from '../domain';
+
+export type Profile = Tables<'nl_profiles'>;
+export type EventSettings = Tables<'nl_event_settings'>;
+export type StaffRole = 'admin' | 'judge';
+
+export interface Viewer {
+  userId: string;
+  email: string;
+  profile: Profile | null;
+  roles: StaffRole[];
+}
+
+async function rpcResult<T>(
+  call: PromiseLike<{
+    data: T | null;
+    error: { message: string; details: string } | null;
+  }>
+): Promise<ActionResult<T | null>> {
+  const { data, error } = await call;
+  if (error) return { ok: false, error: toNlError(error) };
+  return { ok: true, data };
+}
+
+export async function getViewer(): Promise<Viewer | null> {
+  const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  // Apply pending staff invites for this email (R1.staff.invite-by-email).
+  const { data: roles } = await supabase.rpc('nl_claim_staff_invites');
+  const { data: profile } = await supabase
+    .from('nl_profiles')
+    .select('*')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  return {
+    userId: user.id,
+    email: user.email ?? '',
+    profile: profile ?? null,
+    roles: (roles ?? []) as StaffRole[],
+  };
+}
+
+export async function getSettings(): Promise<EventSettings> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from('nl_event_settings')
+    .select('*')
+    .single();
+  if (error) throw new Error(`Cannot read event settings: ${error.message}`);
+  return data;
+}
+
+export async function googleSignInUrl(redirectTo: string): Promise<string> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo, queryParams: { prompt: 'select_account' } },
+  });
+  if (error || !data.url) throw new Error(error?.message ?? 'No sign-in URL');
+  return data.url;
+}
+
+/** A password nobody knows; letters and digits meet the Auth policy. */
+function unknownPassword(): string {
+  return `${randomBytes(32).toString('hex')}Nl7`;
+}
+
+/**
+ * Email accounts (D26). Each returns Supabase's error code, if any.
+ * Sign-up sets a password nobody knows; the person chooses theirs after
+ * confirming the address (R1.auth.email-sign-up).
+ */
+export async function createEmailAccount(
+  email: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.signUp({
+    email,
+    password: unknownPassword(),
+  });
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
+export async function signInWithPassword(
+  email: string,
+  password: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
+export async function resendConfirmation(
+  email: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
+export async function sendPasswordReset(
+  email: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
+/** Verifies the token hash from an emailed link and starts a session. */
+export async function verifyEmailToken(
+  tokenHash: string,
+  type: 'email' | 'recovery'
+): Promise<boolean> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type,
+  });
+  return !error;
+}
+
+/** The session's sign-in methods (JWT amr claim), verified by Supabase. */
+export async function sessionAuthMethods(): Promise<AuthMethod[] | undefined> {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims.amr as AuthMethod[] | undefined;
+}
+
+export async function updatePassword(
+  password: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.updateUser({ password });
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
+/** Replaces any password set before the address was confirmed. */
+export async function scramblePassword(): Promise<string | undefined> {
+  return updatePassword(unknownPassword());
+}
+
+export async function exchangeCode(code: string): Promise<boolean> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  return !error;
+}
+
+export async function signOut(): Promise<void> {
+  const supabase = await createServerSupabase();
+  await supabase.auth.signOut();
+}
+
+export async function upsertProfile(
+  v: ProfileValues,
+  universityIsOther: boolean,
+  university: string
+) {
+  const supabase = await createServerSupabase();
+  return rpcResult(
+    supabase.rpc('nl_upsert_profile', {
+      p_full_name: v.fullName,
+      p_university: university,
+      p_university_is_other: universityIsOther,
+      p_student_id: v.studentId,
+      p_background: v.background,
+      p_is_adult: v.isAdult,
+      p_is_undergrad: v.isUndergrad,
+      p_consent: v.consent,
+    })
+  );
+}
+
+export async function inviteStaff(
+  email: string,
+  role: StaffRole,
+  reason: string
+) {
+  const supabase = await createServerSupabase();
+  return rpcResult(
+    supabase.rpc('nl_admin_invite_staff', {
+      p_email: email,
+      p_role: role,
+      p_reason: reason,
+    })
+  );
+}
+
+export async function listStaffInvites() {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from('nl_staff_invites')
+    .select('*')
+    .order('created_at', { ascending: false });
+  return data ?? [];
+}
+
+export async function listProfiles() {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from('nl_profiles')
+    .select('*')
+    .order('created_at');
+  return data ?? [];
+}
+
+export async function updateSettings(
+  patch: Partial<EventSettings>,
+  reason: string
+) {
+  const supabase = await createServerSupabase();
+  return rpcResult(
+    supabase.rpc('nl_admin_update_settings', {
+      p_patch: patch,
+      p_reason: reason,
+    })
+  );
+}
+
+export async function listAuditLog(limit = 50) {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from('nl_audit_log')
+    .select('*')
+    .order('id', { ascending: false })
+    .limit(limit);
+  return data ?? [];
+}

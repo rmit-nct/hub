@@ -8,7 +8,7 @@ Module: `attendance`. Check-in, QR codes, final lists and reminder emails are
 specified before Phase 3/4.
 
 ## R3.withdraw.captain — Captain withdraws the team
-status: draft
+status: approved
 
 Given a registered team before 12 Apr 2027 23:59:59 Vietnam time
 When the captain clicks Withdraw and confirms in a dialog
@@ -20,7 +20,7 @@ When an admin withdraws the team (for example when the captain cannot be reached
 Then a reason is required and written to the audit log
 
 ## R3.withdraw.members-can-leave — Members of a withdrawn team are not stuck
-status: draft
+status: approved
 
 Given a withdrawn team before registration closes (4 Apr 2027 23:59:59)
 When a member clicks Leave
@@ -39,14 +39,14 @@ And the email is sent once, even if the request is retried
 Ships with the `notifications` module in Phase 4 (D6)
 
 ## R3.withdraw.notice — Deterrent notice is shown
-status: draft
+status: approved
 
 Given a registered team's members open their team page
 Then they see that teams which do not attend without withdrawing may face consequences in future club events
 And no automatic penalty is applied by the system
 
 ## R3.reinstate.admin — Admin can reinstate until 12 April
-status: draft
+status: approved
 
 Given a withdrawn team that still has 3–4 members and fewer than 40 registered teams
 When an admin reinstates it before 12 Apr 2027 23:59:59 Vietnam time with a reason (D13)
