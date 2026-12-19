@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   AUTH_COPY,
   AuthCard,
+  canResetPassword,
   getViewer,
   NewPasswordForm,
 } from '@/modules/identity';
@@ -14,13 +15,14 @@ export const dynamic = 'force-dynamic';
 /** Reached from the emailed reset link, which signs the person in. */
 export default async function ResetPasswordPage() {
   const viewer = await getViewer();
+  const allowed = viewer ? await canResetPassword() : false;
   return (
     <main className="nl-platform mx-auto flex min-h-dvh max-w-5xl flex-col items-center justify-center px-4 py-12">
       <AuthCard
         title="Set a new password"
-        description={viewer ? `For ${viewer.email}` : undefined}
+        description={allowed && viewer ? `For ${viewer.email}` : undefined}
       >
-        {viewer ? (
+        {allowed ? (
           <NewPasswordForm />
         ) : (
           <div className="flex flex-col gap-4">

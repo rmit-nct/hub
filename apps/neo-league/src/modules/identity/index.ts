@@ -1,6 +1,7 @@
 // Public API of the identity module.
 export { signOut } from './application/actions';
 export { confirmEmailLink, exchangeAuthCode } from './application/auth';
+export { canResetPassword } from './application/email-auth';
 export {
   type EventSettings,
   getAdminIdentityData,

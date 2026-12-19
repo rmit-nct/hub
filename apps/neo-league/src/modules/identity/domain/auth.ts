@@ -10,6 +10,8 @@ export const AUTH_COPY = {
   linkInvalid:
     'This link is invalid or has expired. Ask for a new one and use the newest email.',
   tryAgain: 'Something went wrong. Wait a minute and try again.',
+  resent:
+    'If this address is waiting for confirmation, we sent the email again. Use the newest one.',
   passwordRule:
     'At least 8 characters, with at least one letter and one digit.',
 } as const;
@@ -91,4 +93,26 @@ export function confirmDestination(
   if (type === 'email' || type === 'signup') return '/profile';
   if (type === 'recovery') return '/reset-password';
   return null;
+}
+
+/** How long an emailed link is valid (otp_expiry in Supabase Auth). */
+export const EMAIL_LINK_SECONDS = 3600;
+
+export type AuthMethod = { method: string; timestamp: number } | string;
+
+/**
+ * R1.auth.password-reset: a new password may be set only by a session that
+ * an emailed link started within the last hour, never by a Google or
+ * password session.
+ */
+export function canSetNewPassword(
+  amr: readonly AuthMethod[] | undefined,
+  nowSeconds: number
+): boolean {
+  return (amr ?? []).some(
+    (m) =>
+      typeof m === 'object' &&
+      m.method === 'otp' &&
+      nowSeconds - m.timestamp <= EMAIL_LINK_SECONDS
+  );
 }

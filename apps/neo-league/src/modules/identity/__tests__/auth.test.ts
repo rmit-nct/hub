@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AUTH_COPY,
+  canSetNewPassword,
   confirmDestination,
   newPasswordSchema,
   resetRequestSchema,
@@ -172,6 +173,26 @@ describe('password reset', () => {
         confirmPassword: 'newpass2027',
       }).success
     ).toBe(true);
+  });
+});
+
+describe('reset session', () => {
+  const now = 1_800_000_000;
+  it('[R1.auth.password-reset] only a session from an emailed link in the last hour may set a password', () => {
+    expect(
+      canSetNewPassword([{ method: 'otp', timestamp: now - 600 }], now)
+    ).toBe(true);
+    expect(
+      canSetNewPassword([{ method: 'otp', timestamp: now - 3601 }], now)
+    ).toBe(false);
+    expect(canSetNewPassword([{ method: 'oauth', timestamp: now }], now)).toBe(
+      false
+    );
+    expect(
+      canSetNewPassword([{ method: 'password', timestamp: now }], now)
+    ).toBe(false);
+    expect(canSetNewPassword(['otp'], now)).toBe(false);
+    expect(canSetNewPassword(undefined, now)).toBe(false);
   });
 });
 
