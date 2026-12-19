@@ -263,7 +263,7 @@ export function TeamPanel(p: Props) {
                       canTransferCaptain(team.status, count) ? (
                         <a
                           href="#roster"
-                          className="h-auto whitespace-normal text-left text-sm underline"
+                          className="underline underline-offset-4 hover:text-primary"
                         >
                           Hand over captaincy instead (use “Make captain” next
                           to a member)
