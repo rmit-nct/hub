@@ -17,6 +17,7 @@ export {
 export { AUTH_COPY, BACKGROUND_LABELS, type Background } from './domain';
 export { SettingsForm, StaffInviteForm } from './ui/admin-identity';
 export {
+  ContinueLinkForm,
   ForgotPasswordForm,
   NewPasswordForm,
   SignUpForm,

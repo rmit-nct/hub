@@ -5,9 +5,11 @@ import { Input } from '@ncthub/ui/input';
 import { Label } from '@ncthub/ui/label';
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Notice } from '@/shared/ui';
 import {
   type AuthFormState,
+  continueEmailLink,
   requestPasswordReset,
   resendConfirmationEmail,
   setNewPassword,
@@ -143,7 +145,7 @@ export function SignUpForm() {
       <div className="flex flex-col gap-4" data-testid="check-inbox">
         <Notice tone="success" title="Check your inbox" role="status">
           We sent a confirmation link to <strong>{state.email}</strong>. Open it
-          to confirm your email and finish your profile. The link expires after
+          and press Continue, then choose your password. The link expires after
           1 hour.
         </Notice>
         <ResendForm state={state} />
@@ -163,24 +165,9 @@ export function SignUpForm() {
         defaultValue={state.email}
         error={state.fieldErrors.email}
       />
-      <Field
-        name="password"
-        label="Password"
-        type="password"
-        autoComplete="new-password"
-        hint={AUTH_COPY.passwordRule}
-        error={state.fieldErrors.password}
-      />
-      <Field
-        name="confirmPassword"
-        label="Password again"
-        type="password"
-        autoComplete="new-password"
-        error={state.fieldErrors.confirmPassword}
-      />
       <FormMessage state={state} />
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? 'Creating…' : 'Create account'}
+        {pending ? 'Sending…' : 'Create account'}
       </Button>
       <p className="text-muted-foreground text-sm">
         Already have an account?{' '}
@@ -231,14 +218,47 @@ export function ForgotPasswordForm() {
   );
 }
 
-/** R1.auth.password-reset: choose the new password. */
-export function NewPasswordForm() {
+function ContinueButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" size="lg" disabled={pending}>
+      {pending ? 'Checking…' : 'Continue'}
+    </Button>
+  );
+}
+
+/**
+ * The page an emailed link opens. Only pressing "Continue" uses the link,
+ * so a mail scanner that opens it cannot use it up.
+ */
+export function ContinueLinkForm({
+  tokenHash,
+  type,
+}: {
+  tokenHash: string;
+  type: string;
+}) {
+  return (
+    <form action={continueEmailLink} className="flex flex-col gap-4">
+      <input type="hidden" name="token_hash" value={tokenHash} />
+      <input type="hidden" name="type" value={type} />
+      <ContinueButton />
+    </form>
+  );
+}
+
+/**
+ * R1.auth.password-reset: choose the new password; R1.auth.email-sign-up:
+ * choose the first one after confirming the address.
+ */
+export function NewPasswordForm({ first = false }: { first?: boolean }) {
   const [state, action, pending] = useActionState(setNewPassword, INITIAL);
+  const label = first ? 'Password' : 'New password';
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <Field
         name="password"
-        label="New password"
+        label={label}
         type="password"
         autoComplete="new-password"
         hint={AUTH_COPY.passwordRule}
@@ -246,14 +266,14 @@ export function NewPasswordForm() {
       />
       <Field
         name="confirmPassword"
-        label="New password again"
+        label={`${label} again`}
         type="password"
         autoComplete="new-password"
         error={state.fieldErrors.confirmPassword}
       />
       <FormMessage state={state} />
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? 'Saving…' : 'Save new password'}
+        {pending ? 'Saving…' : first ? 'Save password' : 'Save new password'}
       </Button>
     </form>
   );

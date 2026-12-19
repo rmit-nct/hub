@@ -21,15 +21,19 @@ Then they are signed in and sent to profile completion if they have no profile y
 ## R1.auth.email-sign-up — Create an account with email and password
 status: approved
 
+Changed after the independent review (owner approval, 2026-12-19): the password is chosen after the address is confirmed, so nobody can register someone else's address first and get in later.
+
 Given a visitor on "Create an account"
-When they enter an email address and a password of at least 8 characters with at least one letter and one digit, typed twice
-Then an account is created and a confirmation email with a link is sent to that address
-And they see "Check your inbox" with the address and a "Resend email" button
-And they cannot sign in until they open the link; the link signs them in and sends them to profile completion
+When they enter an email address
+Then they see "Check your inbox" with the address and a "Resend email" button, whether or not the address already has an account
+And a new address gets a confirmation email with a link
+When they open the link
+Then a page asks them to press "Continue"; only that press confirms the address, so a mail scanner that opens links cannot use it up
+And they then choose a password (at least 8 characters, one letter and one digit, typed twice) on a page that shows the address, and go to profile completion
+And no password set before the address was confirmed ever works, so nobody can register someone else's address first and get in later
 When the password is too short, too simple, or the two do not match
-Then nothing is created and the failing field is named
-When the email already has an account
-Then they see the same "Check your inbox" screen, so the page never reveals whether an address is registered
+Then nothing is saved and the failing field is named
+And someone who closes the page before choosing a password uses "Forgot password?" later
 
 ## R1.auth.email-sign-in — Sign in with email and password
 status: approved
@@ -48,7 +52,8 @@ status: approved
 Given a visitor on "Forgot password?"
 When they enter an email address
 Then they always see "If an account exists, we sent a reset link", whether or not it exists
-And the link opens a "Set a new password" page with the same password rules as sign-up
+And the link opens a page with a "Continue" button; only that press uses the link
+And the "Set a new password" page shows which account it is for and uses the same password rules as sign-up
 When they save a new password
 Then they are signed in and the old password no longer works
 And a reset link works once and expires after 1 hour
