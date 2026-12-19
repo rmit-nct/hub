@@ -22,7 +22,7 @@ status: draft
 
 Given the valid submissions of one checkpoint ordered by server timestamp (D18)
 Then the 1st to 5th receive 5, 4, 3, 2 and 1 Speed Points, everyone else 0
-And Speed Points count immediately on submission, before any judge scores
+And Speed Points are ranked by each team's last valid submission and count immediately, before any judge scores; a team that submits again moves to its new time, so places can change until the checkpoint closes (D18)
 And an unreachable CP3 demo is not valid for Speed Points and does not take a place (R4.submit.cp3)
 And a team can earn at most 15 Speed Points in total
 

@@ -5,10 +5,12 @@ updated: '2026-12-19'
 ---
 
 Module: `submissions`. Validity checks run on the server and are shown in
-the form before sending.
+the form before sending. Changed with the owner on 2026-12-20: up to three
+submissions per checkpoint (the last counts), CP1 is a PDF only, CP3 adds a
+description and an optional flow PDF.
 
 ## R4.submit.gate — Only checked-in teams submit, inside the window
-status: draft
+status: approved
 
 Given a member of a registered team
 When the team is not Checked-in, or the checkpoint is not open
@@ -16,36 +18,36 @@ Then the Submit button is disabled with the reason, and the server also refuses 
 When the team is Checked-in and the checkpoint is open
 Then any member may submit for the team (D15)
 
-## R4.submit.once — One submission per checkpoint, no edits
-status: draft
+## R4.submit.up-to-three — Up to three submissions per checkpoint; the last one counts
+status: approved
 
-Given a team that has not submitted a checkpoint
+Given a team on an open checkpoint
 When a member clicks Submit
-Then a confirmation dialog says the submission cannot be changed afterwards
+Then a confirmation dialog says how many submissions are left, that the last one is the one judged, and that submitting again resets its time for Speed Points
 When they confirm
-Then the submission is stored and the form is replaced by a read-only view of what was sent
-When any member tries to submit the same checkpoint again, even at the same moment from two phones
-Then only one submission exists and the other attempt is refused (NL_ALREADY_SUBMITTED)
+Then the submission is stored as the team's current one for that checkpoint, and every earlier one stays in its history
+When the team has already submitted three times for that checkpoint
+Then a further attempt is refused (NL_SUBMISSION_LIMIT), even when two members press at the same moment from two phones
 
 ## R4.submit.timestamp — Official timestamp and submitter
-status: draft
+status: approved
 
 Given a submission is stored
-Then it records the server time (microseconds, shown to the second, Vietnam time) and the submitting member
+Then it records the server time of that submission (microseconds, shown to the second, Vietnam time) and the submitting member
 And every member of the team sees who submitted and when
 And the browser cannot set either value
 
-## R4.submit.cp1 — CP1 Problem Statement needs 50 words per field
-status: draft
+## R4.submit.cp1 — CP1 Problem Statement is one PDF
+status: approved
 
-Given the CP1 form with three fields: chosen pain point, target users, why it matters (D16)
-When a field has fewer than 50 words
-Then the form shows the live word count, the field is marked, and Submit is disabled
-And the server checks the same rule and refuses a short field (NL_TOO_FEW_WORDS:<field>)
-And the team may attach one optional PDF of at most 20 MB
+Given the CP1 form (D16)
+When the team uploads a file
+Then the server checks that it is a real PDF of at most 20 MB, and the form shows the problem before Submit is enabled
+When the file fails a check, or no file is attached
+Then it cannot be submitted (NL_NOT_A_PDF / NL_FILE_TOO_LARGE / NL_FIELD_REQUIRED:file)
 
 ## R4.submit.cp2 — CP2 Pitch Deck is a PDF of 5+ pages and at most 20 MB
-status: draft
+status: approved
 
 Given the CP2 form
 When the team uploads a file
@@ -55,9 +57,9 @@ When the file fails a check
 Then it cannot be submitted (NL_NOT_A_PDF / NL_TOO_FEW_PAGES / NL_FILE_TOO_LARGE)
 
 ## R4.submit.cp3 — CP3 demo URL is checked; unreachable means no Speed Points
-status: draft
+status: approved
 
-Given the CP3 form with a demo URL and a list of AI tools used
+Given the CP3 form with a demo URL, a list of AI tools used, a description of how to use the website (100–300 words) and an optional PDF showing the website's flow (at most 20 MB) (D17)
 When the team checks the URL
 Then the server opens it as in D17 and shows "Reachable" or why it is not
 When it is not reachable
@@ -65,17 +67,19 @@ Then the team may still submit after a warning that the submission will not earn
 And the stored submission keeps the check result and is not Speed Points eligible
 When the URL points to a private or internal address, or the AI tools list is empty
 Then it cannot be submitted (NL_URL_NOT_ALLOWED / NL_FIELD_REQUIRED:ai_tools)
+When the description has fewer than 100 or more than 300 words
+Then the form shows the live word count, Submit is disabled, and the server refuses it too (NL_WORD_COUNT:description)
 
 ## R4.submit.files-private — Submission files are private
-status: draft
+status: approved
 
-Given a PDF stored for CP1 or CP2
+Given a PDF stored for CP1, CP2 or CP3
 Then only the team's members, the judges assigned to that submission and admins can open it, through a link that expires within minutes
 And other participants, other judges and anonymous visitors cannot read it (Storage RLS)
 
 ## R4.submit.status — The team sees all checkpoints at a glance
-status: draft
+status: approved
 
 Given a member opens the Submissions page on Hackathon Day
-Then each checkpoint shows one of: not open yet, open (with closing time), submitted (time, submitter, validity, Speed Points rank), or missed
+Then each checkpoint shows one of: not open yet, open (with closing time), submitted (time, submitter, validity, Speed Points rank, and "submitted X of 3 times" with the earlier submissions), or missed
 And a checkpoint the team missed shows that it scores zero

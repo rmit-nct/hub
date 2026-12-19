@@ -21,7 +21,7 @@ And the page suggests a 4th panel when more than 30 teams are registered
 status: draft
 
 Given panels exist
-When a submission is stored
+When a team's first submission for a checkpoint is stored (later ones keep the same panel)
 Then it is assigned in the same transaction to the panel with the fewest submissions of that checkpoint (lowest panel number on a tie)
 And both judges of that panel are its 2 judges
 And over a whole checkpoint, panel loads differ by at most 1
@@ -50,7 +50,7 @@ And the queue never shows team member names or emails, only team name and submis
 status: draft
 
 Given a judge opens an assigned submission
-Then CP1 text is shown in the page, CP1/CP2 PDFs open in an in-page viewer, and a CP3 demo link opens in a new tab
+Then the team's last submission is shown: CP1/CP2 PDFs and the CP3 flow PDF open in an in-page viewer, the CP3 description is shown in the page, and the demo link opens in a new tab
 And the CP3 check result (reachable or not) and the AI tools list are shown
 When a judge opens a submission not assigned to them
 Then it is refused (RLS)
@@ -58,7 +58,7 @@ Then it is refused (RLS)
 ## R5.judge.score — Mobile rubric scoring
 status: draft
 
-Given an assigned submission in a checkpoint whose judging is open
+Given an assigned submission in a checkpoint that has closed for submissions and whose judging is open
 When the judge taps a value from 0 to the maximum for every sub-criterion and saves (D23)
 Then the score and its total are stored with the time
 And the form works one-handed on a 360 px wide phone, with buttons large enough to tap
