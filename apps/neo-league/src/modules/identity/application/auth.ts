@@ -14,9 +14,10 @@ export async function exchangeAuthCode(code: string | null): Promise<boolean> {
 /**
  * Emailed link (R1.auth.email-sign-up, R1.auth.password-reset), after the
  * person pressed "Continue": verify the one-time token and return where to
- * go, or null if the link is not valid. Both kinds of link drop any password
- * set before (Supabase also confirms an unconfirmed address when its reset
- * link is used), so only the password the inbox owner chooses next works.
+ * go, or null if the link is not valid. Both kinds of link try to drop any
+ * password set before (Supabase also confirms an unconfirmed address when its
+ * reset link is used); if that keeps failing, the earlier password works
+ * until the owner saves the one they choose next.
  */
 export async function confirmEmailLink(
   tokenHash: string | null,

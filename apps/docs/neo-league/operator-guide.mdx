@@ -78,6 +78,7 @@ moment between "Continue" and that replacement (or if Supabase keeps
 refusing it), the earlier password still works until the person saves a new
 one.
 
-Support: pressing "Continue" on a reset link already invalidates the old
-password. Someone who leaves "Set a new password" without saving asks for a
-new reset link (or uses Google with the same address).
+Support: pressing "Continue" on a reset link normally invalidates the old
+password already (see the known gap above). Someone who leaves "Set a new
+password" without saving asks for a new reset link (or uses Google with the
+same address); saving a new password always replaces the old one.
