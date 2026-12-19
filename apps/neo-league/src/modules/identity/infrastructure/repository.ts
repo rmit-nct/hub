@@ -1,6 +1,6 @@
 import { createServerSupabase, type Tables } from '@/shared/db';
 import { type ActionResult, toNlError } from '@/shared/errors';
-import type { ProfileValues } from '../domain';
+import type { AuthMethod, ProfileValues } from '../domain';
 
 export type Profile = Tables<'nl_profiles'>;
 export type EventSettings = Tables<'nl_event_settings'>;
@@ -114,6 +114,13 @@ export async function verifyEmailToken(
     type,
   });
   return !error;
+}
+
+/** The session's sign-in methods (JWT amr claim), verified by Supabase. */
+export async function sessionAuthMethods(): Promise<AuthMethod[] | undefined> {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims.amr as AuthMethod[] | undefined;
 }
 
 export async function updatePassword(

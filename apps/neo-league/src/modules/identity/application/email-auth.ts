@@ -2,8 +2,10 @@
 
 import { redirect } from 'next/navigation';
 import type { ZodError } from 'zod';
+import { now } from '@/shared/clock';
 import {
   AUTH_COPY,
+  canSetNewPassword,
   newPasswordSchema,
   resetRequestSchema,
   signInOutcome,
@@ -92,22 +94,31 @@ export async function signUpWithEmail(
   };
 }
 
-/** "Resend email" on the check-inbox and not-confirmed screens. */
+/**
+ * "Resend email" on the check-inbox and not-confirmed screens. The reply never
+ * depends on what Supabase did, so it cannot reveal an unconfirmed account.
+ */
 export async function resendConfirmationEmail(
   prev: AuthFormState,
   form: FormData
 ): Promise<AuthFormState> {
   const parsed = resetRequestSchema.safeParse({ email: text(form, 'email') });
   if (!parsed.success) return invalid(parsed.error, text(form, 'email'));
-  const code = await repo.resendConfirmation(parsed.data.email);
+  await repo.resendConfirmation(parsed.data.email);
   return {
     ...prev,
     status: prev.status === 'idle' ? 'check-inbox' : prev.status,
-    message: code
-      ? AUTH_COPY.tryAgain
-      : 'We sent the email again. Use the newest one.',
+    message: AUTH_COPY.resent,
     email: parsed.data.email,
   };
+}
+
+/** Only a session started by an emailed link in the last hour may continue. */
+export async function canResetPassword(): Promise<boolean> {
+  return canSetNewPassword(
+    await repo.sessionAuthMethods(),
+    Math.floor(now().getTime() / 1000)
+  );
 }
 
 /** R1.auth.password-reset: always the same reply. */
@@ -137,6 +148,7 @@ export async function setNewPassword(
     confirmPassword: text(form, 'confirmPassword'),
   });
   if (!parsed.success) return invalid(parsed.error, '');
+  if (!(await canResetPassword())) return failed(AUTH_COPY.linkInvalid, '');
   const code = await repo.updatePassword(parsed.data.password);
   if (code === 'same_password') {
     return {
