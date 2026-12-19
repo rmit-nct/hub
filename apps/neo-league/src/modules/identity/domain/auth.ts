@@ -37,10 +37,11 @@ const mismatch = {
   message: 'The passwords do not match.',
 };
 
-/** R1.auth.email-sign-up */
-export const signUpSchema = z
-  .object({ email, password, confirmPassword: z.string() })
-  .refine(matching, mismatch);
+/**
+ * R1.auth.email-sign-up: only the address. The password is chosen after the
+ * address is confirmed, so whoever registers it first cannot get in later.
+ */
+export const signUpSchema = z.object({ email });
 
 /** R1.auth.email-sign-in */
 export const signInSchema = z.object({
@@ -48,7 +49,7 @@ export const signInSchema = z.object({
   password: z.string().min(1, 'Enter your password.'),
 });
 
-/** R1.auth.password-reset */
+/** R1.auth.password-reset, and choosing the first password after sign-up. */
 export const resetRequestSchema = z.object({ email });
 export const newPasswordSchema = z
   .object({ password, confirmPassword: z.string() })
@@ -59,7 +60,8 @@ export type SignUpOutcome = 'check-inbox' | 'error';
 const SAME_SCREEN = new Set([
   'user_already_exists',
   'email_exists',
-  // Only an address that was just sent an email is throttled.
+  // Throttled sends (this address, or the project's hourly email limit) get
+  // the same screen; "Resend email" covers them.
   'over_email_send_rate_limit',
 ]);
 
@@ -89,11 +91,18 @@ export function signInOutcome(code: string | undefined): SignInOutcome {
 /** Where an emailed link leads once its token is verified. */
 export function confirmDestination(
   type: string | null
-): '/profile' | '/reset-password' | null {
-  if (type === 'email' || type === 'signup') return '/profile';
+): '/choose-password' | '/reset-password' | null {
+  if (type === 'email' || type === 'signup') return '/choose-password';
   if (type === 'recovery') return '/reset-password';
   return null;
 }
+
+/**
+ * Sign-up, resend and reset never reply sooner than this. Supabase sends mail
+ * before it answers, and only for some addresses, so a fixed minimum keeps
+ * the reply time from revealing whether an address is registered.
+ */
+export const AUTH_REPLY_MS = 2000;
 
 /** How long an emailed link is valid (otp_expiry in Supabase Auth). */
 export const EMAIL_LINK_SECONDS = 3600;

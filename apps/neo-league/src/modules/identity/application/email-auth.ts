@@ -5,6 +5,7 @@ import type { ZodError } from 'zod';
 import { now } from '@/shared/clock';
 import {
   AUTH_COPY,
+  AUTH_REPLY_MS,
   canSetNewPassword,
   newPasswordSchema,
   resetRequestSchema,
@@ -14,6 +15,7 @@ import {
   signUpSchema,
 } from '../domain';
 import * as repo from '../infrastructure/repository';
+import { confirmEmailLink } from './auth';
 
 export interface AuthFormState {
   status: 'idle' | 'error' | 'check-inbox' | 'not-confirmed' | 'sent';
@@ -23,6 +25,15 @@ export interface AuthFormState {
 }
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '');
+
+/** Waits at least AUTH_REPLY_MS, so reply time reveals nothing. */
+async function evenly<T>(work: Promise<T>): Promise<T> {
+  const [result] = await Promise.all([
+    work,
+    new Promise((done) => setTimeout(done, AUTH_REPLY_MS)),
+  ]);
+  return result;
+}
 
 function invalid(error: ZodError, email: string): AuthFormState {
   const fieldErrors: Record<string, string> = {};
@@ -76,14 +87,10 @@ export async function signUpWithEmail(
   form: FormData
 ): Promise<AuthFormState> {
   const email = text(form, 'email');
-  const parsed = signUpSchema.safeParse({
-    email,
-    password: text(form, 'password'),
-    confirmPassword: text(form, 'confirmPassword'),
-  });
+  const parsed = signUpSchema.safeParse({ email });
   if (!parsed.success) return invalid(parsed.error, email);
   const outcome = signUpOutcome(
-    await repo.signUpWithPassword(parsed.data.email, parsed.data.password)
+    await evenly(repo.createEmailAccount(parsed.data.email))
   );
   if (outcome === 'error') return failed(AUTH_COPY.tryAgain, email);
   return {
@@ -104,7 +111,7 @@ export async function resendConfirmationEmail(
 ): Promise<AuthFormState> {
   const parsed = resetRequestSchema.safeParse({ email: text(form, 'email') });
   if (!parsed.success) return invalid(parsed.error, text(form, 'email'));
-  await repo.resendConfirmation(parsed.data.email);
+  await evenly(repo.resendConfirmation(parsed.data.email));
   return {
     ...prev,
     status: prev.status === 'idle' ? 'check-inbox' : prev.status,
@@ -129,7 +136,7 @@ export async function requestPasswordReset(
   const email = text(form, 'email');
   const parsed = resetRequestSchema.safeParse({ email });
   if (!parsed.success) return invalid(parsed.error, email);
-  await repo.sendPasswordReset(parsed.data.email);
+  await evenly(repo.sendPasswordReset(parsed.data.email));
   return {
     status: 'sent',
     message: AUTH_COPY.resetSent,
@@ -138,7 +145,22 @@ export async function requestPasswordReset(
   };
 }
 
-/** R1.auth.password-reset: needs the session started by the emailed link. */
+/**
+ * "Continue" on the page an emailed link opens. Only this press uses the
+ * one-time link, so a mail scanner that opens links cannot use it up.
+ */
+export async function continueEmailLink(form: FormData): Promise<never> {
+  const destination = await confirmEmailLink(
+    text(form, 'token_hash') || null,
+    text(form, 'type') || null
+  );
+  redirect(destination ?? '/sign-in?error=link');
+}
+
+/**
+ * R1.auth.password-reset, and the first password after sign-up: needs the
+ * session started by the emailed link.
+ */
 export async function setNewPassword(
   _prev: AuthFormState,
   form: FormData

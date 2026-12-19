@@ -1,20 +1,33 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { now } from '@/shared/clock';
 
 const repo = vi.hoisted(() => ({
+  createEmailAccount: vi.fn(),
   resendConfirmation: vi.fn(),
+  sendPasswordReset: vi.fn(),
   updatePassword: vi.fn(),
+  scramblePassword: vi.fn(),
   sessionAuthMethods: vi.fn(),
+  verifyEmailToken: vi.fn(),
+  signOut: vi.fn(),
+  exchangeCode: vi.fn(),
 }));
 vi.mock('../infrastructure/repository', () => repo);
-vi.mock('next/navigation', () => ({
-  redirect: vi.fn(() => {
-    throw new Error('NEXT_REDIRECT');
+const nav = vi.hoisted(() => ({
+  redirect: vi.fn((to: string) => {
+    throw new Error(`NEXT_REDIRECT ${to}`);
   }),
 }));
+vi.mock('next/navigation', () => nav);
 
-const { resendConfirmationEmail, setNewPassword } = await import(
-  '../application/email-auth'
-);
+const { AUTH_REPLY_MS } = await import('../domain');
+const {
+  continueEmailLink,
+  requestPasswordReset,
+  resendConfirmationEmail,
+  setNewPassword,
+  signUpWithEmail,
+} = await import('../application/email-auth');
 
 const idle = {
   status: 'not-confirmed' as const,
@@ -28,21 +41,61 @@ const form = (fields: Record<string, string>) => {
   return f;
 };
 
+/** Runs an action under fake timers and reports how long it took. */
+async function timed<T>(run: () => Promise<T>) {
+  const start = now().getTime();
+  const pending = run();
+  await vi.runAllTimersAsync();
+  const result = await pending;
+  return { result, ms: now().getTime() - start };
+}
+
 describe('email auth actions', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
 
   it('[R1.auth.email-sign-in] "Resend email" replies the same whether or not Supabase sent anything', async () => {
     repo.resendConfirmation.mockResolvedValueOnce(undefined);
-    const sent = await resendConfirmationEmail(
-      idle,
-      form({ email: 'a@example.com' })
+    const sent = await timed(() =>
+      resendConfirmationEmail(idle, form({ email: 'a@example.com' }))
     );
     repo.resendConfirmation.mockResolvedValueOnce('over_email_send_rate_limit');
-    const throttled = await resendConfirmationEmail(
-      idle,
-      form({ email: 'a@example.com' })
+    const throttled = await timed(() =>
+      resendConfirmationEmail(idle, form({ email: 'a@example.com' }))
     );
-    expect(throttled).toEqual(sent);
+    expect(throttled.result).toEqual(sent.result);
+  });
+
+  it('[R1.auth.email-sign-up] sign-up sends only the address; no password is set before it is confirmed', async () => {
+    repo.createEmailAccount.mockResolvedValueOnce(undefined);
+    const { result } = await timed(() =>
+      signUpWithEmail(
+        idle,
+        form({ email: ' B@Example.com ', password: 'attacker1' })
+      )
+    );
+    expect(repo.createEmailAccount).toHaveBeenCalledWith('b@example.com');
+    expect(result.status).toBe('check-inbox');
+  });
+
+  it('[R1.auth.email-sign-up] sign-up, resend and reset take the same minimum time, so timing reveals nothing', async () => {
+    for (const fn of [
+      repo.createEmailAccount,
+      repo.resendConfirmation,
+      repo.sendPasswordReset,
+    ]) {
+      fn.mockResolvedValue(undefined);
+    }
+    const email = form({ email: 'c@example.com' });
+    const runs = [
+      await timed(() => signUpWithEmail(idle, email)),
+      await timed(() => resendConfirmationEmail(idle, email)),
+      await timed(() => requestPasswordReset(idle, email)),
+    ];
+    for (const { ms } of runs) expect(ms).toBeGreaterThanOrEqual(AUTH_REPLY_MS);
   });
 
   it('[R1.auth.password-reset] a session that did not come from a reset link cannot set a password', async () => {
@@ -55,5 +108,42 @@ describe('email auth actions', () => {
     );
     expect(repo.updatePassword).not.toHaveBeenCalled();
     expect(r.status).toBe('error');
+  });
+});
+
+describe('emailed links', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const press = (type: string) =>
+    continueEmailLink(form({ token_hash: 'abc', type })).catch(
+      (e: Error) => e.message
+    );
+
+  it('[R1.auth.email-sign-up] "Continue" confirms the address, drops any earlier password, then asks for one', async () => {
+    repo.verifyEmailToken.mockResolvedValueOnce(true);
+    repo.scramblePassword.mockResolvedValueOnce(undefined);
+    expect(await press('email')).toBe('NEXT_REDIRECT /choose-password');
+    expect(repo.verifyEmailToken).toHaveBeenCalledWith('abc', 'email');
+    expect(repo.scramblePassword).toHaveBeenCalledOnce();
+  });
+
+  it('[R1.auth.email-sign-up] if the earlier password cannot be dropped, the person is signed out', async () => {
+    repo.verifyEmailToken.mockResolvedValueOnce(true);
+    repo.scramblePassword.mockResolvedValueOnce('unexpected_failure');
+    expect(await press('email')).toBe('NEXT_REDIRECT /sign-in?error=link');
+    expect(repo.signOut).toHaveBeenCalledOnce();
+  });
+
+  it('[R1.auth.password-reset] "Continue" on a reset link opens "Set a new password"', async () => {
+    repo.verifyEmailToken.mockResolvedValueOnce(true);
+    expect(await press('recovery')).toBe('NEXT_REDIRECT /reset-password');
+    expect(repo.verifyEmailToken).toHaveBeenCalledWith('abc', 'recovery');
+    expect(repo.scramblePassword).not.toHaveBeenCalled();
+  });
+
+  it('[R1.auth.password-reset] a used or unknown link goes back to sign-in with an error', async () => {
+    repo.verifyEmailToken.mockResolvedValueOnce(false);
+    expect(await press('recovery')).toBe('NEXT_REDIRECT /sign-in?error=link');
+    expect(await press('magiclink')).toBe('NEXT_REDIRECT /sign-in?error=link');
   });
 });

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { createServerSupabase, type Tables } from '@/shared/db';
 import { type ActionResult, toNlError } from '@/shared/errors';
 import type { AuthMethod, ProfileValues } from '../domain';
@@ -65,13 +66,24 @@ export async function googleSignInUrl(redirectTo: string): Promise<string> {
   return data.url;
 }
 
-/** Email accounts (D26). Each returns Supabase's error code, if any. */
-export async function signUpWithPassword(
-  email: string,
-  password: string
+/** A password nobody knows; letters and digits meet the Auth policy. */
+function unknownPassword(): string {
+  return `${randomBytes(32).toString('hex')}Nl7`;
+}
+
+/**
+ * Email accounts (D26). Each returns Supabase's error code, if any.
+ * Sign-up sets a password nobody knows; the person chooses theirs after
+ * confirming the address (R1.auth.email-sign-up).
+ */
+export async function createEmailAccount(
+  email: string
 ): Promise<string | undefined> {
   const supabase = await createServerSupabase();
-  const { error } = await supabase.auth.signUp({ email, password });
+  const { error } = await supabase.auth.signUp({
+    email,
+    password: unknownPassword(),
+  });
   return error ? (error.code ?? 'unknown') : undefined;
 }
 
@@ -129,6 +141,11 @@ export async function updatePassword(
   const supabase = await createServerSupabase();
   const { error } = await supabase.auth.updateUser({ password });
   return error ? (error.code ?? 'unknown') : undefined;
+}
+
+/** Replaces any password set before the address was confirmed. */
+export async function scramblePassword(): Promise<string | undefined> {
+  return updatePassword(unknownPassword());
 }
 
 export async function exchangeCode(code: string): Promise<boolean> {

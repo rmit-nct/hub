@@ -37,11 +37,7 @@ function firstError(result: {
     : null;
 }
 
-const signUp = {
-  email: ' Alice@Example.com ',
-  password: 'neoleague27',
-  confirmPassword: 'neoleague27',
-};
+const choose = { password: 'neoleague27', confirmPassword: 'neoleague27' };
 
 describe('sign-in options', () => {
   it('[R1.auth.sign-in-options] Google and email sign-up are both enabled, and no other provider', () => {
@@ -65,14 +61,19 @@ describe('sign-in options', () => {
 });
 
 describe('email sign-up', () => {
-  it('[R1.auth.email-sign-up] accepts a valid sign-up and normalises the email', () => {
-    const v = signUpSchema.parse(signUp);
-    expect(v.email).toBe('alice@example.com');
+  it('[R1.auth.email-sign-up] asks only for an email address and normalises it', () => {
+    const v = signUpSchema.parse({
+      email: ' Alice@Example.com ',
+      password: 'ignored1',
+    });
+    expect(v).toEqual({ email: 'alice@example.com' });
+    expect(
+      firstError(signUpSchema.safeParse({ email: 'not-an-email' }))
+    ).toEqual({ field: 'email', message: AUTH_COPY.invalidEmail });
   });
 
   it('[R1.auth.email-sign-up] names the failing field for weak or mismatched passwords', () => {
-    const cases: [Partial<typeof signUp>, string, string][] = [
-      [{ email: 'not-an-email' }, 'email', AUTH_COPY.invalidEmail],
+    const cases: [Partial<typeof choose>, string, string][] = [
       [
         { password: 'neo27', confirmPassword: 'neo27' },
         'password',
@@ -96,7 +97,7 @@ describe('email sign-up', () => {
     ];
     for (const [patch, field, message] of cases) {
       expect(
-        firstError(signUpSchema.safeParse({ ...signUp, ...patch }))
+        firstError(newPasswordSchema.safeParse({ ...choose, ...patch }))
       ).toEqual({ field, message });
     }
   });
@@ -105,7 +106,7 @@ describe('email sign-up', () => {
     expect(signUpOutcome(undefined)).toBe('check-inbox');
     expect(signUpOutcome('user_already_exists')).toBe('check-inbox');
     expect(signUpOutcome('email_exists')).toBe('check-inbox');
-    // An address that was just sent an email is throttled; same screen too.
+    // Throttled sends get the same screen; "Resend email" covers them.
     expect(signUpOutcome('over_email_send_rate_limit')).toBe('check-inbox');
     expect(signUpOutcome('unexpected_failure')).toBe('error');
   });
@@ -114,8 +115,8 @@ describe('email sign-up', () => {
     expect(section('auth.email')).toMatch(/enable_confirmations = true/);
     expect(section('auth')).toMatch(/minimum_password_length = 8/);
     expect(section('auth')).toMatch(/password_requirements = "letters_digits"/);
-    expect(confirmDestination('email')).toBe('/profile');
-    expect(confirmDestination('signup')).toBe('/profile');
+    expect(confirmDestination('email')).toBe('/choose-password');
+    expect(confirmDestination('signup')).toBe('/choose-password');
     expect(confirmDestination('magiclink')).toBeNull();
     expect(confirmDestination(null)).toBeNull();
   });
@@ -156,6 +157,10 @@ describe('password reset', () => {
   it('[R1.auth.password-reset] the link opens "Set a new password" and expires after 1 hour', () => {
     expect(confirmDestination('recovery')).toBe('/reset-password');
     expect(section('auth.email')).toMatch(/otp_expiry = 3600/);
+  });
+
+  it('[R1.auth.password-reset] Supabase Auth itself refuses a password change from an old session', () => {
+    expect(section('auth.email')).toMatch(/secure_password_change = true/);
   });
 
   it('[R1.auth.password-reset] a new password follows the sign-up rules', () => {
@@ -204,6 +209,7 @@ describe('account emails', () => {
       expect(html).toContain(
         '{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}'
       );
+      expect(html).toContain('press Continue');
       expect(html).toContain('If you did not ask for this');
       expect(html).toContain('neoculturetechclub.sgs@rmit.edu.vn');
     });
