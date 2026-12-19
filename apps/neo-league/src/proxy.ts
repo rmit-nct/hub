@@ -9,6 +9,9 @@ export const config = {
   // Platform routes only; the marketing pages stay static.
   matcher: [
     '/sign-in',
+    '/sign-up',
+    '/forgot-password',
+    '/reset-password',
     '/auth/:path*',
     '/profile',
     '/team/:path*',

@@ -3,8 +3,16 @@
 
 create extension if not exists pgtap with schema extensions;
 
--- A user in auth.users with the given email; returns its id.
+-- A user in auth.users with the given, confirmed email; returns its id.
 create or replace function pg_temp.nl_user(p_email text)
+returns uuid language sql as $$
+  insert into auth.users (id, email, aud, role, email_confirmed_at)
+  values (gen_random_uuid(), p_email, 'authenticated', 'authenticated', now())
+  returning id;
+$$;
+
+-- An email-and-password user who has not opened the confirmation link yet.
+create or replace function pg_temp.nl_unconfirmed_user(p_email text)
 returns uuid language sql as $$
   insert into auth.users (id, email, aud, role)
   values (gen_random_uuid(), p_email, 'authenticated', 'authenticated')
