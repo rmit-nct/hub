@@ -55,11 +55,17 @@ dashboard; local development reads them from `supabase/config.toml`.
    and `recovery.html` into *Reset password*. The links use
    `{{ .SiteURL }}/auth/confirm`, so *URL Configuration → Site URL* must be
    `https://rmitneoleague.com`.
-4. **Authentication → Emails → SMTP Settings**: the club's AWS SES SMTP
-   credentials, sender `no-reply@rmitneoleague.com`, sender name `NEO League`
-   (the domain must be verified in SES). Supabase's built-in mailer only sends
-   to the project's team members, so sign-up does not work for participants
-   until this is set.
+4. **Authentication → Emails → SMTP Settings**: Resend's SMTP (host
+   `smtp.resend.com`, port `465`, username `resend`, password a Resend API key
+   with *Sending access* for this domain only), sender
+   `no-reply@rmitneoleague.com`, sender name `NEO League`. First add
+   `rmitneoleague.com` in Resend → Domains and put its DNS records (DKIM, SPF
+   and MX on the `send` subdomain) at the domain's DNS host until it shows
+   *Verified*. Supabase's built-in mailer only sends to the project's team
+   members, so sign-up does not work for participants until this is set.
+   Resend's free plan sends at most 100 emails a day and 3,000 a month; switch
+   to the paid plan for February (registration opens 22 Feb) and around
+   Hackathon Day, or emails past the daily limit are not sent.
 5. **Authentication → Rate Limits**: emails per hour at least 300 for the
    opening day (22 Feb); when it is reached, new people still see "Check your
    inbox" but get no email until they press "Resend email" later. Raise

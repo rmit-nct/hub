@@ -247,7 +247,7 @@ otp_expiry = 3600
 
 # R1.auth.email-delivery: NEO League wording; links go to /auth/confirm with a
 # token hash, so they work on any device. Production copies these into the
-# dashboard (Authentication -> Emails) and sends through the club's AWS SES.
+# dashboard (Authentication -> Emails) and sends through Resend.
 [auth.email.template.confirmation]
 subject = "Confirm your NEO League account"
 content_path = "./supabase/templates/confirmation.html"
