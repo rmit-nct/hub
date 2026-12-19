@@ -98,7 +98,7 @@ export async function inviteStaff(
   );
   return toFormState(
     r,
-    'Invite sent. The role is applied when they sign in with that Google email.'
+    'Invite sent. The role is applied when they sign in with that email address (Google, or a confirmed email account).'
   );
 }
 

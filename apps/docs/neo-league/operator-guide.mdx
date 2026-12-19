@@ -9,13 +9,14 @@ updated: '2026-12-19'
 There is no self-service way to become admin. After the first admin exists,
 they invite everyone else from the Admin console (Invite staff).
 
-1. The person signs in once at `/sign-in` with their Google account, so that
-   they exist in Supabase Auth.
+1. The person signs in once at `/sign-in` (Google, or an email account whose
+   address they have confirmed), so that they exist in Supabase Auth.
 2. The project owner opens the NEO League Supabase project → SQL Editor and runs:
 
 ```sql
 insert into public.nl_staff (user_id, role)
-select id, 'admin' from auth.users where email = lower('their.name@gmail.com');
+select id, 'admin' from auth.users
+where email = lower('their.name@gmail.com') and email_confirmed_at is not null;
 ```
 
 3. The person reloads the site and lands on `/admin`.
@@ -37,3 +38,24 @@ Both are safe to run again. Admins can rebuild the draft from the Admin console.
 
 Admin console → Event settings → University list (one per line), with a reason.
 "Other (type it)" is always offered.
+
+## Email accounts in production (D26)
+
+Email-and-password accounts need these settings in the NEO League Supabase
+dashboard; local development reads them from `supabase/config.toml`.
+
+1. **Authentication → Sign In / Providers → Email**: enabled, *Confirm email* on.
+2. **Authentication → Sign In / Providers → Email**: minimum password length
+   8, required characters *Letters and digits* (the same rule as the app).
+3. **Authentication → Emails → Templates**: copy the subject and body of
+   `apps/neo-league/supabase/templates/confirmation.html` into *Confirm signup*
+   and `recovery.html` into *Reset password*. The links use
+   `{{ .SiteURL }}/auth/confirm`, so *URL Configuration → Site URL* must be
+   `https://rmitneoleague.com`.
+4. **Authentication → Emails → SMTP Settings**: the club's AWS SES SMTP
+   credentials, sender `no-reply@rmitneoleague.com`, sender name `NEO League`
+   (the domain must be verified in SES). Supabase's built-in mailer only sends
+   to the project's team members, so sign-up does not work for participants
+   until this is set.
+5. **Authentication → Rate Limits**: emails per hour at least 100 for the
+   opening day (22 Feb).

@@ -65,6 +65,65 @@ export async function googleSignInUrl(redirectTo: string): Promise<string> {
   return data.url;
 }
 
+/** Email accounts (D26). Each returns Supabase's error code, if any. */
+export async function signUpWithPassword(
+  email: string,
+  password: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.signUp({ email, password });
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
+export async function signInWithPassword(
+  email: string,
+  password: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
+export async function resendConfirmation(
+  email: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
+export async function sendPasswordReset(
+  email: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
+/** Verifies the token hash from an emailed link and starts a session. */
+export async function verifyEmailToken(
+  tokenHash: string,
+  type: 'email' | 'recovery'
+): Promise<boolean> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type,
+  });
+  return !error;
+}
+
+export async function updatePassword(
+  password: string
+): Promise<string | undefined> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.updateUser({ password });
+  return error ? (error.code ?? 'unknown') : undefined;
+}
+
 export async function exchangeCode(code: string): Promise<boolean> {
   const supabase = await createServerSupabase();
   const { error } = await supabase.auth.exchangeCodeForSession(code);

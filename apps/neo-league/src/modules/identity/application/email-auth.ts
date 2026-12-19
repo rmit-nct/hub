@@ -1,0 +1,151 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import type { ZodError } from 'zod';
+import {
+  AUTH_COPY,
+  newPasswordSchema,
+  resetRequestSchema,
+  signInOutcome,
+  signInSchema,
+  signUpOutcome,
+  signUpSchema,
+} from '../domain';
+import * as repo from '../infrastructure/repository';
+
+export interface AuthFormState {
+  status: 'idle' | 'error' | 'check-inbox' | 'not-confirmed' | 'sent';
+  message: string | null;
+  fieldErrors: Record<string, string>;
+  email: string;
+}
+
+const text = (form: FormData, key: string) => String(form.get(key) ?? '');
+
+function invalid(error: ZodError, email: string): AuthFormState {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of error.issues) {
+    fieldErrors[String(issue.path[0])] ??= issue.message;
+  }
+  return {
+    status: 'error',
+    message: 'Please fix the highlighted fields.',
+    fieldErrors,
+    email,
+  };
+}
+
+function failed(message: string, email: string): AuthFormState {
+  return { status: 'error', message, fieldErrors: {}, email };
+}
+
+/** R1.auth.email-sign-in */
+export async function signInWithEmail(
+  _prev: AuthFormState,
+  form: FormData
+): Promise<AuthFormState> {
+  const email = text(form, 'email');
+  const parsed = signInSchema.safeParse({
+    email,
+    password: text(form, 'password'),
+  });
+  if (!parsed.success) return invalid(parsed.error, email);
+  const outcome = signInOutcome(
+    await repo.signInWithPassword(parsed.data.email, parsed.data.password)
+  );
+  if (outcome === 'wrong-credentials') {
+    return failed(AUTH_COPY.wrongCredentials, email);
+  }
+  if (outcome === 'not-confirmed') {
+    return {
+      status: 'not-confirmed',
+      message: AUTH_COPY.notConfirmed,
+      fieldErrors: {},
+      email: parsed.data.email,
+    };
+  }
+  if (outcome === 'error') return failed(AUTH_COPY.tryAgain, email);
+  redirect('/team');
+}
+
+/** R1.auth.email-sign-up: the same screen whether or not the address exists. */
+export async function signUpWithEmail(
+  _prev: AuthFormState,
+  form: FormData
+): Promise<AuthFormState> {
+  const email = text(form, 'email');
+  const parsed = signUpSchema.safeParse({
+    email,
+    password: text(form, 'password'),
+    confirmPassword: text(form, 'confirmPassword'),
+  });
+  if (!parsed.success) return invalid(parsed.error, email);
+  const outcome = signUpOutcome(
+    await repo.signUpWithPassword(parsed.data.email, parsed.data.password)
+  );
+  if (outcome === 'error') return failed(AUTH_COPY.tryAgain, email);
+  return {
+    status: 'check-inbox',
+    message: null,
+    fieldErrors: {},
+    email: parsed.data.email,
+  };
+}
+
+/** "Resend email" on the check-inbox and not-confirmed screens. */
+export async function resendConfirmationEmail(
+  prev: AuthFormState,
+  form: FormData
+): Promise<AuthFormState> {
+  const parsed = resetRequestSchema.safeParse({ email: text(form, 'email') });
+  if (!parsed.success) return invalid(parsed.error, text(form, 'email'));
+  const code = await repo.resendConfirmation(parsed.data.email);
+  return {
+    ...prev,
+    status: prev.status === 'idle' ? 'check-inbox' : prev.status,
+    message: code
+      ? AUTH_COPY.tryAgain
+      : 'We sent the email again. Use the newest one.',
+    email: parsed.data.email,
+  };
+}
+
+/** R1.auth.password-reset: always the same reply. */
+export async function requestPasswordReset(
+  _prev: AuthFormState,
+  form: FormData
+): Promise<AuthFormState> {
+  const email = text(form, 'email');
+  const parsed = resetRequestSchema.safeParse({ email });
+  if (!parsed.success) return invalid(parsed.error, email);
+  await repo.sendPasswordReset(parsed.data.email);
+  return {
+    status: 'sent',
+    message: AUTH_COPY.resetSent,
+    fieldErrors: {},
+    email: parsed.data.email,
+  };
+}
+
+/** R1.auth.password-reset: needs the session started by the emailed link. */
+export async function setNewPassword(
+  _prev: AuthFormState,
+  form: FormData
+): Promise<AuthFormState> {
+  const parsed = newPasswordSchema.safeParse({
+    password: text(form, 'password'),
+    confirmPassword: text(form, 'confirmPassword'),
+  });
+  if (!parsed.success) return invalid(parsed.error, '');
+  const code = await repo.updatePassword(parsed.data.password);
+  if (code === 'same_password') {
+    return {
+      status: 'error',
+      message: 'Please fix the highlighted fields.',
+      fieldErrors: { password: 'Choose a password you have not used here.' },
+      email: '',
+    };
+  }
+  if (code) return failed(AUTH_COPY.linkInvalid, '');
+  redirect('/team');
+}

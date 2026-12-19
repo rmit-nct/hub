@@ -76,9 +76,9 @@ export const PROFILE_DB_FIELDS: Record<string, keyof ProfileInput> = {
 
 export const SIGN_IN_COPY = {
   button: 'Continue with Google',
-  hint: 'Use your personal Google account (Gmail).',
+  hint: 'Use your personal Google account, or an email and password.',
   rmitNote:
-    'RMIT student accounts are Microsoft accounts, so they cannot be used here. Sign in with a personal Gmail instead.',
+    'RMIT student accounts are Microsoft accounts, so "Continue with Google" does not work with them. Use a personal Gmail, or create an account with any email address.',
 } as const;
 
 export const CONSENT_TEXT =

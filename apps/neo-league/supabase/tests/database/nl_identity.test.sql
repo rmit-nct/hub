@@ -2,7 +2,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(32);
+select plan(35);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -152,6 +152,21 @@ select is(
   'staff.claim,staff.invite,staff.claim',
   '[R1.staff.invite-by-email] the invite and the claim are both in the audit log'
 );
+
+-- ------------------------------------------------ R1.auth.one-account-per-email
+insert into ids values ('dan', pg_temp.nl_unconfirmed_user('dan@example.com'));
+select pg_temp.nl_as((select id from ids where name = 'admin'));
+select is(pg_temp.nl_err($$select public.nl_admin_invite_staff('dan@example.com', 'judge', 'Judge for Hackathon Day')$$),
+  'ok', '[R1.auth.one-account-per-email] an admin invites an email address');
+select pg_temp.nl_as((select id from ids where name = 'dan'));
+select is((select count(*)::int from public.nl_claim_staff_invites()), 0,
+  '[R1.auth.one-account-per-email] an account whose email is not confirmed cannot claim the invite');
+select pg_temp.nl_as_postgres();
+update auth.users set email_confirmed_at = now() where id = (select id from ids where name = 'dan');
+select pg_temp.nl_as((select id from ids where name = 'dan'));
+select is((select array_agg(r)::text from public.nl_claim_staff_invites() r), '{judge}',
+  '[R1.auth.one-account-per-email] once the email is confirmed, the same account claims the role');
+select pg_temp.nl_as_postgres();
 
 -- ------------------------------------------------ R1.staff.first-admin
 select pg_temp.nl_as((select id from ids where name = 'bob'));
