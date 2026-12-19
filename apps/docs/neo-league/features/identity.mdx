@@ -96,6 +96,7 @@ status: approved
 Given a user completing their profile
 Then they must provide: full name (2–100 chars), university (from the list or "Other" with text), student ID (3–20 letters/digits), background (Tech / Business / Design / Other)
 And they must accept the participant terms in one dialog ("Read and accept terms" → "I agree"), which confirms together that they are 18 or older, currently enrolled as an undergraduate, and accept the data-processing consent (changed at the owner's request on 2026-12-19: one dialog instead of three tick boxes)
+And the consent says that the team's submissions may be read by an AI service that suggests scores and feedback to the judges, and that only the judges decide the scores (added at the owner's request on 2026-12-20)
 When any rule fails
 Then the profile is not saved and the failing field is named
 And the same rules are enforced by the database, not only by the form

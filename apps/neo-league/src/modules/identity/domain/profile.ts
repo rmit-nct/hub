@@ -82,7 +82,7 @@ export const SIGN_IN_COPY = {
 } as const;
 
 export const CONSENT_TEXT =
-  'I agree that NEO League (RMIT NEO Culture Technology Club) processes my name, email, university, student ID and background to run the competition. My email and student ID are never shown to other participants. All NEO League data is deleted by 27 August 2027.';
+  "I agree that NEO League (RMIT NEO Culture Technology Club) processes my name, email, university, student ID and background to run the competition. My team's submissions may also be read by an AI service that suggests scores and feedback to the judges; only the judges decide the scores. My email and student ID are never shown to other participants. All NEO League data is deleted by 27 August 2027.";
 
 /** R1.profile.fields: the three confirmations, accepted together in one dialog. */
 export const PARTICIPANT_TERMS = [

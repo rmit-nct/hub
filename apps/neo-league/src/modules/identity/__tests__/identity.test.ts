@@ -26,6 +26,12 @@ describe('identity', () => {
     ]);
   });
 
+  it('[R1.profile.fields] the consent says an AI may suggest scores, and only judges decide', () => {
+    expect(CONSENT_TEXT).toContain(
+      "My team's submissions may also be read by an AI service that suggests scores and feedback to the judges; only the judges decide the scores."
+    );
+  });
+
   it('[R1.profile.fields] each rule names its field', () => {
     const fail = (patch: object) =>
       profileSchema
