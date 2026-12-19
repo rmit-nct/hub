@@ -1,7 +1,7 @@
 ---
 title: 'Identity — sign-in, profile, staff roles (R1)'
 description: 'R1 sign-in, profile and staff roles'
-updated: '2026-12-18'
+updated: '2026-12-19'
 ---
 
 Module: `identity`. Decisions referenced as D# are in
@@ -10,11 +10,75 @@ Module: `identity`. Decisions referenced as D# are in
 ## R1.auth.google-only — Sign in with Google only
 status: approved
 
+Replaced by `R1.auth.sign-in-options` once that is approved (owner request,
+2026-12-19: people may also create an account without Google).
+
 Given a visitor on the sign-in page
 Then the only sign-in option is "Continue with Google"
 And the page says "Use your personal Google account" and explains that RMIT student accounts are Microsoft accounts
 When they complete Google sign-in
 Then they are signed in and sent to profile completion if they have no profile yet
+
+## R1.auth.sign-in-options — Google or email and password
+status: draft
+
+Given a visitor on the sign-in page
+Then they see "Continue with Google" first, and below it an email and password form with "Sign in", a "Create an account" link and a "Forgot password?" link
+And the page still explains that RMIT student accounts are Microsoft accounts, so Google needs a personal Google account, while email sign-up works with any email address
+When they sign in by either way
+Then they are signed in and sent to profile completion if they have no profile yet
+
+## R1.auth.email-sign-up — Create an account with email and password
+status: draft
+
+Given a visitor on "Create an account"
+When they enter an email address and a password of at least 8 characters with at least one letter and one digit, typed twice
+Then an account is created and a confirmation email with a link is sent to that address
+And they see "Check your inbox" with the address and a "Resend email" button
+And they cannot sign in until they open the link; the link signs them in and sends them to profile completion
+When the password is too short, too simple, or the two do not match
+Then nothing is created and the failing field is named
+When the email already has an account
+Then they see the same "Check your inbox" screen, so the page never reveals whether an address is registered
+
+## R1.auth.email-sign-in — Sign in with email and password
+status: draft
+
+Given a visitor with a confirmed email account
+When they enter the right email and password
+Then they are signed in
+When the email or password is wrong
+Then they see one message, "Email or password is incorrect", without saying which
+When the email is not confirmed yet
+Then they are told to open the confirmation email and can resend it
+
+## R1.auth.password-reset — Forgot password
+status: draft
+
+Given a visitor on "Forgot password?"
+When they enter an email address
+Then they always see "If an account exists, we sent a reset link", whether or not it exists
+And the link opens a "Set a new password" page with the same password rules as sign-up
+When they save a new password
+Then they are signed in and the old password no longer works
+And a reset link works once and expires after 1 hour
+
+## R1.auth.one-account-per-email — Google and email are the same person
+status: draft
+
+Given someone created an account with email and password and confirmed it
+When they later use "Continue with Google" with the same email address
+Then it is the same account: same profile, team and staff role
+And the same holds the other way round
+And a staff invite (R1.staff.invite-by-email) is claimed only by a confirmed email address, whichever way the person signs in
+
+## R1.auth.email-delivery — Account emails are sent from NEO League
+status: draft
+
+Given the production project
+Then confirmation and reset emails are sent through the club's AWS SES from an rmitneoleague.com address (D26)
+And they use NEO League wording and say who to contact if the person did not ask for them
+And locally they are caught by the Supabase mail viewer, so tests never send real email
 
 ## R1.profile.required-before-anything — Profile must be completed first
 status: approved
@@ -81,7 +145,7 @@ And teammates and Team Finder only show full name, university, background (and t
 status: approved
 
 Given an admin invites an email address as judge or admin
-When the person with that Google email first opens NEO League after signing in
+When the person with that email first opens NEO League after signing in (Google, or a confirmed email account once R1.auth.one-account-per-email is approved)
 Then they receive the role and the invite is marked claimed
 And the invite and the claim are both written to the audit log
 And staff cannot create a participant profile (NL_STAFF_CANNOT_PARTICIPATE)
