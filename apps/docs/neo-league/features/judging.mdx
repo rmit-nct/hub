@@ -8,17 +8,17 @@ Module: `judging`. Judges are invited as staff in Phase 1
 (`R1.staff.invite-by-email`).
 
 ## R5.judge.panels — Admins group judges into panels of two
-status: draft
+status: approved
 
 Given invited judges
 When an admin creates panels and puts exactly 2 judges in each (D19)
 Then the panels are saved and shown with their judges
 When a panel would have more or fewer than 2 judges, or a judge would be in two panels
 Then it is rejected (NL_PANEL_SIZE / NL_JUDGE_IN_PANEL)
-And the page suggests a 4th panel when more than 30 teams are registered
+And the page shows how many submissions each panel will have per checkpoint for the registered teams (about 4 judges in 2 panels are expected)
 
 ## R5.judge.assign — Each submission goes to one panel automatically
-status: draft
+status: approved
 
 Given panels exist
 When a team's first submission for a checkpoint is stored (later ones keep the same panel)
@@ -29,7 +29,7 @@ When no panel exists
 Then the submission is still stored and appears to admins as "unassigned"
 
 ## R5.judge.reassign — Admin moves a submission or swaps a judge
-status: draft
+status: approved
 
 Given an assigned submission without scores
 When an admin moves it to another panel, or replaces one of its judges, with a reason
@@ -38,25 +38,26 @@ When the judge being removed has already scored it
 Then the move is rejected unless the admin also confirms that score will be deleted (audited with the old score)
 
 ## R5.judge.queue — Judges see their queue update by itself
-status: draft
+status: approved
 
 Given a judge on the Judge Portal
-Then they see only submissions assigned to them, grouped by checkpoint, newest assignment marked, with "to score" and "scored" filters
-When a new submission is assigned to them
-Then it appears within 10 seconds without reloading the page
+Then they see only submissions assigned to them, grouped by checkpoint, with "to score" and "scored" filters
+And a checkpoint's submissions stay hidden from judges until that checkpoint closes for submissions (the last submission is then final)
+When a checkpoint closes
+Then its assigned submissions appear within 10 seconds without reloading the page
 And the queue never shows team member names or emails, only team name and submission time
 
 ## R5.judge.viewer — Submissions open inside the portal
-status: draft
+status: approved
 
-Given a judge opens an assigned submission
+Given a judge opens an assigned submission of a closed checkpoint
 Then the team's last submission is shown: CP1/CP2 PDFs and the CP3 flow PDF open in an in-page viewer, the CP3 description is shown in the page, and the demo link opens in a new tab
 And the CP3 check result (reachable or not) and the AI tools list are shown
-When a judge opens a submission not assigned to them
+When a judge opens a submission not assigned to them, or one whose checkpoint is still open
 Then it is refused (RLS)
 
 ## R5.judge.score — Mobile rubric scoring
-status: draft
+status: approved
 
 Given an assigned submission in a checkpoint that has closed for submissions and whose judging is open
 When the judge taps a value from 0 to the maximum for every sub-criterion and saves (D23)
@@ -67,7 +68,7 @@ Then saving is refused (NL_SCORE_INVALID:<criterion>)
 And the judge may edit their own score until judging closes (D21, R8.control.close-judging)
 
 ## R5.judge.blind — A judge never sees the other judge's score
-status: draft
+status: approved
 
 Given two judges assigned to the same submission
 Then neither can read the other's score or flag, before or after scoring (RLS)
@@ -75,7 +76,7 @@ And only admins see both scores side by side
 And participants see only the average, once both have scored (D20)
 
 ## R5.judge.flag — Judge flags a submission as not a genuine attempt
-status: draft
+status: approved
 
 Given a judge scoring a submission
 When they tick "Not a genuine attempt" and write why
