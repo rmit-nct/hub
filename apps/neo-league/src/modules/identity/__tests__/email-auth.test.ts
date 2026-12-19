@@ -127,18 +127,31 @@ describe('emailed links', () => {
     expect(repo.scramblePassword).toHaveBeenCalledOnce();
   });
 
+  it('[R1.auth.email-sign-up] a failed attempt to drop the earlier password is retried', async () => {
+    repo.verifyEmailToken.mockResolvedValueOnce(true);
+    repo.scramblePassword
+      .mockResolvedValueOnce('unexpected_failure')
+      .mockResolvedValueOnce(undefined);
+    expect(await press('email')).toBe('NEXT_REDIRECT /choose-password');
+    expect(repo.scramblePassword).toHaveBeenCalledTimes(2);
+  });
+
   it('[R1.auth.email-sign-up] if the earlier password cannot be dropped, the person is signed out', async () => {
     repo.verifyEmailToken.mockResolvedValueOnce(true);
-    repo.scramblePassword.mockResolvedValueOnce('unexpected_failure');
+    repo.scramblePassword.mockResolvedValue('unexpected_failure');
     expect(await press('email')).toBe('NEXT_REDIRECT /sign-in?error=link');
+    expect(repo.scramblePassword).toHaveBeenCalledTimes(3);
     expect(repo.signOut).toHaveBeenCalledOnce();
   });
 
-  it('[R1.auth.password-reset] "Continue" on a reset link opens "Set a new password"', async () => {
+  it('[R1.auth.password-reset] "Continue" on a reset link drops the earlier password and opens "Set a new password"', async () => {
+    // Supabase also confirms an unconfirmed address when its reset link is
+    // used, so a password someone set before must stop working here too.
     repo.verifyEmailToken.mockResolvedValueOnce(true);
+    repo.scramblePassword.mockResolvedValueOnce(undefined);
     expect(await press('recovery')).toBe('NEXT_REDIRECT /reset-password');
     expect(repo.verifyEmailToken).toHaveBeenCalledWith('abc', 'recovery');
-    expect(repo.scramblePassword).not.toHaveBeenCalled();
+    expect(repo.scramblePassword).toHaveBeenCalledOnce();
   });
 
   it('[R1.auth.password-reset] a used or unknown link goes back to sign-in with an error', async () => {

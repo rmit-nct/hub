@@ -46,7 +46,8 @@ dashboard; local development reads them from `supabase/config.toml`.
 
 1. **Authentication → Sign In / Providers → Email**: enabled, *Confirm email*
    on, and *Secure password change* on (Supabase then refuses a password
-   change from a session older than 24 hours, even outside the app).
+   change from a session older than 24 hours, even when called directly; the
+   app itself allows it only within 1 hour of an emailed link).
 2. **Authentication → Sign In / Providers → Email**: minimum password length
    8, required characters *Letters and digits* (the same rule as the app).
 3. **Authentication → Emails → Templates**: copy the subject and body of
@@ -62,12 +63,14 @@ dashboard; local development reads them from `supabase/config.toml`.
 5. **Authentication → Rate Limits**: emails per hour at least 300 for the
    opening day (22 Feb); when it is reached, new people still see "Check your
    inbox" but get no email until they press "Resend email" later. Raise
-   *sign-ups and sign-ins* to at least 300 per 5 minutes too: the app calls
+   *sign-ups and sign-ins* and *token verifications* to at least 300 per 5
+   minutes, and *token refreshes* to at least 1500 per 5 minutes: the app calls
    Supabase from its server, so Supabase may count every participant as one
-   address. Check on opening day that email sign-in still works after a burst.
+   address. Check on opening day that email sign-in and "Continue" on an
+   emailed link still work after a burst.
 
 Emailed links open a page with a "Continue" button; only that press uses the
 link, so mail scanners (Microsoft Defender Safe Links on RMIT mail) that open
-links first do not spend them. A person chooses their password only after
-confirming the address, so a password typed by someone who registered the
-address first never works.
+links first do not spend them. "Continue" on either kind of link replaces any
+earlier password before the person chooses theirs, so a password set by
+someone who registered the address first stops working.

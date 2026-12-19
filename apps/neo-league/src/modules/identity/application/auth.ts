@@ -15,8 +15,9 @@ export async function exchangeAuthCode(code: string | null): Promise<boolean> {
 /**
  * Emailed link (R1.auth.email-sign-up, R1.auth.password-reset), after the
  * person pressed "Continue": verify the one-time token and return where to
- * go, or null if the link is not valid. Confirming an address drops any
- * password set before, so only the inbox owner's chosen password works.
+ * go, or null if the link is not valid. Both kinds of link drop any password
+ * set before (Supabase also confirms an unconfirmed address when its reset
+ * link is used), so only the password the inbox owner chooses next works.
  */
 export async function confirmEmailLink(
   tokenHash: string | null,
@@ -26,9 +27,18 @@ export async function confirmEmailLink(
   if (!tokenHash || !destination) return null;
   const linkType = type === 'recovery' ? 'recovery' : 'email';
   if (!(await verifyEmailToken(tokenHash, linkType))) return null;
-  if (linkType === 'email' && (await scramblePassword())) {
+  if (!(await dropEarlierPassword())) {
     await signOut();
     return null;
   }
   return destination;
+}
+
+const SCRAMBLE_ATTEMPTS = 3;
+
+async function dropEarlierPassword(): Promise<boolean> {
+  for (let attempt = 0; attempt < SCRAMBLE_ATTEMPTS; attempt++) {
+    if (!(await scramblePassword())) return true;
+  }
+  return false;
 }
