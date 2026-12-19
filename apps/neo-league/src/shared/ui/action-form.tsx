@@ -11,8 +11,10 @@ import {
   AlertDialogTitle,
 } from '@ncthub/ui/alert-dialog';
 import { Button } from '@ncthub/ui/button';
+import { Label } from '@ncthub/ui/label';
+import { Textarea } from '@ncthub/ui/textarea';
 import type React from 'react';
-import { type ReactNode, useActionState, useRef, useState } from 'react';
+import { type ReactNode, useActionState, useId, useRef, useState } from 'react';
 import { type FormState, IDLE_FORM } from '@/shared/errors';
 
 export interface ConfirmCopy {
@@ -23,12 +25,21 @@ export interface ConfirmCopy {
   alternative?: React.ReactElement;
 }
 
+/** Asks for the audit-log reason in the dialog instead of an inline field. */
+export interface ReasonPrompt {
+  title: string;
+  body?: ReactNode;
+  confirmLabel: string;
+}
+
 interface Props {
   action: (prev: FormState, form: FormData) => Promise<FormState>;
   submitLabel: string;
   children?: ReactNode;
   confirm?: ConfirmCopy;
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary';
+  reason?: ReasonPrompt;
+  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost';
+  size?: 'default' | 'sm';
   className?: string;
 }
 
@@ -38,21 +49,26 @@ export function ActionForm({
   submitLabel,
   children,
   confirm,
+  reason,
   variant,
+  size,
   className,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, IDLE_FORM);
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
+  const formId = useId();
+  const dialog = confirm ?? reason;
 
   return (
     <form
       ref={formRef}
+      id={formId}
       action={formAction}
       className={className ?? 'flex flex-col gap-3'}
       onSubmit={(e) => {
-        if (confirm && !confirmed.current) {
+        if (dialog && !confirmed.current) {
           e.preventDefault();
           setOpen(true);
         }
@@ -61,7 +77,7 @@ export function ActionForm({
     >
       {children}
       <div>
-        <Button type="submit" variant={variant} disabled={pending}>
+        <Button type="submit" variant={variant} size={size} disabled={pending}>
           {pending ? 'Working…' : submitLabel}
         </Button>
       </div>
@@ -71,22 +87,38 @@ export function ActionForm({
           className={
             state.status === 'error'
               ? 'text-destructive text-sm'
-              : 'text-emerald-700 text-sm dark:text-emerald-400'
+              : 'text-[var(--nl-success)] text-sm'
           }
         >
           {state.message}
         </p>
       ) : null}
-      {confirm ? (
+      {dialog ? (
         <AlertDialog open={open} onOpenChange={setOpen}>
           <AlertDialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
             <AlertDialogHeader>
-              <AlertDialogTitle>{confirm.title}</AlertDialogTitle>
-              <AlertDialogDescription asChild>
-                <div className="space-y-2 text-sm">{confirm.body}</div>
-              </AlertDialogDescription>
+              <AlertDialogTitle>{dialog.title}</AlertDialogTitle>
+              {dialog.body ? (
+                <AlertDialogDescription asChild>
+                  <div className="space-y-2 text-sm">{dialog.body}</div>
+                </AlertDialogDescription>
+              ) : null}
             </AlertDialogHeader>
-            {confirm.alternative ? (
+            {reason ? (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`${formId}-reason`}>
+                  Reason (kept in the audit log)
+                </Label>
+                <Textarea
+                  id={`${formId}-reason`}
+                  name="reason"
+                  form={formId}
+                  rows={2}
+                  required
+                />
+              </div>
+            ) : null}
+            {confirm?.alternative ? (
               <AlertDialogCancel asChild>
                 {confirm.alternative}
               </AlertDialogCancel>
@@ -94,12 +126,23 @@ export function ActionForm({
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
-                onClick={() => {
+                className={
+                  variant === 'destructive'
+                    ? 'bg-destructive text-white hover:bg-destructive/90'
+                    : undefined
+                }
+                onClick={(e) => {
+                  const form = formRef.current;
+                  if (reason && form && !form.checkValidity()) {
+                    e.preventDefault();
+                    form.reportValidity();
+                    return;
+                  }
                   confirmed.current = true;
-                  formRef.current?.requestSubmit();
+                  form?.requestSubmit();
                 }}
               >
-                {confirm.confirmLabel}
+                {dialog.confirmLabel}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

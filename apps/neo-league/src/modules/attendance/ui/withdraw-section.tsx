@@ -1,6 +1,6 @@
 import { Input } from '@ncthub/ui/input';
 import { Label } from '@ncthub/ui/label';
-import { ActionForm } from '@/shared/ui';
+import { ActionForm, Notice } from '@/shared/ui';
 import { withdrawTeam } from '../application/actions';
 import { DETERRENT_NOTICE, withdrawConfirmText } from '../domain';
 
@@ -15,11 +15,17 @@ export function WithdrawSection({
   return (
     <section
       aria-label="Attendance"
-      className="flex flex-col gap-3 rounded-md border p-3"
+      className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm sm:p-6"
     >
-      <p className="text-sm" data-testid="deterrent-notice">
+      <div>
+        <h3 className="font-semibold">Attendance</h3>
+        <p className="text-muted-foreground text-sm">
+          Your team is confirmed for Hackathon Day.
+        </p>
+      </div>
+      <Notice tone="warn" data-testid="deterrent-notice">
         {DETERRENT_NOTICE}
-      </p>
+      </Notice>
       {isCaptain ? (
         <ActionForm
           action={withdrawTeam}
@@ -31,11 +37,15 @@ export function WithdrawSection({
             confirmLabel: 'Withdraw team',
           }}
         >
-          <Label htmlFor="withdraw-reason">Reason (optional)</Label>
-          <Input id="withdraw-reason" name="reason" />
-          <p className="text-muted-foreground text-xs">
-            You can withdraw until {deadlineText}.
-          </p>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="withdraw-reason">
+              Reason for withdrawing (optional)
+            </Label>
+            <Input id="withdraw-reason" name="reason" className="max-w-md" />
+            <p className="text-muted-foreground text-xs">
+              You can withdraw until {deadlineText}.
+            </p>
+          </div>
         </ActionForm>
       ) : null}
     </section>

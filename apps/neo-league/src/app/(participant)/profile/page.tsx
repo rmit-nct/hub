@@ -7,6 +7,7 @@ import {
   requireViewer,
 } from '@/modules/identity';
 import { formatEventTime, isBefore } from '@/shared/clock';
+import { Notice, PageHeader } from '@/shared/ui';
 
 export const metadata: Metadata = { title: 'Your profile' };
 
@@ -17,24 +18,25 @@ export default async function ProfilePage() {
   const p = viewer.profile;
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
-      <h1 className="font-bold text-2xl">
-        {p ? 'Your profile' : 'Complete your profile'}
-      </h1>
+      <PageHeader
+        title={p ? 'Your profile' : 'Complete your profile'}
+        description={
+          p
+            ? 'You can edit your profile until registration closes.'
+            : 'Tell us who you are before you create or join a team.'
+        }
+      />
       {isBefore(settings.registration_opens_at) ? (
-        <p
-          className="rounded-md border p-4"
-          role="status"
-          data-testid="not-open"
-        >
+        <Notice role="status" data-testid="not-open">
           Registration opens on{' '}
           <strong>{formatEventTime(settings.registration_opens_at)}</strong>.
           Come back then to complete your profile and form a team.
-        </p>
+        </Notice>
       ) : !isBefore(settings.registration_closes_at) ? (
-        <p className="rounded-md border p-4" role="status">
+        <Notice role="status">
           Profiles are locked since registration closed. Contact the organisers
           to change something.
-        </p>
+        </Notice>
       ) : (
         <ProfileForm
           email={viewer.email}

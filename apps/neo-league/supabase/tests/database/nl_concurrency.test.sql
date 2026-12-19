@@ -63,7 +63,8 @@ select pg_temp.remote('setup', $s$
   update public.nl_event_settings set
     registration_opens_at = now() - interval '1 day', registration_closes_at = now() + interval '1 day',
     finder_opens_at = now() - interval '1 day', finder_closes_at = now() + interval '1 day',
-    withdraw_deadline_at = now() + interval '2 days', max_teams = 40 where id = 1;
+    withdraw_deadline_at = now() + interval '2 days', max_teams = 40,
+    registration_closed_processed_at = null where id = 1;
   insert into auth.users (id, email, aud, role)
   select gen_random_uuid(), 'conc-' || n || '@test.local', 'authenticated', 'authenticated'
   from unnest(array['c1','c2','c3','x','y','k1','k2','k3','l1','l2','l3','t1','t2','u','r1','z']) n;

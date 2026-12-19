@@ -1,6 +1,7 @@
 import { Button } from '@ncthub/ui/button';
 import Link from 'next/link';
 import { signOut } from '../application/actions';
+import { NavLinks } from './nav-links';
 
 const PARTICIPANT_LINKS = [
   { href: '/team', label: 'My team' },
@@ -8,6 +9,19 @@ const PARTICIPANT_LINKS = [
   { href: '/match', label: 'Matching' },
   { href: '/profile', label: 'Profile' },
 ];
+
+/** The NEO League wordmark: navy type with the club's amber spark. */
+export function Wordmark() {
+  return (
+    <span className="flex items-center gap-2 font-extrabold text-primary tracking-tight">
+      <span
+        aria-hidden
+        className="size-2.5 rotate-45 rounded-[2px] bg-[var(--nl-amber)]"
+      />
+      NEO League
+    </span>
+  );
+}
 
 export function PlatformHeader({
   name,
@@ -22,26 +36,26 @@ export function PlatformHeader({
       ? [{ href: '/judge', label: 'Judge' }]
       : PARTICIPANT_LINKS;
   return (
-    <header className="border-b">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <Link href="/" className="font-bold">
-          NEO League
+    <header className="border-b bg-card">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">
+        <Link href="/" aria-label="NEO League home">
+          <Wordmark />
         </Link>
-        <nav className="flex flex-1 flex-wrap gap-3 text-sm">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} className="hover:underline">
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        {name ? (
-          <span className="text-muted-foreground text-sm">{name}</span>
-        ) : null}
-        <form action={signOut}>
-          <Button type="submit" variant="ghost" size="sm">
-            Sign out
-          </Button>
-        </form>
+        <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1">
+          <NavLinks links={links} />
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          {name ? (
+            <span className="hidden max-w-48 truncate text-muted-foreground text-sm sm:inline">
+              {name}
+            </span>
+          ) : null}
+          <form action={signOut}>
+            <Button type="submit" variant="outline" size="sm">
+              Sign out
+            </Button>
+          </form>
+        </div>
       </div>
     </header>
   );

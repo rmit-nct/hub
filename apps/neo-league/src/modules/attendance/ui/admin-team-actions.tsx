@@ -1,4 +1,3 @@
-import { Input } from '@ncthub/ui/input';
 import { ActionForm } from '@/shared/ui';
 import { adminTeamAction } from '../application/actions';
 
@@ -10,29 +9,26 @@ export function AdminTeamActions({
   teamId: string;
   status: string;
 }) {
-  const ops: { op: string; label: string }[] = [];
+  const ops: { op: string; label: string; destructive?: boolean }[] = [];
   if (status === 'registered') ops.push({ op: 'withdraw', label: 'Withdraw' });
   if (status === 'withdrawn') ops.push({ op: 'reinstate', label: 'Reinstate' });
   if (status !== 'disqualified')
-    ops.push({ op: 'disqualify', label: 'Disqualify' });
+    ops.push({ op: 'disqualify', label: 'Disqualify', destructive: true });
   return (
-    <div className="flex flex-wrap gap-3">
-      {ops.map(({ op, label }) => (
+    <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+      <span className="mr-1 text-muted-foreground text-xs">Team status</span>
+      {ops.map(({ op, label, destructive }) => (
         <ActionForm
           key={op}
           action={adminTeamAction}
           submitLabel={label}
-          variant="outline"
-          className="flex items-end gap-2"
+          variant={destructive ? 'destructive' : 'outline'}
+          size="sm"
+          className="flex flex-col gap-1"
+          reason={{ title: `${label} this team?`, confirmLabel: label }}
         >
           <input type="hidden" name="teamId" value={teamId} />
           <input type="hidden" name="op" value={op} />
-          <Input
-            name="reason"
-            placeholder={`Reason to ${label.toLowerCase()}`}
-            required
-            className="h-8 w-56"
-          />
         </ActionForm>
       ))}
     </div>
