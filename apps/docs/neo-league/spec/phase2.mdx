@@ -1,0 +1,128 @@
+---
+title: 'Phase 2 Plan — Hackathon core (R3 check-in, R4–R7)'
+description: 'Plan, owner decisions and requirement approval for check-in, submissions, judging, scoring and the basic leaderboard'
+updated: '2026-12-19'
+---
+
+Status: **requirements in review.** The plan below needs no approval; the
+owner approves the requirement files one by one in the table, and answers
+the decisions D14–D25. Roadmap row "3. Hackathon core" (22 Feb – 15 Mar 2027;
+midpoint 15 Mar: all four parts work end to end).
+
+Sources: *NEO League S3 Competition Platform Proposal v1.1* (R3 check-in,
+R4–R8) and the *NEO League 2027 Proposal* (Round 1 run-of-show and scoring
+section, Hackathon Day **17 Apr 2027**). Where the two disagree, the newer
+2027 Proposal wins and the conflict is listed in the decisions.
+
+## Requirement approval
+
+| File | Requirements | Approved |
+|---|---|---|
+| [event-control](/neo-league/features/event-control) | 5 | ☐ |
+| [checkin](/neo-league/features/checkin) | 6 | ☐ |
+| [submissions](/neo-league/features/submissions) | 8 | ☐ |
+| [judging](/neo-league/features/judging) | 8 | ☐ |
+| [scoring](/neo-league/features/scoring) | 7 | ☐ |
+| [leaderboard](/neo-league/features/leaderboard) | 3 | ☐ |
+
+## Hackathon Day timeline (Vietnam time, 17 Apr 2027)
+
+| Time | What happens | Platform |
+|---|---|---|
+| 08:00 – 09:00 | Check-in desk (QR + student card) | Check-in scanner open all day |
+| 09:20 – 09:30 | Challenge Question released | — |
+| 09:30 – 12:00 | CP1 Problem Statement | CP1 open, closes **12:00:00** |
+| 12:00 – 15:30 | CP2 Solution & Pitch Deck | CP2 open, closes **15:30:00** |
+| 12:00 – 12:30 | CP1 scoring slot (online judges) | Judges score CP1 |
+| 15:30 – 18:00 | CP3 AI-built Demo | CP3 open, closes **18:00:00** |
+| 15:30 – 16:00 | CP2 scoring slot | Judges score CP2 |
+| 17:30 | Scoreboard Freeze | Phase 3 |
+| 18:00 – 19:15 | Demo judging at each team's table, panels of 2 judges | Judges score CP3 on phones |
+| 19:15 – 19:40 | Final tally, admins close judging | Close judging per checkpoint |
+| 19:40 | Reveal | Phase 3 |
+
+## Scope
+
+**In Phase 2**
+
+- `event-control`: Hackathon Day settings, checkpoint windows, open/close
+  and extend a checkpoint, close judging per checkpoint, rubric as
+  configuration.
+- `attendance` (check-in): personal QR code, scanner for check-in staff,
+  team counts as checked in with one member, undo with reason.
+- `submissions`: CP1 text (+ optional PDF), CP2 PDF deck, CP3 demo URL +
+  AI tools; one per checkpoint, official server timestamp, validity checks
+  on the server, files in Supabase Storage.
+- `judging`: judge panels, automatic assignment, judge queue, in-portal
+  viewer, mobile rubric scoring, blind double judging, "not a genuine
+  attempt" flag.
+- `scoring`: SQL views for judge averages, Speed Points, totals, tie-break,
+  revocation and admin override with audit.
+- `leaderboard` (basic): admin live board, team's own scores, a public
+  Hallway Display page on a secret URL that refreshes every 5 seconds.
+- Test tooling: a Hackathon Day **simulation** (40 teams, fake clock, all
+  three checkpoints, judging, final ranking) as a pgTAP + script run, and
+  the first **Playwright** E2E flows in CI.
+
+**Later (Phase 3, Polish)**
+
+Freeze at 17:30 and Reveal at 19:40, movement arrows, event feed,
+countdown, Realtime with polling fallback, admin dashboard and capacity
+alerts, CSV exports and checkpoint snapshots, one-time login codes, reminder
+and withdrawal emails (`notifications`), mark no-show, Final Lock.
+
+## Approach
+
+- **Same write path as Phase 1.** Participants and judges only read through
+  RLS; every write is a `security definer` RPC that checks role, window and
+  state in one transaction, with `NL_*` errors.
+- **Server-only checks that need the outside world.** The PDF page count
+  (CP2) and the demo URL check (CP3) cannot run inside Postgres. The server
+  action runs them (pdf-lib; `fetch` with timeout, redirect limit and a
+  block on private/internal addresses), then calls an RPC that only the
+  server's service role may call, passing the signed-in user's id. The
+  browser can never send its own "valid" flag.
+- **Official time is the database clock** (`clock_timestamp()` at insert),
+  stored to the microsecond, shown to the second. Speed Points rank by it.
+- **Scores are views, never stored totals**: `nl_v_checkpoint_results`,
+  `nl_v_speed_points`, `nl_v_leaderboard`. Every rule has pgTAP tests and the
+  ranking rules get fast-check property tests.
+- **Files** go to a private Storage bucket `nl-submissions`; team members,
+  the assigned judges and admins read them through short-lived signed URLs.
+
+## New tables (draft)
+
+| Table | Key fields |
+|---|---|
+| `nl_event_settings` (+ columns) | `hackathon_date`, `checkin_opens_at`, `checkin_closes_at`, `display_token` |
+| `nl_checkpoints` | `key` (cp1/cp2/cp3), `opens_at`, `closes_at`, `max_score`, `judging_closed_at` |
+| `nl_rubric_criteria` | `checkpoint_key`, `position`, `label`, `max_points` |
+| `nl_checkin_codes` | `user_id`, `code` (random, unique) |
+| `nl_checkins` | `user_id`, `team_id`, `checked_in_at`, `checked_in_by`, `undone_at`, `undo_reason` |
+| `nl_judge_panels` / `nl_judge_panel_members` | `panel_no`; `panel_id`, `judge_id` (2 per panel) |
+| `nl_submissions` | `team_id`, `checkpoint_key`, `submitted_by`, `submitted_at`, content columns, `validity` (json), `speed_eligible`, `speed_revoked_at`, `revoke_reason` — unique (`team_id`, `checkpoint_key`) |
+| `nl_judge_assignments` | `submission_id`, `judge_id` (2 per submission) |
+| `nl_scores` | `submission_id`, `judge_id`, `points` (json per criterion), `total`, `updated_at`, `not_genuine_flag` |
+| `nl_score_overrides` | `submission_id`, `total`, `reason`, `by`, `at` (latest wins; audited) |
+
+Staff role `checkin` is added next to `admin` and `judge` (D24).
+
+## Decisions needed from the owner
+
+Mark each ✅ or give a change. Program-team rules (rubric, tie-break) can
+still change later because they are configuration, not code.
+
+| # | Question | Default in this spec |
+|---|---|---|
+| **D14** | CP1 opening time: the platform proposal says 09:20, the 2027 run-of-show starts hacking at 09:30 after the brief is released. | CP1 opens **09:30:00**, CP2 12:00:00, CP3 15:30:00; each closes when the next opens, CP3 at 18:00:00. A submission counts only if the server receives it **before** the closing second. Times are settings, so admins can change them. |
+| **D15** | Who in the team may submit? | **Any member** of a checked-in, registered team. The submitter is recorded; the others see who submitted and when. Only one submission per checkpoint for the whole team. |
+| **D16** | CP1 content. | Three text fields (chosen pain point, target users, why it matters), **each at least 50 words**, plus an **optional** PDF (max 20 MB). |
+| **D17** | When is a CP3 demo URL "reachable"? | `http`/`https` only; the server follows at most 3 redirects within **8 seconds** and needs a final response with status **200–399**. Private, loopback and link-local addresses are refused before connecting. Unreachable → the team may still submit, but the submission gets **no Speed Points** and the form says so before sending. The list of AI tools is required. |
+| **D18** | Speed Points ties and invalid submissions. | Rank by the server timestamp (microseconds); in the unlikely equal case, the earlier database insert wins. Only **valid** submissions are ranked. A revoked or disqualified submission **keeps its place**: its points are not passed on, so that checkpoint may award fewer than five prizes. |
+| **D19** | How are judges assigned? | Admins put judges into **panels of 2** (3 panels; 4 if more than 30 teams). Each submission is assigned to one panel when it arrives, the panel with the fewest assigned submissions for that checkpoint first, so every submission has exactly 2 judges. Admins can move a submission to another panel or swap a judge, with a reason. |
+| **D20** | What does a team see of its own scores? | Per checkpoint: its Speed Points (with rank 1st–5th) at once, and the **judge average only when both judges have scored**. Not the individual judge scores, sub-criteria or flags. |
+| **D21** | When may judges score and edit? | From the moment a submission is assigned until an admin **closes judging** for that checkpoint. The scoring slots (12:00–12:30, 15:30–16:00, 18:00–19:15) are guidance only; the system does not block outside them. |
+| **D22** | Total and tie-break. | Total = CP1 average + CP2 average + CP3 average + Speed Points (max 25 + 25 + 35 + 15 = 100). Ties: higher **CP3 (Demo)** score (2027 Proposal), then more Speed Points, then the earlier CP3 submission; teams still tied share the rank. |
+| **D23** | Score precision. | Judges give **whole points** per sub-criterion (buttons, 0 to max). Averages and totals are shown with **one decimal** (e.g. 17.5). |
+| **D24** | Who scans check-ins? | A new **check-in staff** role (invited like judges) that can only use the scanner; admins can scan too. The scanner shows name, university, student ID and team so staff compare with the student card. |
+| **D25** | Late arrivals, withdrawn and disqualified teams on the day. | Check-in stays open all day; a team checked in late can still submit any **open** checkpoint. Members of withdrawn or not-participating teams are refused at the scanner. A **disqualified** team disappears from the public board and its Speed Points are not passed on (as D18). |

@@ -1,0 +1,83 @@
+---
+title: 'Judging — panels, queue and rubric scoring (R5)'
+description: 'Judge panels, automatic assignment, judge queue, viewer, blind double scoring'
+updated: '2026-12-19'
+---
+
+Module: `judging`. Judges are invited as staff in Phase 1
+(`R1.staff.invite-by-email`).
+
+## R5.judge.panels — Admins group judges into panels of two
+status: draft
+
+Given invited judges
+When an admin creates panels and puts exactly 2 judges in each (D19)
+Then the panels are saved and shown with their judges
+When a panel would have more or fewer than 2 judges, or a judge would be in two panels
+Then it is rejected (NL_PANEL_SIZE / NL_JUDGE_IN_PANEL)
+And the page suggests a 4th panel when more than 30 teams are registered
+
+## R5.judge.assign — Each submission goes to one panel automatically
+status: draft
+
+Given panels exist
+When a submission is stored
+Then it is assigned in the same transaction to the panel with the fewest submissions of that checkpoint (lowest panel number on a tie)
+And both judges of that panel are its 2 judges
+And over a whole checkpoint, panel loads differ by at most 1
+When no panel exists
+Then the submission is still stored and appears to admins as "unassigned"
+
+## R5.judge.reassign — Admin moves a submission or swaps a judge
+status: draft
+
+Given an assigned submission without scores
+When an admin moves it to another panel, or replaces one of its judges, with a reason
+Then the new judges see it in their queue and the old ones no longer do, and the change is audited
+When the judge being removed has already scored it
+Then the move is rejected unless the admin also confirms that score will be deleted (audited with the old score)
+
+## R5.judge.queue — Judges see their queue update by itself
+status: draft
+
+Given a judge on the Judge Portal
+Then they see only submissions assigned to them, grouped by checkpoint, newest assignment marked, with "to score" and "scored" filters
+When a new submission is assigned to them
+Then it appears within 10 seconds without reloading the page
+And the queue never shows team member names or emails, only team name and submission time
+
+## R5.judge.viewer — Submissions open inside the portal
+status: draft
+
+Given a judge opens an assigned submission
+Then CP1 text is shown in the page, CP1/CP2 PDFs open in an in-page viewer, and a CP3 demo link opens in a new tab
+And the CP3 check result (reachable or not) and the AI tools list are shown
+When a judge opens a submission not assigned to them
+Then it is refused (RLS)
+
+## R5.judge.score — Mobile rubric scoring
+status: draft
+
+Given an assigned submission in a checkpoint whose judging is open
+When the judge taps a value from 0 to the maximum for every sub-criterion and saves (D23)
+Then the score and its total are stored with the time
+And the form works one-handed on a 360 px wide phone, with buttons large enough to tap
+When a sub-criterion is missing or out of range
+Then saving is refused (NL_SCORE_INVALID:<criterion>)
+And the judge may edit their own score until judging closes (D21, R8.control.close-judging)
+
+## R5.judge.blind — A judge never sees the other judge's score
+status: draft
+
+Given two judges assigned to the same submission
+Then neither can read the other's score or flag, before or after scoring (RLS)
+And only admins see both scores side by side
+And participants see only the average, once both have scored (D20)
+
+## R5.judge.flag — Judge flags a submission as not a genuine attempt
+status: draft
+
+Given a judge scoring a submission
+When they tick "Not a genuine attempt" and write why
+Then admins see the flag and the note in the Admin Console, with a shortcut to revoke its Speed Points (R6.score.revoke)
+And the flag alone changes no points
