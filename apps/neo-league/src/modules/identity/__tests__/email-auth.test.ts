@@ -136,12 +136,13 @@ describe('emailed links', () => {
     expect(repo.scramblePassword).toHaveBeenCalledTimes(2);
   });
 
-  it('[R1.auth.email-sign-up] if the earlier password cannot be dropped, the person is signed out', async () => {
+  it('[R1.auth.email-sign-up] if the earlier password cannot be dropped, the owner still goes on to choose one', async () => {
+    // Choosing a password on the next page replaces the earlier one too.
     repo.verifyEmailToken.mockResolvedValueOnce(true);
     repo.scramblePassword.mockResolvedValue('unexpected_failure');
-    expect(await press('email')).toBe('NEXT_REDIRECT /sign-in?error=link');
+    expect(await press('email')).toBe('NEXT_REDIRECT /choose-password');
     expect(repo.scramblePassword).toHaveBeenCalledTimes(3);
-    expect(repo.signOut).toHaveBeenCalledOnce();
+    expect(repo.signOut).not.toHaveBeenCalled();
   });
 
   it('[R1.auth.password-reset] "Continue" on a reset link drops the earlier password and opens "Set a new password"', async () => {

@@ -39,7 +39,7 @@ const mismatch = {
 
 /**
  * R1.auth.email-sign-up: only the address. The password is chosen after the
- * address is confirmed, so whoever registers it first cannot get in later.
+ * address is confirmed; "Continue" on the link replaces any earlier one.
  */
 export const signUpSchema = z.object({ email });
 

@@ -72,5 +72,12 @@ dashboard; local development reads them from `supabase/config.toml`.
 Emailed links open a page with a "Continue" button; only that press uses the
 link, so mail scanners (Microsoft Defender Safe Links on RMIT mail) that open
 links first do not spend them. "Continue" on either kind of link replaces any
-earlier password before the person chooses theirs, so a password set by
-someone who registered the address first stops working.
+earlier password, and the person then chooses theirs, so a password set by
+someone who registered the address first stops working. Known gap: for the
+moment between "Continue" and that replacement (or if Supabase keeps
+refusing it), the earlier password still works until the person saves a new
+one.
+
+Support: pressing "Continue" on a reset link already invalidates the old
+password. Someone who leaves "Set a new password" without saving asks for a
+new reset link (or uses Google with the same address).
