@@ -2,7 +2,6 @@ import { confirmDestination } from '../domain';
 import {
   exchangeCode,
   scramblePassword,
-  signOut,
   verifyEmailToken,
 } from '../infrastructure/repository';
 
@@ -27,18 +26,17 @@ export async function confirmEmailLink(
   if (!tokenHash || !destination) return null;
   const linkType = type === 'recovery' ? 'recovery' : 'email';
   if (!(await verifyEmailToken(tokenHash, linkType))) return null;
-  if (!(await dropEarlierPassword())) {
-    await signOut();
-    return null;
-  }
+  // If this keeps failing, the owner still goes on: the password they choose
+  // on the next page replaces the earlier one as well.
+  await dropEarlierPassword();
   return destination;
 }
 
-const SCRAMBLE_ATTEMPTS = 3;
+const RETRY_WAIT_MS = [0, 250, 1000];
 
-async function dropEarlierPassword(): Promise<boolean> {
-  for (let attempt = 0; attempt < SCRAMBLE_ATTEMPTS; attempt++) {
-    if (!(await scramblePassword())) return true;
+async function dropEarlierPassword(): Promise<void> {
+  for (const wait of RETRY_WAIT_MS) {
+    if (wait) await new Promise((done) => setTimeout(done, wait));
+    if (!(await scramblePassword())) return;
   }
-  return false;
 }
