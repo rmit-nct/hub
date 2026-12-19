@@ -119,9 +119,14 @@ export function ActionForm({
               </div>
             ) : null}
             {confirm?.alternative ? (
-              <AlertDialogCancel asChild>
+              // A plain wrapper, not AlertDialogCancel: its button styles
+              // force whitespace-nowrap and push a long link out of the dialog.
+              <div
+                className="min-w-0 text-sm"
+                onClickCapture={() => setOpen(false)}
+              >
                 {confirm.alternative}
-              </AlertDialogCancel>
+              </div>
             ) : null}
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
