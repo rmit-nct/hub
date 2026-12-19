@@ -11,6 +11,7 @@ import {
   TeamPanel,
 } from '@/modules/teams';
 import { formatEventTime, isBefore, isLaterBy } from '@/shared/clock';
+import { Notice, PageHeader } from '@/shared/ui';
 
 export const metadata: Metadata = { title: 'My team' };
 
@@ -30,16 +31,17 @@ export default async function TeamPage() {
     : false;
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-bold text-2xl">My team</h1>
-        <RegistrationCounter status={status} />
-      </div>
+      <PageHeader
+        title="My team"
+        description={`Teams have 3 or 4 members. Registration closes ${formatEventTime(settings.registration_closes_at)}.`}
+        aside={<RegistrationCounter status={status} />}
+      />
       {!open ? (
-        <p className="rounded-md border p-3 text-sm" role="status">
+        <Notice role="status">
           {isBefore(settings.registration_opens_at)
             ? `Registration opens ${formatEventTime(settings.registration_opens_at)}.`
             : `Registration closed ${formatEventTime(settings.registration_closes_at)}. Only admins can change teams now.`}
-        </p>
+        </Notice>
       ) : null}
       {mine ? (
         <TeamPanel
@@ -67,9 +69,12 @@ export default async function TeamPage() {
       ) : open ? (
         <>
           <NoTeamPanel />
-          <p className="text-sm">
-            No team yet? Find teammates in{' '}
-            <Link href="/finder" className="underline">
+          <p className="text-muted-foreground text-sm">
+            No teammates yet? Meet people and open teams in{' '}
+            <Link
+              href="/finder"
+              className="font-medium text-primary underline underline-offset-4"
+            >
               Team Finder
             </Link>
             .

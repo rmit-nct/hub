@@ -3,6 +3,7 @@ import { getSettings, requireParticipant } from '@/modules/identity';
 import { FinderView, getFinderData } from '@/modules/matching';
 import { getMyTeam } from '@/modules/teams';
 import { formatEventTime } from '@/shared/clock';
+import { Notice, PageHeader } from '@/shared/ui';
 
 export const metadata: Metadata = { title: 'Team Finder' };
 
@@ -16,16 +17,15 @@ export default async function FinderPage() {
   const me = mine?.roster.find((r) => r.user_id === viewer.userId);
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-bold text-2xl">Team Finder</h1>
+      <PageHeader
+        title="Team Finder"
+        description="Find teammates: publish a card, browse open teams, or invite people to yours."
+      />
       {data.closed ? (
-        <p
-          className="rounded-md border p-3 text-sm"
-          role="status"
-          data-testid="finder-closed"
-        >
+        <Notice role="status" data-testid="finder-closed">
           Team Finder is open from {formatEventTime(settings.finder_opens_at)}{' '}
           to {formatEventTime(settings.finder_closes_at)}.
-        </p>
+        </Notice>
       ) : (
         <FinderView
           data={data}

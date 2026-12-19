@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { profileSchema, SIGN_IN_COPY } from '../domain';
+import {
+  CONSENT_TEXT,
+  PARTICIPANT_TERMS,
+  profileSchema,
+  SIGN_IN_COPY,
+} from '../domain';
 
 const config = readFileSync(
   join(__dirname, '../../../../supabase/config.toml'),
@@ -46,6 +51,14 @@ describe('identity', () => {
     const v = profileSchema.parse(valid);
     expect(v.fullName).toBe('Alice Nguyen');
     expect(v.studentId).toBe('S3912345');
+  });
+
+  it('[R1.profile.fields] the one terms dialog covers age, enrolment and the data-processing consent', () => {
+    expect(PARTICIPANT_TERMS).toEqual([
+      'I am 18 or older.',
+      'I am currently enrolled as an undergraduate.',
+      CONSENT_TEXT,
+    ]);
   });
 
   it('[R1.profile.fields] each rule names its field', () => {

@@ -20,7 +20,7 @@ export default async function SignInPage() {
     registrationStatus(),
   ]);
   return (
-    <main className="nl-platform mx-auto flex min-h-screen max-w-5xl flex-col items-center justify-center gap-6 px-4 py-12">
+    <main className="nl-platform mx-auto flex min-h-dvh max-w-5xl flex-col items-center justify-center gap-5 px-4 py-12">
       <SignInCard
         opensAt={
           isBefore(settings.registration_opens_at)

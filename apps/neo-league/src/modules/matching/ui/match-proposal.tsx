@@ -1,11 +1,5 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@ncthub/ui/card';
-import { ActionForm } from '@/shared/ui';
+import { cn } from '@ncthub/utils/format';
+import { ActionForm, Initials } from '@/shared/ui';
 import { respondProposal } from '../application/actions';
 
 const BG: Record<string, string> = {
@@ -35,50 +29,72 @@ export function MatchProposalCard({ proposal, acceptUntilText }: Props) {
       background: string;
       status: string;
     }[]) ?? [];
+  const STATUS: Record<string, string> = {
+    proposed: 'Waiting',
+    accepted: 'Accepted',
+    declined: 'Declined',
+    expired: 'Expired',
+  };
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Your proposed team</CardTitle>
-        <CardDescription>
+    <section className="flex flex-col gap-5 rounded-xl border bg-card p-5 shadow-sm sm:p-6">
+      <div>
+        <h2 className="font-semibold text-lg">Your proposed team</h2>
+        <p className="text-muted-foreground text-sm">
           Answer by {acceptUntilText}. The team is created if 3 or more people
           accept.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <ul className="flex flex-col divide-y rounded-md border">
-          {mates.map((m) => (
-            <li key={m.full_name} className="p-3 text-sm">
-              <strong>{m.full_name}</strong> · {m.university} ·{' '}
-              {BG[m.background]}{' '}
-              <span className="text-muted-foreground">({m.status})</span>
-            </li>
-          ))}
-        </ul>
-        {proposal.status === 'proposed' ? (
-          <div className="flex flex-wrap items-start gap-4">
-            <ActionForm action={respondProposal} submitLabel="Accept">
-              <input type="hidden" name="id" value={proposal.proposal_id} />
-              <input type="hidden" name="accept" value="true" />
-              <label className="flex max-w-md items-start gap-2 text-sm">
-                <input type="checkbox" name="commitment" className="mt-1" />
-                <span>{proposal.commitment_text}</span>
-              </label>
-            </ActionForm>
-            <ActionForm
-              action={respondProposal}
-              submitLabel="Decline"
-              variant="outline"
+        </p>
+      </div>
+      <ul className="flex flex-col divide-y rounded-lg border">
+        {mates.map((m) => (
+          <li key={m.full_name} className="flex items-center gap-3 px-4 py-3">
+            <Initials name={m.full_name} />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{m.full_name}</p>
+              <p className="text-muted-foreground text-sm">
+                {m.university} · {BG[m.background]}
+              </p>
+            </div>
+            <span
+              className={cn(
+                'rounded-full px-2.5 py-0.5 font-semibold text-xs',
+                m.status === 'accepted'
+                  ? 'bg-[var(--nl-success-bg)] text-[var(--nl-success)]'
+                  : 'bg-secondary text-muted-foreground'
+              )}
             >
-              <input type="hidden" name="id" value={proposal.proposal_id} />
-              <input type="hidden" name="accept" value="false" />
-            </ActionForm>
-          </div>
-        ) : (
-          <p className="text-sm" role="status">
-            You have {proposal.status} this proposal.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+              {STATUS[m.status] ?? m.status}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {proposal.status === 'proposed' ? (
+        <div className="flex flex-col gap-4 border-t pt-5">
+          <ActionForm action={respondProposal} submitLabel="Accept">
+            <input type="hidden" name="id" value={proposal.proposal_id} />
+            <input type="hidden" name="accept" value="true" />
+            <label className="flex items-start gap-3 rounded-lg border bg-secondary/60 p-3 text-sm leading-relaxed">
+              <input
+                type="checkbox"
+                name="commitment"
+                className="mt-0.5 size-4 shrink-0"
+              />
+              <span>{proposal.commitment_text}</span>
+            </label>
+          </ActionForm>
+          <ActionForm
+            action={respondProposal}
+            submitLabel="Decline"
+            variant="outline"
+          >
+            <input type="hidden" name="id" value={proposal.proposal_id} />
+            <input type="hidden" name="accept" value="false" />
+          </ActionForm>
+        </div>
+      ) : (
+        <p className="rounded-lg bg-secondary px-4 py-3 text-sm" role="status">
+          You have {proposal.status} this proposal.
+        </p>
+      )}
+    </section>
   );
 }

@@ -11,14 +11,25 @@ export function StaffInviteForm() {
         <Label htmlFor="invite-email">Google email</Label>
         <Input id="invite-email" name="email" type="email" required />
       </div>
-      <div className="flex gap-4 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="radio" name="role" value="judge" defaultChecked /> Judge
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="radio" name="role" value="admin" /> Admin
-        </label>
-      </div>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 font-medium text-sm">Role</legend>
+        <div className="grid grid-cols-2 gap-2 text-sm">
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-secondary">
+            <input
+              type="radio"
+              name="role"
+              value="judge"
+              defaultChecked
+              className="size-4"
+            />
+            Judge
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-secondary">
+            <input type="radio" name="role" value="admin" className="size-4" />
+            Admin
+          </label>
+        </div>
+      </fieldset>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="invite-reason">Reason (audit log)</Label>
         <Input id="invite-reason" name="reason" required />

@@ -83,3 +83,10 @@ export const SIGN_IN_COPY = {
 
 export const CONSENT_TEXT =
   'I agree that NEO League (RMIT NEO Culture Technology Club) processes my name, email, university, student ID and background to run the competition. My email and student ID are never shown to other participants. All NEO League data is deleted by 27 August 2027.';
+
+/** R1.profile.fields: the three confirmations, accepted together in one dialog. */
+export const PARTICIPANT_TERMS = [
+  'I am 18 or older.',
+  'I am currently enrolled as an undergraduate.',
+  CONSENT_TEXT,
+] as const;

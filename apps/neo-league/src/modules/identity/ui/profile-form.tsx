@@ -1,6 +1,17 @@
 'use client';
 
 import { Button } from '@ncthub/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@ncthub/ui/dialog';
+import { CircleCheck } from '@ncthub/ui/icons';
 import { Input } from '@ncthub/ui/input';
 import { Label } from '@ncthub/ui/label';
 import { useActionState, useState } from 'react';
@@ -8,8 +19,8 @@ import { type ProfileFormState, saveProfile } from '../application/actions';
 import {
   BACKGROUND_LABELS,
   BACKGROUNDS,
-  CONSENT_TEXT,
   OTHER_UNIVERSITY,
+  PARTICIPANT_TERMS,
 } from '../domain';
 
 interface Props {
@@ -43,15 +54,44 @@ export function ProfileForm({ universities, initial, email }: Props) {
       : initial.university
     : '';
   const [uni, setUni] = useState(startUni);
-  const e = state.fieldErrors;
+  const [accepted, setAccepted] = useState(!!initial);
+  // A field's error hides once the user edits it, until the next submit.
+  const [edited, setEdited] = useState<ReadonlySet<string>>(new Set());
+  const [seen, setSeen] = useState(state);
+  if (seen !== state) {
+    setSeen(state);
+    setEdited(new Set());
+  }
+  const e = Object.fromEntries(
+    Object.entries(state.fieldErrors).filter(
+      ([k]) =>
+        !edited.has(k) &&
+        !(accepted && ['isAdult', 'isUndergrad', 'consent'].includes(k))
+    )
+  ) as ProfileFormState['fieldErrors'];
+  const termsError =
+    e.isAdult || e.isUndergrad || e.consent
+      ? 'Read and accept the participant terms to continue.'
+      : undefined;
 
   return (
-    <form action={action} className="flex flex-col gap-5" noValidate>
-      <div className="flex flex-col gap-1.5">
-        <Label>Email</Label>
-        <p className="text-muted-foreground text-sm">
-          {email} (from your Google account; cannot be changed)
-        </p>
+    <form
+      action={action}
+      className="flex flex-col gap-5 rounded-xl border bg-card p-5 shadow-sm sm:p-6"
+      noValidate
+      onChange={(ev) => {
+        const target = ev.target;
+        const name = 'name' in target ? String(target.name) : '';
+        if (!name || edited.has(name)) return;
+        const keys = name === 'universityOther' ? [name, 'university'] : [name];
+        setEdited(new Set([...edited, ...keys]));
+      }}
+    >
+      <div className="flex flex-col gap-1 rounded-lg bg-secondary px-3 py-2">
+        <span className="font-medium text-muted-foreground text-xs">
+          Google account
+        </span>
+        <span className="break-all text-sm">{email}</span>
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="fullName">Full name</Label>
@@ -70,7 +110,7 @@ export function ProfileForm({ universities, initial, email }: Props) {
           name="university"
           value={uni}
           onChange={(ev) => setUni(ev.target.value)}
-          className="h-9 rounded-md border bg-background px-3 text-sm"
+          className="h-9 rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
           aria-invalid={!!e.university}
         >
           <option value="" disabled>
@@ -112,16 +152,20 @@ export function ProfileForm({ universities, initial, email }: Props) {
         </p>
         <FieldError text={e.studentId} />
       </div>
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1 font-medium text-sm">Background</legend>
-        <div className="flex flex-wrap gap-4">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 font-medium text-sm">Background</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {BACKGROUNDS.map((b) => (
-            <label key={b} className="flex items-center gap-2 text-sm">
+            <label
+              key={b}
+              className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm transition-colors hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-secondary has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+            >
               <input
                 type="radio"
                 name="background"
                 value={b}
                 defaultChecked={initial?.background === b}
+                className="size-4"
               />
               {BACKGROUND_LABELS[b]}
             </label>
@@ -129,41 +173,79 @@ export function ProfileForm({ universities, initial, email }: Props) {
         </div>
         <FieldError text={e.background} />
       </fieldset>
-      <label className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          name="isAdult"
-          defaultChecked={!!initial}
-          className="mt-1"
-        />
-        I am 18 or older
-      </label>
-      <FieldError text={e.isAdult} />
-      <label className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          name="isUndergrad"
-          defaultChecked={!!initial}
-          className="mt-1"
-        />
-        I am currently enrolled as an undergraduate
-      </label>
-      <FieldError text={e.isUndergrad} />
-      {initial ? (
-        <input type="hidden" name="consent" value="on" />
-      ) : (
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="consent" className="mt-1" />
-          <span>{CONSENT_TEXT}</span>
-        </label>
-      )}
-      <FieldError text={e.consent} />
-      <div>
+      <div className="flex flex-col gap-2">
+        <span className="font-medium text-sm">Participant terms</span>
+        {accepted ? (
+          <>
+            <input type="hidden" name="isAdult" value="on" />
+            <input type="hidden" name="isUndergrad" value="on" />
+            <input type="hidden" name="consent" value="on" />
+          </>
+        ) : null}
+        <div
+          className={
+            accepted
+              ? 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--nl-success)]/30 bg-[var(--nl-success-bg)] px-3 py-2.5 text-[var(--nl-success)] text-sm'
+              : 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2.5 text-muted-foreground text-sm'
+          }
+          data-testid="terms-status"
+        >
+          <span className="flex items-center gap-2">
+            {accepted ? <CircleCheck aria-hidden className="size-4" /> : null}
+            {accepted
+              ? 'You accepted the participant terms.'
+              : 'You have not accepted the participant terms yet.'}
+          </span>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button
+                type="button"
+                variant={accepted ? 'ghost' : 'default'}
+                size="sm"
+              >
+                {accepted ? 'Read terms' : 'Read and accept terms'}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Participant terms</DialogTitle>
+                <DialogDescription>
+                  By accepting, you confirm all of the following.
+                </DialogDescription>
+              </DialogHeader>
+              <ol className="flex list-decimal flex-col gap-3 pl-5 text-sm leading-relaxed">
+                {PARTICIPANT_TERMS.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ol>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button type="button" variant="outline">
+                    {accepted ? 'Close' : 'Not now'}
+                  </Button>
+                </DialogClose>
+                {accepted ? null : (
+                  <DialogClose asChild>
+                    <Button type="button" onClick={() => setAccepted(true)}>
+                      I agree
+                    </Button>
+                  </DialogClose>
+                )}
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+        <FieldError text={termsError} />
+      </div>
+      <div className="border-t pt-5">
         <Button type="submit" disabled={pending}>
           {pending ? 'Saving…' : initial ? 'Save changes' : 'Complete profile'}
         </Button>
       </div>
-      {state.message ? (
+      {state.message &&
+      !(
+        Object.keys(state.fieldErrors).length > 0 && Object.keys(e).length === 0
+      ) ? (
         <p role="alert" className="text-destructive text-sm">
           {state.message}
         </p>
