@@ -22,7 +22,7 @@ Matching (also in the roadmap row) already shipped in Phase 1.
 | [event-control](/neo-league/features/event-control) (new part) | 1 | ✅ 2026-12-20 |
 | [admin](/neo-league/features/admin) | 3 | ✅ 2026-12-20 |
 | [exports](/neo-league/features/exports) | 2 | ✅ 2026-12-20 (changed: no catering export) |
-| [checkin](/neo-league/features/checkin) (new part) | 1 | ☐ |
+| [checkin](/neo-league/features/checkin) (new part) | 1 | ✅ 2026-12-21 |
 | [notifications](/neo-league/features/notifications) | 4 (+ `R3.withdraw.email-members` in attendance) | ☐ |
 
 ## Hackathon Day, the end of the day (Vietnam time, 17 Apr 2027)
@@ -96,7 +96,7 @@ suggestions (extra feature), the data-deletion script (row 7).
 | **D27** | What does the hallway display show during the Freeze, and what do teams see? | ✅ 2026-12-20 (changed). From **17:30** the display shows the ranking as it was at 17:30 with a "Leaderboard frozen" banner. Teams see **neither their scores nor their rank** from the Freeze until the Reveal has finished; then every team sees both again. Admins always see the live board. The freeze time is a setting. |
 | **D28** | How does the Reveal run? | ✅ 2026-12-20. An admin starts it at 19:40 and presses **Next** for each step: ranks are uncovered from last place upwards, one team per step; the last step shows the Top 5 together. Every screen on the display link shows the same step. |
 | **D29** | What does the Final Lock freeze? | ✅ 2026-12-20. After the Lock, nothing can change scores or ranks: no score edits, overrides, Speed Points revocations, moves or disqualifications. Only the owner (via SQL) can unlock. The Reveal can only start after the Lock. |
-| **D30** | One-time login codes: who, when, how? | An admin issues a code for one participant on Hackathon Day only. It is **8 characters, single use, valid 30 minutes**, shown once to the admin; the participant types it on the sign-in page and is signed in for that day. Every issue and use is audited. |
+| **D30** | One-time login codes: who, when, how? | ✅ 2026-12-21. An admin issues a code for one participant on Hackathon Day only. It is **8 characters, single use, valid 30 minutes**, shown once to the admin; the participant types it on the sign-in page and is signed in for that day. Every issue and use is audited. |
 | **D31** | What does "mark no-show" do? | ✅ 2026-12-20. After the day, an admin marks a registered team that never checked in as **No-show** with a reason. It changes nothing on the board (the team already scores 0); it is recorded for future club events and appears in exports. |
 | **D32** | Which exports, and snapshots? | ✅ 2026-12-20 (changed: no catering export). CSV: registrations (people and teams), the RMIT Security guest list, the check-in list, submissions with timestamps, raw judge scores, the final leaderboard. A **full snapshot** (all of the above) is saved automatically to private storage when each checkpoint closes and at the Final Lock. |
 | **D33** | Capacity alerts with five one-judge panels? | ✅ 2026-12-20. Assignment stays automatic (R5.judge.assign); the dashboard warns when registered teams reach **35** (update catering and rooms) and **40** (registration full), when a judge has **more than 8** submissions to score in a checkpoint, and when a checkpoint closes with submissions still unassigned. |
