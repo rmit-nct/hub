@@ -21,7 +21,7 @@ Matching (also in the roadmap row) already shipped in Phase 1.
 | [leaderboard](/neo-league/features/leaderboard) (new part) | 6 | ✅ 2026-12-20 (changed: teams see no scores or rank during the Freeze) |
 | [event-control](/neo-league/features/event-control) (new part) | 1 | ✅ 2026-12-20 |
 | [admin](/neo-league/features/admin) | 3 | ✅ 2026-12-20 |
-| [exports](/neo-league/features/exports) | 2 | ☐ |
+| [exports](/neo-league/features/exports) | 2 | ✅ 2026-12-20 (changed: no catering export) |
 | [checkin](/neo-league/features/checkin) (new part) | 1 | ☐ |
 | [notifications](/neo-league/features/notifications) | 4 (+ `R3.withdraw.email-members` in attendance) | ☐ |
 
@@ -98,7 +98,7 @@ suggestions (extra feature), the data-deletion script (row 7).
 | **D29** | What does the Final Lock freeze? | ✅ 2026-12-20. After the Lock, nothing can change scores or ranks: no score edits, overrides, Speed Points revocations, moves or disqualifications. Only the owner (via SQL) can unlock. The Reveal can only start after the Lock. |
 | **D30** | One-time login codes: who, when, how? | An admin issues a code for one participant on Hackathon Day only. It is **8 characters, single use, valid 30 minutes**, shown once to the admin; the participant types it on the sign-in page and is signed in for that day. Every issue and use is audited. |
 | **D31** | What does "mark no-show" do? | ✅ 2026-12-20. After the day, an admin marks a registered team that never checked in as **No-show** with a reason. It changes nothing on the board (the team already scores 0); it is recorded for future club events and appears in exports. |
-| **D32** | Which exports, and snapshots? | CSV: registrations (people and teams), the RMIT Security guest list, catering counts, the check-in list, submissions with timestamps, raw judge scores, the final leaderboard. A **full snapshot** (all of the above) is saved automatically to private storage when each checkpoint closes and at the Final Lock. |
+| **D32** | Which exports, and snapshots? | ✅ 2026-12-20 (changed: no catering export). CSV: registrations (people and teams), the RMIT Security guest list, the check-in list, submissions with timestamps, raw judge scores, the final leaderboard. A **full snapshot** (all of the above) is saved automatically to private storage when each checkpoint closes and at the Final Lock. |
 | **D33** | Capacity alerts with five one-judge panels? | ✅ 2026-12-20. Assignment stays automatic (R5.judge.assign); the dashboard warns when registered teams reach **35** (update catering and rooms) and **40** (registration full), when a judge has **more than 8** submissions to score in a checkpoint, and when a checkpoint closes with submissions still unassigned. |
 | **D34** | Which emails, and when? | (1) Withdrawal reminders to every member of a registered team on **6, 8 and 11 Apr** at 09:00, with a link to the team page; (2) team withdrawn (D6) and team dissolved (D7) to every member; (3) a check-in reminder with the personal QR code link on **16 Apr** at 18:00. All from `no-reply@rmitneoleague.com` through Resend; an email is sent at most once. |
 | **D35** | Realtime target? | ✅ 2026-12-20. A change reaches the display within **about 2 seconds** on a normal network; when WebSockets are blocked the page polls every **5 seconds** and says "Live updates: slow mode". |

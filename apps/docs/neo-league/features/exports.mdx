@@ -11,7 +11,7 @@ times; only admins can create them, and every export is audited.
 status: draft
 
 Given an admin on the Exports page (D32)
-When they download one of: registrations (people and teams), RMIT Security guest list, catering counts, check-in list, submissions with timestamps, raw judge scores, final leaderboard
+When they download one of: registrations (people and teams), RMIT Security guest list, check-in list, submissions with timestamps, raw judge scores, final leaderboard
 Then the file opens correctly in Excel and Google Sheets, with Vietnamese names intact
 And the guest list holds every member of a team that is not withdrawn, with name, university and student ID
 And a participant, judge or check-in staff member cannot create any export (NL_NOT_ADMIN)
