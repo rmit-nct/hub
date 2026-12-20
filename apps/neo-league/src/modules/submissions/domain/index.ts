@@ -72,28 +72,57 @@ export function checkPdf(
 
 /**
  * D17: addresses a demo link may never point to: private, loopback,
- * link-local, carrier-grade NAT, multicast and reserved ranges (IPv4 and
- * IPv6, including IPv4-mapped IPv6).
+ * link-local, carrier-grade NAT, multicast and reserved ranges, in IPv4 and
+ * IPv6 in any spelling (compressed, IPv4-mapped "::ffff:7f00:1", IPv4-compatible,
+ * NAT64). Anything that does not parse counts as private.
  */
 export function isPrivateAddress(ip: string): boolean {
   const v4 = parseIpv4(ip);
   if (v4) return isPrivateV4(v4);
-  const lower = ip.toLowerCase().replace(/^\[|\]$/g, '');
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-  if (mapped?.[1]) {
-    const inner = parseIpv4(mapped[1]);
-    return inner ? isPrivateV4(inner) : true;
+  const groups = parseIpv6(ip.replace(/^\[|\]$/g, '').replace(/%.*$/, ''));
+  if (!groups) return true;
+  const [g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0] =
+    groups;
+  const embedded = [g6 >> 8, g6 & 0xff, g7 >> 8, g7 & 0xff];
+  const zero4 = g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0;
+  // ::/96 (unspecified, loopback, IPv4-compatible) and ::ffff:0:0/96 (IPv4-mapped)
+  if (zero4 && g4 === 0 && (g5 === 0 || g5 === 0xffff)) {
+    return g5 === 0 ? true : isPrivateV4(embedded);
   }
-  if (!lower.includes(':')) return true;
-  if (lower === '::' || lower === '::1') return true;
-  const first = Number.parseInt(lower.split(':')[0] || '0', 16);
-  if (Number.isNaN(first)) return true;
-  if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
-  if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
-  if ((first & 0xff00) === 0xff00) return true; // ff00::/8 multicast
-  if (lower.startsWith('64:ff9b:') || lower.startsWith('2001:db8:'))
-    return true;
+  if (g0 === 0x64 && g1 === 0xff9b) return true; // NAT64 64:ff9b::/96
+  if ((g0 & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
+  if ((g0 & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((g0 & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+  if (g0 === 0x2001 && g1 === 0xdb8) return true; // documentation
+  if (g0 === 0x2002)
+    return isPrivateV4([g1 >> 8, g1 & 0xff, g2 >> 8, g2 & 0xff]); // 6to4
   return false;
+}
+
+/** Eight 16-bit groups of an IPv6 address, or null. */
+function parseIpv6(text: string): number[] | null {
+  let s = text.toLowerCase();
+  const tail = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+  if (tail?.[1]) {
+    const v4 = parseIpv4(tail[1]);
+    if (!v4) return null;
+    const [a = 0, b = 0, c = 0, d = 0] = v4;
+    s = `${s.slice(0, -tail[1].length)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const halves = s.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const rest = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - head.length - rest.length;
+  if (halves.length === 1 ? missing !== 0 : missing < 1) return null;
+  const parts = [
+    ...head,
+    ...Array(halves.length === 2 ? missing : 0).fill('0'),
+    ...rest,
+  ];
+  if (parts.length !== 8 || parts.some((p) => !/^[0-9a-f]{1,4}$/.test(p)))
+    return null;
+  return parts.map((p) => Number.parseInt(p, 16));
 }
 
 function parseIpv4(ip: string): number[] | null {

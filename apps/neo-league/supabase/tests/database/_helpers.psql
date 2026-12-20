@@ -138,11 +138,83 @@ $$;
 create or replace function pg_temp.nl_clean()
 returns void language plpgsql as $$
 begin
-  truncate public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
+  truncate public.nl_scores, public.nl_score_overrides, public.nl_judge_assignments, public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
     public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
     public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
+  update public.nl_judge_panels set judge_id = null;
   delete from auth.users;
   update public.nl_event_settings set max_teams = 40, registration_closed_processed_at = null,
     universities = '{}' where id = 1;
 end;
 $$;
+
+-- Hackathon Day fixtures: p_n registered teams 'T01'.. (three members each,
+-- registered in that order, captain checked in), all checkpoints closed.
+create or replace function pg_temp.nl_day_teams(p_n int)
+returns void language plpgsql as $$
+declare
+  v_team uuid;
+  v_members uuid[];
+begin
+  for i in 1..p_n loop
+    v_members := array[
+      pg_temp.nl_participant(format('t%s-a@gmail.com', lpad(i::text, 2, '0'))),
+      pg_temp.nl_participant(format('t%s-b@gmail.com', lpad(i::text, 2, '0'))),
+      pg_temp.nl_participant(format('t%s-c@gmail.com', lpad(i::text, 2, '0')))];
+    v_team := pg_temp.nl_team('T' || lpad(i::text, 2, '0'), v_members[1], v_members[2], v_members[3]);
+    update public.nl_teams set status = 'registered', registered_via = 'commit',
+      registered_at = now() - interval '30 days' + i * interval '1 minute' where id = v_team;
+    insert into public.nl_checkins (user_id, team_id, checked_in_by) values (v_members[1], v_team, v_members[1]);
+  end loop;
+end;
+$$;
+
+create or replace function pg_temp.nl_team_id(p_name text)
+returns uuid language sql security definer as $$ select id from public.nl_teams where name = p_name $$;
+
+-- Close every checkpoint (in the past, in order) so judging can start.
+create or replace function pg_temp.nl_day_over()
+returns void language sql as $$
+  update public.nl_checkpoints set opens_at = now() - interval '9 hours', closes_at = now() - interval '8 hours' where key = 'cp1';
+  update public.nl_checkpoints set opens_at = now() - interval '8 hours', closes_at = now() - interval '7 hours' where key = 'cp2';
+  update public.nl_checkpoints set opens_at = now() - interval '7 hours', closes_at = now() - interval '6 hours' where key = 'cp3';
+$$;
+
+-- A team's version at a given server time (fixtures bypass the RPC to set times).
+create or replace function pg_temp.nl_version(p_team text, p_key text, p_at timestamptz, p_eligible boolean default true)
+returns uuid language plpgsql as $$
+declare
+  v_team uuid := pg_temp.nl_team_id(p_team);
+  v_sub uuid;
+  v_no int;
+  v_ver uuid;
+begin
+  insert into public.nl_submissions (team_id, checkpoint_key) values (v_team, p_key::public.nl_checkpoint_key)
+    on conflict (team_id, checkpoint_key) do nothing;
+  select id into v_sub from public.nl_submissions where team_id = v_team and checkpoint_key = p_key::public.nl_checkpoint_key;
+  select count(*) + 1 into v_no from public.nl_submission_versions where submission_id = v_sub;
+  insert into public.nl_submission_versions (submission_id, version_no, submitted_by, submitted_at, file_path, file_pages, file_size, speed_eligible)
+    select v_sub, v_no, m.user_id, p_at, v_team || '/' || p_key || '/f' || v_no || '.pdf', 6, 1000, p_eligible
+    from public.nl_team_members m where m.team_id = v_team and m.member_role = 'captain'
+    returning id into v_ver;
+  update public.nl_submissions set current_version_id = v_ver where id = v_sub;
+  return v_sub;
+end;
+$$;
+
+-- Five judges on panels 1..5; returns nothing. Judges are judge1..judge5@gmail.com.
+create or replace function pg_temp.nl_five_judges()
+returns void language plpgsql as $$
+declare
+  v_judge uuid;
+begin
+  for p in 1..5 loop
+    v_judge := pg_temp.nl_user(format('judge%s@gmail.com', p));
+    insert into public.nl_staff (user_id, role) values (v_judge, 'judge');
+    update public.nl_judge_panels set judge_id = v_judge where panel_no = p;
+  end loop;
+end;
+$$;
+
+create or replace function pg_temp.nl_judge(p int)
+returns uuid language sql security definer as $$ select id from auth.users where email = format('judge%s@gmail.com', p) $$;

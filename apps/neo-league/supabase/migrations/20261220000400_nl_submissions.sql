@@ -91,9 +91,10 @@ begin
 end;
 $$;
 
--- Who may open a stored file: the team, the judges of its submission
--- (Phase 2c extends this) and admins (R4.submit.files-private).
-create function public.nl_can_read_submission_file(p_path text, p_user uuid default auth.uid())
+-- Who may open a stored file: the caller's own team, the judges of its
+-- submission (Phase 2c extends this) and admins (R4.submit.files-private).
+-- It only ever answers about the caller.
+create function public.nl_can_read_submission_file(p_path text)
 returns boolean
 language plpgsql
 stable
@@ -101,12 +102,13 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_user uuid := auth.uid();
   v_team uuid;
 begin
-  if p_user is null then
+  if v_user is null then
     return false;
   end if;
-  if public.nl_is_admin(p_user) then
+  if public.nl_is_admin(v_user) then
     return true;
   end if;
   begin
@@ -114,7 +116,40 @@ begin
   exception when invalid_text_representation then
     return false;
   end;
-  return public.nl_team_id_of(p_user) = v_team;
+  return public.nl_team_id_of(v_user) = v_team;
+end;
+$$;
+
+-- Storage upload rule: into the caller's team folder, for a checkpoint that
+-- is open right now, while the team may still submit it (R4.submit.gate).
+create function public.nl_can_upload_submission_file(p_path text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_team public.nl_teams;
+  v_cp public.nl_checkpoints;
+begin
+  if v_user is null or array_length(string_to_array(p_path, '/'), 1) <> 3 then
+    return false;
+  end if;
+  select t.* into v_team from public.nl_teams t
+    join public.nl_team_members m on m.team_id = t.id where m.user_id = v_user;
+  if v_team.id is null or v_team.status <> 'registered' or split_part(p_path, '/', 1) <> v_team.id::text
+     or not public.nl_team_is_checked_in(v_team.id) then
+    return false;
+  end if;
+  select * into v_cp from public.nl_checkpoints c where c.key::text = split_part(p_path, '/', 2);
+  if v_cp.key is null or not public.nl_checkpoint_accepts(v_cp.opens_at, v_cp.closes_at, clock_timestamp()) then
+    return false;
+  end if;
+  return (select count(*) from public.nl_submission_versions v
+            join public.nl_submissions s on s.id = v.submission_id
+            where s.team_id = v_team.id and s.checkpoint_key = v_cp.key) < 3;
 end;
 $$;
 
@@ -169,6 +204,8 @@ declare
   v_reachable boolean;
   v_row public.nl_submission_versions;
   v_words int;
+  v_cp public.nl_checkpoints;
+  v_at timestamptz;
 begin
   perform public.nl_require_checkpoint_open(p_key);
 
@@ -178,6 +215,13 @@ begin
   end if;
   if p_flow_path is not null and p_flow_path not like v_team.id::text || '/' || p_key::text || '/%' then
     perform public.nl_raise('NL_INVALID_FIELD', 'flow_file');
+  end if;
+
+  if p_key in ('cp1', 'cp2') and p_flow_path is not null then
+    perform public.nl_raise('NL_INVALID_FIELD', 'flow_file');
+  end if;
+  if p_key = 'cp3' and p_file_path is not null then
+    perform public.nl_raise('NL_INVALID_FIELD', 'file');
   end if;
 
   if p_key in ('cp1', 'cp2') then
@@ -213,18 +257,23 @@ begin
   select * into v_sub from public.nl_submissions
     where team_id = v_team.id and checkpoint_key = p_key
     for update;
-  -- The window may have closed while we waited for the lock.
-  perform public.nl_require_checkpoint_open(p_key);
+  -- The official time is read once, after the locks: the window check and
+  -- submitted_at use the same instant, so nothing is stamped after the close.
+  select * into v_cp from public.nl_checkpoints where key = p_key for share;
+  v_at := clock_timestamp();
+  if not public.nl_checkpoint_accepts(v_cp.opens_at, v_cp.closes_at, v_at) then
+    perform public.nl_raise('NL_CHECKPOINT_CLOSED', p_key::text);
+  end if;
   select count(*) into v_count from public.nl_submission_versions where submission_id = v_sub.id;
   if v_count >= 3 then
     perform public.nl_raise('NL_SUBMISSION_LIMIT');
   end if;
 
   insert into public.nl_submission_versions (
-    submission_id, version_no, submitted_by, file_path, file_pages, file_size,
+    submission_id, version_no, submitted_by, submitted_at, file_path, file_pages, file_size,
     demo_url, url_check, ai_tools, description, flow_path, flow_size, speed_eligible
   ) values (
-    v_sub.id, v_count + 1, p_user, p_file_path, p_file_pages, p_file_size,
+    v_sub.id, v_count + 1, p_user, v_at, p_file_path, p_file_pages, p_file_size,
     case when p_key = 'cp3' then btrim(p_demo_url) end,
     case when p_key = 'cp3' then p_url_check end,
     case when p_key = 'cp3' then btrim(p_ai_tools) end,
@@ -260,8 +309,7 @@ create policy nl_submission_files_insert on storage.objects
   for insert to authenticated
   with check (
     bucket_id = 'nl-submissions'
-    and split_part(name, '/', 1) = public.nl_team_id_of(auth.uid())::text
-    and public.nl_my_team_is_checked_in()
+    and public.nl_can_upload_submission_file(name)
   );
 
 create policy nl_submission_files_read on storage.objects
@@ -274,7 +322,8 @@ grant select on public.nl_submissions, public.nl_submission_versions to authenti
 
 grant execute on function
   public.nl_submission_prepare(public.nl_checkpoint_key),
-  public.nl_can_read_submission_file(text, uuid)
+  public.nl_can_read_submission_file(text),
+  public.nl_can_upload_submission_file(text)
   to authenticated;
 
 -- Only the app server (service role) records submissions.

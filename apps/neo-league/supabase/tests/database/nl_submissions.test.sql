@@ -4,7 +4,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(38);
+select plan(44);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -137,6 +137,16 @@ select is((select speed_eligible::text || '|' || (url_check ->> 'reason') from p
 select pg_temp.nl_as_server();
 select is(pg_temp.submit_cp3('a1', '{"allowed":true,"reachable":true}', 'Claude', pg_temp.words(300)),
   'ok', '[R4.submit.cp3] a reachable demo with 300 words is accepted');
+select is(pg_temp.nl_err(format(
+    'select public.nl_submit_checkpoint(%L, %L, %L, 3, 100, %L, %L, %L, %L, null, null)',
+    pg_temp.id('a1'), 'cp3', pg_temp.team_of('a1')::text || '/cp3/x.pdf', 'https://demo.example.com',
+    '{"allowed":true,"reachable":true}', 'Claude', pg_temp.words(150))),
+  'NL_INVALID_FIELD:file', '[R4.submit.cp3] a CP3 submission cannot carry an unchecked main file');
+select is(pg_temp.nl_err(format(
+    'select public.nl_submit_checkpoint(%L, %L, null, null, null, %L, %L, %L, %L, %L, 100)',
+    pg_temp.id('a1'), 'cp3', 'https://demo.example.com', '{"allowed":true,"reachable":true}', 'Claude',
+    pg_temp.words(150), pg_temp.team_of('b1')::text || '/cp3/flow.pdf')),
+  'NL_INVALID_FIELD:flow_file', '[R4.submit.cp3] a flow PDF from another team''s folder is refused');
 select pg_temp.nl_as_postgres();
 select is((select speed_eligible from public.nl_submission_versions v join public.nl_submissions s on s.current_version_id = v.id where s.checkpoint_key = 'cp3'),
   true, '[R4.submit.cp3] the reachable version is Speed Points eligible');
@@ -146,20 +156,31 @@ select pg_temp.nl_as_postgres();
 insert into storage.objects (bucket_id, name, owner_id) values
   ('nl-submissions', pg_temp.team_of('a1')::text || '/cp1/deck.pdf', pg_temp.id('a1')::text);
 select pg_temp.nl_as(pg_temp.id('a3'));
-select is((select count(*)::int from storage.objects where bucket_id = 'nl-submissions'), 1,
+select is((select count(*)::int from storage.objects where bucket_id = 'nl-submissions' and name = pg_temp.team_of('a1')::text || '/cp1/deck.pdf'), 1,
   '[R4.submit.files-private] the team''s members can open its files');
 select pg_temp.nl_as(pg_temp.id('b1'));
-select is((select count(*)::int from storage.objects where bucket_id = 'nl-submissions'), 0,
+select is((select count(*)::int from storage.objects where bucket_id = 'nl-submissions' and name = pg_temp.team_of('a1')::text || '/cp1/deck.pdf'), 0,
   '[R4.submit.files-private] another team cannot read them');
 select pg_temp.nl_as_anon();
-select is((select count(*)::int from storage.objects where bucket_id = 'nl-submissions'), 0,
+select is((select count(*)::int from storage.objects where bucket_id = 'nl-submissions' and name = pg_temp.team_of('a1')::text || '/cp1/deck.pdf'), 0,
   '[R4.submit.files-private] anonymous visitors cannot read them');
 select pg_temp.nl_as(pg_temp.id('admin'));
-select is((select count(*)::int from storage.objects where bucket_id = 'nl-submissions'), 1,
+select is((select count(*)::int from storage.objects where bucket_id = 'nl-submissions' and name = pg_temp.team_of('a1')::text || '/cp1/deck.pdf'), 1,
   '[R4.submit.files-private] admins can open them');
 select pg_temp.nl_as_postgres();
 select is((select public from storage.buckets where id = 'nl-submissions'), false,
   '[R4.submit.files-private] the bucket is private, so links must be signed and expire');
+select pg_temp.nl_as(pg_temp.id('a2'));
+select is(public.nl_can_upload_submission_file(pg_temp.team_of('a2')::text || '/cp3/new.pdf'), true,
+  '[R4.submit.gate] a member may upload into the team folder for the open checkpoint');
+select is(public.nl_can_upload_submission_file(pg_temp.team_of('a2')::text || '/cp1/late.pdf'), false,
+  '[R4.submit.gate] not for a closed checkpoint');
+select is(public.nl_can_upload_submission_file(pg_temp.team_of('b1')::text || '/cp3/x.pdf'), false,
+  '[R4.submit.gate] not into another team''s folder');
+select pg_temp.nl_as(pg_temp.id('b1'));
+select is(public.nl_can_upload_submission_file(pg_temp.team_of('b1')::text || '/cp3/x.pdf'), false,
+  '[R4.submit.gate] not for a team that has not checked in');
+select pg_temp.nl_as_postgres();
 
 -- ------------------------------------------------ R4.submit.status
 select pg_temp.nl_as(pg_temp.id('b2'));

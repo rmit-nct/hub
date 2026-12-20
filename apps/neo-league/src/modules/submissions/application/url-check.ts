@@ -4,7 +4,12 @@ import { isPrivateAddress, type UrlCheck } from '../domain';
 export interface UrlCheckDeps {
   /** IP addresses of a host name; throws when it does not exist. */
   resolve(host: string): Promise<string[]>;
-  /** One request without following redirects; throws 'timeout' after the shared deadline. */
+  /**
+   * One request without following redirects, connecting only to a public
+   * address resolved at connect time (throws 'private' otherwise, so a DNS
+   * answer cannot change between the check and the connection); throws
+   * 'timeout' after the shared deadline.
+   */
   request(url: string): Promise<{ status: number; location: string | null }>;
 }
 
@@ -66,10 +71,14 @@ export async function checkDemoUrl(
     try {
       answer = await deps.request(url.toString());
     } catch (e) {
+      const message = e instanceof Error ? e.message : '';
+      if (message === 'private') {
+        return result(false, false, 'This link points to a private address.');
+      }
       return result(
         true,
         false,
-        e instanceof Error && e.message === 'timeout'
+        message === 'timeout'
           ? 'No answer within 8 seconds.'
           : 'Could not connect to this address.'
       );

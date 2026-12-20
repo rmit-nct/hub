@@ -90,7 +90,25 @@ describe('demo link check (D17)', () => {
     ]) {
       expect(isPrivateAddress(ip)).toBe(true);
     }
-    for (const ip of ['8.8.8.8', '76.76.21.21', '2606:4700::6810:84e5']) {
+    // Spellings the URL parser produces for http://[::ffff:127.0.0.1]/ and friends.
+    for (const ip of [
+      '::ffff:7f00:1',
+      '[::ffff:a9fe:a9fe]',
+      '::7f00:1',
+      '0:0:0:0:0:ffff:127.0.0.1',
+      '64:ff9b::a00:1',
+      '2002:c0a8:101::1',
+      'fe80::1%eth0',
+      'not-an-ip',
+    ]) {
+      expect(isPrivateAddress(ip)).toBe(true);
+    }
+    for (const ip of [
+      '8.8.8.8',
+      '76.76.21.21',
+      '2606:4700::6810:84e5',
+      '::ffff:808:808',
+    ]) {
       expect(isPrivateAddress(ip)).toBe(false);
     }
   });

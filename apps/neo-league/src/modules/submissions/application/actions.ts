@@ -27,7 +27,9 @@ export async function prepareUpload(
   key: CheckpointKey,
   kind: 'file' | 'flow'
 ): Promise<UploadSlot> {
-  if (!isKey(key)) return { ok: false, message: 'Unknown checkpoint.' };
+  if (!isKey(key) || (kind !== 'file' && kind !== 'flow')) {
+    return { ok: false, message: 'Unknown checkpoint.' };
+  }
   const team = await repo.prepare(key);
   if (!team.ok) return { ok: false, message: team.error.message };
   const path = `${team.data}/${key}/${kind}-${randomUUID()}.pdf`;
@@ -75,9 +77,23 @@ export async function checkUpload(
   return inspect(key, path, kind);
 }
 
-/** R4.submit.cp3: the demo link check (D17), shown before submitting. */
+/**
+ * R4.submit.cp3: the demo link check (D17), shown before submitting. Only
+ * for a member of a team that may submit CP3 right now, so the server's
+ * outgoing requests cannot be used by anyone else.
+ */
 export async function checkDemoLink(url: string): Promise<UrlCheck> {
-  return checkDemoUrl(url, demoUrlDeps());
+  const team = await repo.prepare('cp3');
+  if (!team.ok) {
+    return {
+      allowed: false,
+      reachable: false,
+      status: null,
+      reason: team.error.message,
+      final_url: null,
+    };
+  }
+  return checkDemoUrl(String(url).slice(0, 2048), demoUrlDeps());
 }
 
 const text = (form: FormData, name: string) =>
@@ -96,8 +112,9 @@ export async function submitCheckpoint(
   const userId = await repo.viewerId();
   if (!userId) return { status: 'error', message: 'Please sign in first.' };
 
-  const filePath = text(form, 'filePath') || null;
-  const flowPath = text(form, 'flowPath') || null;
+  // CP3 has no main file; CP1/CP2 have no flow file.
+  const filePath = key === 'cp3' ? null : text(form, 'filePath') || null;
+  const flowPath = key === 'cp3' ? text(form, 'flowPath') || null : null;
   let file: FileCheck | null = null;
   let flow: FileCheck | null = null;
   if (key !== 'cp3') {

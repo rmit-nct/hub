@@ -79,6 +79,15 @@ export const NL_ERROR_MESSAGES = {
   NL_URL_NOT_ALLOWED:
     'This address cannot be used. Give a public http or https link to your demo.',
   NL_WORD_COUNT: 'The description needs 100 to 300 words.',
+  NL_PANEL_SIZE: 'Each panel needs exactly one judge.',
+  NL_JUDGE_IN_PANEL: 'This judge is already on another panel.',
+  NL_NOT_A_JUDGE: 'Only invited judges can do this.',
+  NL_SCORES_EXIST:
+    'This judge has already scored. Confirm that the score will be deleted.',
+  NL_NOT_ASSIGNED: 'This submission is not assigned to you.',
+  NL_SCORE_INVALID:
+    'Give every sub-criterion a whole number from 0 to its maximum.',
+  NL_INVALID_DISPLAY: 'Invalid display link.',
 } as const;
 
 export type NlErrorCode = keyof typeof NL_ERROR_MESSAGES;
