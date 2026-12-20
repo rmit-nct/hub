@@ -8,7 +8,7 @@ Module: `attendance`. One-time login codes for people who cannot sign in
 with Google are specified in Phase 3.
 
 ## R3.checkin.qr — Each participant has a personal QR code
-status: approved
+status: draft
 
 Given a member of a registered team, from 13 Apr 2027 until the end of Hackathon Day
 When they open their team page
@@ -18,7 +18,7 @@ Given a member of a withdrawn or not-participating team, or anyone before 13 Apr
 Then no QR code is shown
 
 ## R3.checkin.staff-role — Check-in staff can only scan
-status: approved
+status: draft
 
 Given an admin invites an email as check-in staff (D24)
 When that person signs in
@@ -26,7 +26,7 @@ Then they can open the scanner page and nothing else of the Admin Console
 And they cannot see scores, submissions or other admin pages (RLS and route checks)
 
 ## R3.checkin.scan — Scanning a code shows who it is
-status: approved
+status: draft
 
 Given check-in staff or an admin with the scanner open on a phone
 When they scan a participant's QR code, or type the short code
@@ -38,7 +38,7 @@ When the person is already checked in
 Then the screen says when and by whom, and nothing changes
 
 ## R3.checkin.window — Check-in is open only on Hackathon Day
-status: approved
+status: draft
 
 Given the check-in window in the settings (default 17 Apr 2027 00:00 – 23:59:59 Vietnam time)
 When a scan is recorded outside it
@@ -46,7 +46,7 @@ Then it is refused (NL_CHECKIN_CLOSED)
 And late arrivals can be checked in at any time during the day (D25)
 
 ## R3.checkin.team-status — One member checks the team in
-status: approved
+status: draft
 
 Given a registered team with no checked-in member
 When the first member is checked in
@@ -55,7 +55,7 @@ And the team page shows which members are checked in
 And the scanner page shows how many teams and people are checked in so far
 
 ## R3.checkin.undo — Admin can undo a mistaken check-in
-status: approved
+status: draft
 
 Given a check-in recorded by mistake
 When an admin undoes it with a reason

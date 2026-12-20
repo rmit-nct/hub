@@ -8,7 +8,7 @@ Module: `event-control`. Freeze, Reveal and the Final Lock are specified in
 Phase 3.
 
 ## R4.control.windows — Checkpoints open and close on server time
-status: approved
+status: draft
 
 Given the checkpoint settings for 17 Apr 2027 (D14: CP1 09:30–12:00, CP2 12:00–15:30, CP3 15:30–18:00, Vietnam time)
 When the server clock reaches a checkpoint's opening time
@@ -18,7 +18,7 @@ Then it is refused (NL_CHECKPOINT_CLOSED), whatever the browser clock shows
 And every participant page shows which checkpoint is open and its closing time
 
 ## R8.control.adjust-window — Admin opens, closes or extends a checkpoint
-status: approved
+status: draft
 
 Given an admin on the event controls page
 When they click Open now, Close now or change a closing time, and give a reason
@@ -29,7 +29,7 @@ When a non-admin tries
 Then it is rejected (NL_NOT_ADMIN)
 
 ## R8.control.close-judging — Admin closes judging per checkpoint
-status: approved
+status: draft
 
 Given a checkpoint that has closed for submissions
 When an admin clicks Close judging and confirms
@@ -38,7 +38,7 @@ And the time is stored and the action is in the audit log
 And the admin can reopen judging with a reason, also audited
 
 ## R5.control.rubric-config — Rubric is configuration
-status: approved
+status: draft
 
 Given the draft rubric (CP1: insight 10, target users 8, relevance 7; CP2: logic 10, feasibility 8, deck clarity 7; CP3: functionality 15, usability 10, solves the problem 10)
 When an admin edits a sub-criterion's label or maximum before any score exists for that checkpoint
@@ -48,7 +48,7 @@ When a score already exists for that checkpoint
 Then the rubric of that checkpoint is read-only (NL_RUBRIC_IN_USE)
 
 ## R4.control.status-banner — Everyone sees the current phase of the day
-status: approved
+status: draft
 
 Given Hackathon Day
 When a participant, judge or admin opens the platform
