@@ -38,7 +38,8 @@ status: draft
 Given the freeze time in the settings (default 17 Apr 2027 17:30 Vietnam time, D27)
 When the server clock reaches it
 Then the hallway display keeps showing the ranking as it was at that moment, with a "Leaderboard frozen" banner, while scoring goes on
-And teams still see their own scores but not their rank until the Reveal has finished
+And teams see neither their own scores nor their rank from the Freeze until the Reveal has finished: their Scores page says "Scores are hidden until the Reveal" (this pauses R7.board.own-scores; changed with the owner on 2026-12-20)
+And once the Reveal has finished, every team sees its scores and rank again
 And admins always see the live board, marked "Live (display frozen)"
 
 ## R7.board.reveal — Reveal from last place to the Top 5
