@@ -729,7 +729,7 @@ begin
   perform 1 from public.nl_judge_assignments a
     join public.nl_judge_panels p on p.panel_no = a.panel_no
     where a.submission_id = p_submission_id
-    for update of a, p;
+    for no key update of a for share of p;
   if public.nl_submission_judge(p_submission_id) is distinct from v_uid then
     perform public.nl_raise('NL_NOT_ASSIGNED');
   end if;
@@ -819,13 +819,14 @@ set search_path = ''
 as $$
 declare
   v_old public.nl_scores;
+  v_override public.nl_score_overrides;
 begin
   if new.current_version_id is distinct from old.current_version_id then
     delete from public.nl_scores where submission_id = new.id returning * into v_old;
-    delete from public.nl_score_overrides where submission_id = new.id;
-    if v_old.submission_id is not null then
+    delete from public.nl_score_overrides where submission_id = new.id returning * into v_override;
+    if v_old.submission_id is not null or v_override.submission_id is not null then
       perform public.nl_audit('score.cleared_by_resubmission', 'nl_submissions', new.id::text,
-        to_jsonb(v_old), null, null);
+        jsonb_build_object('score', to_jsonb(v_old), 'override', to_jsonb(v_override)), null, null);
     end if;
   end if;
   return new;

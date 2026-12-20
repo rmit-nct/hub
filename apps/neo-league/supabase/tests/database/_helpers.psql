@@ -142,6 +142,18 @@ begin
     public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
     public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
   update public.nl_judge_panels set judge_id = null;
+  -- Checkpoints and rubric back to their defaults (local runs may have changed them).
+  update public.nl_checkpoints set judging_closed_at = null,
+    opens_at = '2100-01-01'::timestamptz + (case key when 'cp1' then 0 when 'cp2' then 2 else 4 end) * interval '1 day',
+    closes_at = '2100-01-01'::timestamptz + (case key when 'cp1' then 1 when 'cp2' then 3 else 5 end) * interval '1 day';
+  update public.nl_checkpoints set opens_at = '2027-04-17 09:30:00+07', closes_at = '2027-04-17 12:00:00+07' where key = 'cp1';
+  update public.nl_checkpoints set opens_at = '2027-04-17 12:00:00+07', closes_at = '2027-04-17 15:30:00+07' where key = 'cp2';
+  update public.nl_checkpoints set opens_at = '2027-04-17 15:30:00+07', closes_at = '2027-04-17 18:00:00+07' where key = 'cp3';
+  delete from public.nl_rubric_criteria;
+  insert into public.nl_rubric_criteria (checkpoint_key, position, label, max_points) values
+    ('cp1', 1, 'Insight', 10), ('cp1', 2, 'Target users', 8), ('cp1', 3, 'Relevance', 7),
+    ('cp2', 1, 'Logic', 10), ('cp2', 2, 'Feasibility', 8), ('cp2', 3, 'Deck clarity', 7),
+    ('cp3', 1, 'Functionality', 15), ('cp3', 2, 'Usability', 10), ('cp3', 3, 'Solves the problem', 10);
   delete from auth.users;
   update public.nl_event_settings set max_teams = 40, registration_closed_processed_at = null,
     universities = '{}' where id = 1;
