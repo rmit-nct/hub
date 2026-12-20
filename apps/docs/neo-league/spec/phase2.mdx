@@ -114,7 +114,7 @@ when Phase 3 is done.
 | `nl_judge_panels` | `panel_no` (1–5), `judge_id` (one judge per panel) |
 | `nl_submissions` | `team_id`, `checkpoint_key`, `current_version_id`, `speed_revoked_at`, `revoke_reason` — unique (`team_id`, `checkpoint_key`) |
 | `nl_submission_versions` | `submission_id`, `version_no` (1–3), `submitted_by`, `submitted_at`, content columns, `validity` (json), `speed_eligible` |
-| `nl_judge_assignments` | `submission_id`, `judge_id` (2 per submission) |
+| `nl_judge_assignments` | `submission_id`, `panel_id` (one per submission, made when the checkpoint closes) |
 | `nl_scores` | `submission_id`, `judge_id`, `points` (json per criterion), `total`, `updated_at`, `not_genuine_flag` |
 | `nl_score_overrides` | `submission_id`, `total`, `reason`, `by`, `at` (latest wins; audited) |
 
