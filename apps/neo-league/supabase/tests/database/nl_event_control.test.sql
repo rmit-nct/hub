@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(35);
+select plan(38);
 
 select pg_temp.nl_clean();
 
@@ -12,6 +12,11 @@ grant select on ids to authenticated;
 insert into ids values ('admin', pg_temp.nl_admin('admin@gmail.com'));
 insert into ids values ('p1', pg_temp.nl_participant('p1@gmail.com'));
 create or replace function pg_temp.id(p text) returns uuid language sql as $$ select id from ids where name = p $$;
+-- The gates other RPCs use internally (not callable by users), run as owner.
+create or replace function pg_temp.accepts(p text) returns text language plpgsql security definer as $$
+begin return pg_temp.nl_err(format('select public.nl_require_checkpoint_open(%L)', p)); end $$;
+create or replace function pg_temp.judging(p text) returns text language plpgsql security definer as $$
+begin return pg_temp.nl_err(format('select public.nl_require_judging_open(%L)', p)); end $$;
 
 -- Defaults follow D14.
 select is(
@@ -26,16 +31,20 @@ update public.nl_checkpoints set opens_at = now() + interval '1 hour', closes_at
 update public.nl_checkpoints set opens_at = now() + interval '2 hours', closes_at = now() + interval '3 hours' where key = 'cp3';
 
 -- ------------------------------------------------ R4.control.windows
-select is(pg_temp.nl_err($$select public.nl_require_checkpoint_open('cp1')$$), 'ok',
+select is(pg_temp.accepts('cp1'), 'ok',
   '[R4.control.windows] the open checkpoint accepts submissions');
-select is(pg_temp.nl_err($$select public.nl_require_checkpoint_open('cp2')$$), 'NL_CHECKPOINT_CLOSED:cp2',
+select is(pg_temp.accepts('cp2'), 'NL_CHECKPOINT_CLOSED:cp2',
   '[R4.control.windows] the next checkpoint does not accept submissions before it opens');
 update public.nl_checkpoints set closes_at = now() where key = 'cp1';
-select is(pg_temp.nl_err($$select public.nl_require_checkpoint_open('cp1')$$), 'NL_CHECKPOINT_CLOSED:cp1',
+select is(pg_temp.accepts('cp1'), 'NL_CHECKPOINT_CLOSED:cp1',
   '[R4.control.windows] a submission at the closing second is refused, whatever the browser clock shows');
+select is(public.nl_checkpoint_accepts('2027-04-17 09:30+07', '2027-04-17 12:00+07', '2027-04-17 12:00:00+07'), false,
+  '[R4.control.windows] exactly at the closing second (12:00:00.000000) a submission is late');
+select is(public.nl_checkpoint_accepts('2027-04-17 09:30+07', '2027-04-17 12:00+07', '2027-04-17 11:59:59.999999+07'), true,
+  '[R4.control.windows] one microsecond before the close it still counts');
 update public.nl_checkpoints set opens_at = now() - interval '2 hours', closes_at = now() - interval '1 microsecond' where key = 'cp1';
 update public.nl_checkpoints set opens_at = now() - interval '1 microsecond', closes_at = now() + interval '1 hour' where key = 'cp2';
-select is(pg_temp.nl_err($$select public.nl_require_checkpoint_open('cp2')$$), 'ok',
+select is(pg_temp.accepts('cp2'), 'ok',
   '[R4.control.windows] the next checkpoint opens at the same second the previous one stops');
 
 -- ------------------------------------------------ R8.control.adjust-window
@@ -59,11 +68,13 @@ select is((select closes_at from public.nl_checkpoints where key = 'cp2'), now()
   '[R8.control.adjust-window] the checkpoint follows the new closing time at once');
 select is(pg_temp.nl_err($$select public.nl_admin_adjust_checkpoint('cp2', 'close_now', null, null, 'all teams done')$$), 'ok',
   '[R8.control.adjust-window] Close now is accepted');
-select is(pg_temp.nl_err($$select public.nl_require_checkpoint_open('cp2')$$), 'NL_CHECKPOINT_CLOSED:cp2',
+select is(pg_temp.accepts('cp2'), 'NL_CHECKPOINT_CLOSED:cp2',
   '[R8.control.adjust-window] after Close now the checkpoint refuses submissions');
+select is(pg_temp.nl_err($$select public.nl_admin_adjust_checkpoint('cp1', 'open_now', null, null, 'reopen')$$), 'NL_INVALID_FIELD:closes_at',
+  '[R8.control.adjust-window] reopening a closed checkpoint needs a new closing time');
 select is(pg_temp.nl_err($$select public.nl_admin_adjust_checkpoint('cp3', 'open_now', null, null, 'start early')$$), 'ok',
   '[R8.control.adjust-window] Open now is accepted once no other checkpoint is open');
-select is(pg_temp.nl_err($$select public.nl_require_checkpoint_open('cp3')$$), 'ok',
+select is(pg_temp.accepts('cp3'), 'ok',
   '[R8.control.adjust-window] after Open now the checkpoint accepts submissions');
 select pg_temp.nl_as_postgres();
 select is((select count(*)::int from public.nl_audit_log where action like 'checkpoint.%' and reason is not null), 3,
@@ -73,9 +84,9 @@ select is((select count(*)::int from public.nl_audit_log where action like 'chec
 select pg_temp.nl_as(pg_temp.id('admin'));
 select is(pg_temp.nl_err($$select public.nl_admin_close_judging('cp3')$$), 'NL_CHECKPOINT_STILL_OPEN:cp3',
   '[R8.control.close-judging] judging cannot be closed while the checkpoint still takes submissions');
-select is(pg_temp.nl_err($$select public.nl_require_judging_open('cp3')$$), 'NL_CHECKPOINT_STILL_OPEN:cp3',
+select is(pg_temp.judging('cp3'), 'NL_CHECKPOINT_STILL_OPEN:cp3',
   '[R8.control.close-judging] judges cannot score a checkpoint that is still open (D21)');
-select is(pg_temp.nl_err($$select public.nl_require_judging_open('cp2')$$), 'ok',
+select is(pg_temp.judging('cp2'), 'ok',
   '[R8.control.close-judging] judges can score a closed checkpoint until judging closes');
 select pg_temp.nl_as(pg_temp.id('p1'));
 select is(pg_temp.nl_err($$select public.nl_admin_close_judging('cp2')$$), 'NL_NOT_ADMIN',
@@ -83,7 +94,7 @@ select is(pg_temp.nl_err($$select public.nl_admin_close_judging('cp2')$$), 'NL_N
 select pg_temp.nl_as(pg_temp.id('admin'));
 select is(pg_temp.nl_err($$select public.nl_admin_close_judging('cp2')$$), 'ok',
   '[R8.control.close-judging] an admin closes judging for a closed checkpoint');
-select is(pg_temp.nl_err($$select public.nl_require_judging_open('cp2')$$), 'NL_JUDGING_CLOSED:cp2',
+select is(pg_temp.judging('cp2'), 'NL_JUDGING_CLOSED:cp2',
   '[R8.control.close-judging] afterwards judges can no longer score or edit (NL_JUDGING_CLOSED)');
 select is(pg_temp.nl_err($$select public.nl_admin_reopen_judging('cp2', '')$$), 'NL_REASON_REQUIRED:reason',
   '[R8.control.close-judging] reopening needs a reason');

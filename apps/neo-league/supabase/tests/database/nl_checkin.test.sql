@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(34);
+select plan(41);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -62,10 +62,18 @@ select is(public.nl_my_checkin_code(), null, '[R3.checkin.qr] before 13 April no
 select pg_temp.nl_as_postgres();
 update public.nl_event_settings set qr_visible_from = now() - interval '1 day' where id = 1;
 update public.nl_teams set status = 'withdrawn' where id = pg_temp.team_of('w1');
+select pg_temp.nl_as(pg_temp.id('w2'));
+select is(public.nl_my_checkin_code(), null, '[R3.checkin.qr] a member of a withdrawn team gets no code');
+select pg_temp.nl_as_postgres();
+update public.nl_event_settings set checkin_closes_at = now() - interval '1 second' where id = 1;
+select pg_temp.nl_as(pg_temp.id('a3'));
+select is(public.nl_my_checkin_code(), null, '[R3.checkin.qr] after Hackathon Day no code is shown');
+select pg_temp.nl_as_postgres();
+update public.nl_event_settings set checkin_closes_at = now() + interval '10 hours' where id = 1;
 
 -- ------------------------------------------------ R3.checkin.staff-role
 select pg_temp.nl_as(pg_temp.id('staff'));
-select is(public.nl_is_checkin_staff(), true, '[R3.checkin.staff-role] an invited check-in staff member may scan');
+select is(public.nl_am_checkin_staff(), true, '[R3.checkin.staff-role] an invited check-in staff member may scan');
 select is(public.nl_is_admin(), false, '[R3.checkin.staff-role] check-in staff are not admins');
 select is((select count(*)::int from public.nl_profiles), 0,
   '[R3.checkin.staff-role] check-in staff cannot list participant profiles');
@@ -76,6 +84,8 @@ select is(pg_temp.nl_err($$select public.nl_admin_withdraw_team(pg_temp.team_of(
 select pg_temp.nl_as(pg_temp.id('judge'));
 select is(pg_temp.nl_err(format('select * from public.nl_checkin_lookup(%L)', pg_temp.code('a1'))), 'NL_NOT_CHECKIN_STAFF',
   '[R3.checkin.staff-role] a judge cannot use the scanner');
+select is(pg_temp.nl_err(format('select public.nl_team_is_checked_in(%L)', pg_temp.team_of('a1'))), 'permission denied for function nl_team_is_checked_in',
+  '[R3.checkin.staff-role] nobody can ask about another team''s check-in by its id');
 select pg_temp.nl_as(pg_temp.id('a2'));
 select is(pg_temp.nl_err(format('select * from public.nl_check_in(%L)', pg_temp.code('a1'))), 'NL_NOT_CHECKIN_STAFF',
   '[R3.checkin.staff-role] a participant cannot check anyone in');
@@ -102,10 +112,25 @@ select is(pg_temp.nl_err(format('select * from public.nl_check_in(%L)', pg_temp.
   '[R3.checkin.scan] a member of a withdrawn team is refused');
 select is((select team_status::text from public.nl_checkin_lookup(pg_temp.code('w1'))), 'withdrawn',
   '[R3.checkin.scan] the scanner shows why: the team status');
+select pg_temp.nl_as_postgres();
+update public.nl_teams set status = 'disqualified' where id = pg_temp.team_of('w1');
+select pg_temp.nl_as(pg_temp.id('staff'));
+select is(pg_temp.nl_err(format('select * from public.nl_check_in(%L)', pg_temp.code('w1'))), 'NL_TEAM_NOT_REGISTERED',
+  '[R3.checkin.scan] a member of a disqualified team is refused');
+select pg_temp.nl_as_postgres();
+update public.nl_teams set status = 'not_participating' where id = pg_temp.team_of('w1');
+select pg_temp.nl_as(pg_temp.id('staff'));
+select is(pg_temp.nl_err(format('select * from public.nl_check_in(%L)', pg_temp.code('w1'))), 'NL_TEAM_NOT_REGISTERED',
+  '[R3.checkin.scan] a member of a team that is not participating is refused');
+select pg_temp.nl_as_postgres();
+delete from public.nl_team_members where user_id = pg_temp.id('w1');
+select pg_temp.nl_as(pg_temp.id('staff'));
+select is(pg_temp.nl_err(format('select * from public.nl_check_in(%L)', pg_temp.code('w1'))), 'NL_TEAM_NOT_REGISTERED',
+  '[R3.checkin.scan] someone who left their team is refused');
 
 -- ------------------------------------------------ R3.checkin.team-status
 select pg_temp.nl_as(pg_temp.id('a3'));
-select is(public.nl_team_is_checked_in(pg_temp.team_of('a3')), true,
+select is(public.nl_my_team_is_checked_in(), true,
   '[R3.checkin.team-status] one checked-in member makes the team Checked-in');
 select is((select count(*)::int from public.nl_checkins), 1,
   '[R3.checkin.team-status] team members see which members are checked in');
@@ -115,6 +140,12 @@ select is((select teams_checked_in || '/' || people_checked_in || '/' || registe
 
 -- ------------------------------------------------ R3.checkin.window
 select pg_temp.nl_as_postgres();
+update public.nl_event_settings set checkin_opens_at = now() + interval '1 second' where id = 1;
+select pg_temp.nl_as(pg_temp.id('staff'));
+select is(pg_temp.nl_err(format('select * from public.nl_check_in(%L)', pg_temp.code('a2'))), 'NL_CHECKIN_CLOSED',
+  '[R3.checkin.window] a scan before the check-in window is refused');
+select pg_temp.nl_as_postgres();
+update public.nl_event_settings set checkin_opens_at = now() - interval '1 hour' where id = 1;
 update public.nl_event_settings set checkin_closes_at = now() - interval '1 second' where id = 1;
 select pg_temp.nl_as(pg_temp.id('staff'));
 select is(pg_temp.nl_err(format('select * from public.nl_check_in(%L)', pg_temp.code('a2'))), 'NL_CHECKIN_CLOSED',
@@ -135,7 +166,8 @@ select is(pg_temp.nl_err(format('select public.nl_admin_undo_checkin(%L, %L)', p
   '[R3.checkin.undo] an admin undoes a check-in with a reason');
 select is(pg_temp.nl_err(format('select public.nl_admin_undo_checkin(%L, %L)', pg_temp.id('a2'), 'scanned the wrong card')), 'ok',
   '[R3.checkin.undo] each member is undone separately');
-select is(public.nl_team_is_checked_in(pg_temp.team_of('a1')), false,
+select pg_temp.nl_as(pg_temp.id('a1'));
+select is(public.nl_my_team_is_checked_in(), false,
   '[R3.checkin.undo] with no member left checked in, the team is no longer Checked-in');
 select pg_temp.nl_as_postgres();
 select is((select count(*)::int from public.nl_audit_log where action = 'checkin.undo' and reason = 'scanned the wrong card'), 2,

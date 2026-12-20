@@ -462,6 +462,130 @@ export type Database = {
         };
         Relationships: [];
       };
+      nl_submission_versions: {
+        Row: {
+          ai_tools: string | null;
+          demo_url: string | null;
+          description: string | null;
+          file_pages: number | null;
+          file_path: string | null;
+          file_size: number | null;
+          flow_path: string | null;
+          flow_size: number | null;
+          id: string;
+          speed_eligible: boolean;
+          submission_id: string;
+          submitted_at: string;
+          submitted_by: string;
+          url_check: Json | null;
+          version_no: number;
+        };
+        Insert: {
+          ai_tools?: string | null;
+          demo_url?: string | null;
+          description?: string | null;
+          file_pages?: number | null;
+          file_path?: string | null;
+          file_size?: number | null;
+          flow_path?: string | null;
+          flow_size?: number | null;
+          id?: string;
+          speed_eligible: boolean;
+          submission_id: string;
+          submitted_at?: string;
+          submitted_by: string;
+          url_check?: Json | null;
+          version_no: number;
+        };
+        Update: {
+          ai_tools?: string | null;
+          demo_url?: string | null;
+          description?: string | null;
+          file_pages?: number | null;
+          file_path?: string | null;
+          file_size?: number | null;
+          flow_path?: string | null;
+          flow_size?: number | null;
+          id?: string;
+          speed_eligible?: boolean;
+          submission_id?: string;
+          submitted_at?: string;
+          submitted_by?: string;
+          url_check?: Json | null;
+          version_no?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nl_submission_versions_submission_id_fkey';
+            columns: ['submission_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_submissions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'nl_submission_versions_submitted_by_fkey';
+            columns: ['submitted_by'];
+            isOneToOne: false;
+            referencedRelation: 'nl_profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      nl_submissions: {
+        Row: {
+          checkpoint_key: Database['public']['Enums']['nl_checkpoint_key'];
+          created_at: string;
+          current_version_id: string | null;
+          id: string;
+          speed_revoke_reason: string | null;
+          speed_revoked_at: string | null;
+          speed_revoked_by: string | null;
+          team_id: string;
+        };
+        Insert: {
+          checkpoint_key: Database['public']['Enums']['nl_checkpoint_key'];
+          created_at?: string;
+          current_version_id?: string | null;
+          id?: string;
+          speed_revoke_reason?: string | null;
+          speed_revoked_at?: string | null;
+          speed_revoked_by?: string | null;
+          team_id: string;
+        };
+        Update: {
+          checkpoint_key?: Database['public']['Enums']['nl_checkpoint_key'];
+          created_at?: string;
+          current_version_id?: string | null;
+          id?: string;
+          speed_revoke_reason?: string | null;
+          speed_revoked_at?: string | null;
+          speed_revoked_by?: string | null;
+          team_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nl_submissions_checkpoint_key_fkey';
+            columns: ['checkpoint_key'];
+            isOneToOne: false;
+            referencedRelation: 'nl_checkpoints';
+            referencedColumns: ['key'];
+          },
+          {
+            foreignKeyName: 'nl_submissions_current_fk';
+            columns: ['current_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_submission_versions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'nl_submissions_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_teams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       nl_team_members: {
         Row: {
           joined_at: string;
@@ -988,6 +1112,7 @@ export type Database = {
         Returns: undefined;
       };
       nl_after_member_left: { Args: { p_team: string }; Returns: undefined };
+      nl_am_checkin_staff: { Args: never; Returns: boolean };
       nl_audit: {
         Args: {
           p_action: string;
@@ -1018,6 +1143,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      nl_can_read_submission_file: {
+        Args: { p_path: string; p_user?: string };
+        Returns: boolean;
       };
       nl_cancel_team_request: {
         Args: { p_request_id: string };
@@ -1053,6 +1182,10 @@ export type Database = {
           university: string;
           user_id: string;
         }[];
+      };
+      nl_checkpoint_accepts: {
+        Args: { p_at: string; p_closes_at: string; p_opens_at: string };
+        Returns: boolean;
       };
       nl_checkpoint_has_scores: {
         Args: { p_key: Database['public']['Enums']['nl_checkpoint_key'] };
@@ -1216,6 +1349,7 @@ export type Database = {
           teammates: Json;
         }[];
       };
+      nl_my_team_is_checked_in: { Args: never; Returns: boolean };
       nl_my_team_requests: {
         Args: never;
         Returns: {
@@ -1295,6 +1429,39 @@ export type Database = {
       nl_require_participant: { Args: never; Returns: string };
       nl_require_reason: { Args: { p_reason: string }; Returns: string };
       nl_require_registration_open: { Args: never; Returns: undefined };
+      nl_require_submitting_team: {
+        Args: { p_user: string };
+        Returns: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_teams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       nl_require_user: { Args: never; Returns: string };
       nl_respond_match_proposal: {
         Args: {
@@ -1378,6 +1545,48 @@ export type Database = {
       nl_set_team_openness: {
         Args: { p_looking_for: string; p_open: boolean };
         Returns: undefined;
+      };
+      nl_submission_prepare: {
+        Args: { p_key: Database['public']['Enums']['nl_checkpoint_key'] };
+        Returns: string;
+      };
+      nl_submit_checkpoint: {
+        Args: {
+          p_ai_tools: string;
+          p_demo_url: string;
+          p_description: string;
+          p_file_pages: number;
+          p_file_path: string;
+          p_file_size: number;
+          p_flow_path: string;
+          p_flow_size: number;
+          p_key: Database['public']['Enums']['nl_checkpoint_key'];
+          p_url_check: Json;
+          p_user: string;
+        };
+        Returns: {
+          ai_tools: string | null;
+          demo_url: string | null;
+          description: string | null;
+          file_pages: number | null;
+          file_path: string | null;
+          file_size: number | null;
+          flow_path: string | null;
+          flow_size: number | null;
+          id: string;
+          speed_eligible: boolean;
+          submission_id: string;
+          submitted_at: string;
+          submitted_by: string;
+          url_check: Json | null;
+          version_no: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_submission_versions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       nl_team_id_of: { Args: { p_user: string }; Returns: string };
       nl_team_is_checked_in: { Args: { p_team: string }; Returns: boolean };
@@ -1474,6 +1683,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      nl_word_count: { Args: { p_text: string }; Returns: number };
     };
     Enums: {
       nl_background: 'tech' | 'business' | 'design' | 'other';

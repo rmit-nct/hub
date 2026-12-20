@@ -90,7 +90,7 @@ begin
 end;
 $$;
 
--- R3.checkin.team-status
+-- R3.checkin.team-status (internal: not callable by users with any team id)
 create function public.nl_team_is_checked_in(p_team uuid)
 returns boolean
 language sql
@@ -101,6 +101,28 @@ as $$
   select exists (
     select 1 from public.nl_checkins c where c.team_id = p_team and c.undone_at is null
   );
+$$;
+
+-- For RLS policies: is the caller check-in staff, is the caller's team
+-- checked in. They only ever answer about the caller.
+create function public.nl_am_checkin_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.nl_is_checkin_staff(auth.uid());
+$$;
+
+create function public.nl_my_team_is_checked_in()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.nl_team_is_checked_in(public.nl_team_id_of(auth.uid()));
 $$;
 
 -- ---------------------------------------------------------------- RPCs
@@ -219,8 +241,10 @@ begin
   if v_team.id is null or v_team.status <> 'registered' then
     perform public.nl_raise('NL_TEAM_NOT_REGISTERED');
   end if;
+  -- Locked, so an admin's undo of this row cannot slip in between.
   select * into v_existing from public.nl_checkins c
-    where c.user_id = v_user and c.undone_at is null;
+    where c.user_id = v_user and c.undone_at is null
+    for update;
   if v_existing.id is not null then
     v_row := v_existing;
     v_already := true;
@@ -300,7 +324,7 @@ create policy nl_checkins_read on public.nl_checkins
   for select to authenticated
   using (
     team_id = public.nl_team_id_of(auth.uid())
-    or public.nl_is_checkin_staff()
+    or public.nl_am_checkin_staff()
   );
 
 revoke insert, update, delete, truncate on public.nl_checkin_codes, public.nl_checkins
@@ -308,8 +332,8 @@ revoke insert, update, delete, truncate on public.nl_checkin_codes, public.nl_ch
 grant select on public.nl_checkin_codes, public.nl_checkins to authenticated;
 
 grant execute on function
-  public.nl_is_checkin_staff(uuid),
-  public.nl_team_is_checked_in(uuid),
+  public.nl_am_checkin_staff(),
+  public.nl_my_team_is_checked_in(),
   public.nl_my_checkin_code(),
   public.nl_checkin_lookup(text),
   public.nl_check_in(text),

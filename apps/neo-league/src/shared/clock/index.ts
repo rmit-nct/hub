@@ -48,6 +48,26 @@ export function subscribeSeconds(onTick: () => void): () => void {
   return () => clearInterval(timer);
 }
 
+/**
+ * Like subscribeSeconds, and calls `onReached` once when this device's clock
+ * passes `atMs` (e.g. to reload a page when a checkpoint opens or closes).
+ */
+export function subscribeSecondsUntil(
+  atMs: number,
+  onTick: () => void,
+  onReached: () => void
+): () => void {
+  let reached = Date.now() >= atMs;
+  const timer = setInterval(() => {
+    onTick();
+    if (!reached && Date.now() >= atMs) {
+      reached = true;
+      onReached();
+    }
+  }, 1000);
+  return () => clearInterval(timer);
+}
+
 /** Milliseconds since the epoch for an ISO time. */
 export function toMs(iso: string): number {
   return new Date(iso).getTime();
@@ -64,7 +84,7 @@ export function formatEventClock(iso: string): string {
   }).format(new Date(iso));
 }
 
-/** Value for <input type="datetime-local">, in Vietnam time: "2027-04-17T09:30". */
+/** Value for <input type="datetime-local" step={1}>, in Vietnam time: "2027-04-17T09:30:00". */
 export function toEventLocalInput(iso: string): string {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-GB', {
@@ -74,10 +94,11 @@ export function toEventLocalInput(iso: string): string {
       day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
+      second: '2-digit',
       hour12: false,
     })
       .formatToParts(new Date(iso))
       .map((p) => [p.type, p.value])
   );
-  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
 }

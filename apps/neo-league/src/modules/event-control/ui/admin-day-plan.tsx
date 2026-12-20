@@ -82,7 +82,7 @@ export function AdminDayPlan({
             </p>
 
             <div className="flex flex-wrap gap-2">
-              {state !== 'open' ? (
+              {state === 'upcoming' ? (
                 <ActionForm
                   action={adjustCheckpoint}
                   submitLabel="Open now"
@@ -97,7 +97,7 @@ export function AdminDayPlan({
                   <input type="hidden" name="key" value={cp.key} />
                   <input type="hidden" name="op" value="open_now" />
                 </ActionForm>
-              ) : (
+              ) : state === 'open' ? (
                 <ActionForm
                   action={adjustCheckpoint}
                   submitLabel="Close now"
@@ -112,6 +112,10 @@ export function AdminDayPlan({
                   <input type="hidden" name="key" value={cp.key} />
                   <input type="hidden" name="op" value="close_now" />
                 </ActionForm>
+              ) : (
+                <span className="self-center text-muted-foreground text-xs">
+                  To reopen it, give it a new closing time under Change times.
+                </span>
               )}
               {state === 'closed' ? (
                 cp.judging_closed_at ? (
@@ -169,6 +173,7 @@ export function AdminDayPlan({
                       id={`${cp.key}-opens`}
                       name="opensAt"
                       type="datetime-local"
+                      step={1}
                       defaultValue={toEventLocalInput(cp.opens_at)}
                     />
                   </div>
@@ -180,6 +185,7 @@ export function AdminDayPlan({
                       id={`${cp.key}-closes`}
                       name="closesAt"
                       type="datetime-local"
+                      step={1}
                       defaultValue={toEventLocalInput(cp.closes_at)}
                     />
                   </div>
@@ -285,6 +291,7 @@ export function DaySettingsForm({
               id={f.name}
               name={f.name}
               type="datetime-local"
+              step={1}
               defaultValue={toEventLocalInput(f.value)}
             />
           </div>

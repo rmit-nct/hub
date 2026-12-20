@@ -1,13 +1,15 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
-import { nowMs, nowSeconds, subscribeSeconds, toMs } from '@/shared/clock';
+import { nowMs, nowSeconds, subscribeSecondsUntil, toMs } from '@/shared/clock';
 import { formatCountdown } from '../domain';
 
 /**
  * Time left until `targetIso`, from the server's clock: the difference to
  * this device's clock is measured once, so a wrong phone clock does not move
- * deadlines (R4.control.status-banner).
+ * deadlines. When the time is reached the page reloads its data, so the
+ * banner moves on to the next checkpoint (R4.control.status-banner).
  */
 export function Countdown({
   targetIso,
@@ -16,8 +18,15 @@ export function Countdown({
   targetIso: string;
   serverNowIso: string;
 }) {
-  const second = useSyncExternalStore(subscribeSeconds, nowSeconds, () => 0);
+  const router = useRouter();
   const [skew] = useState(() => toMs(serverNowIso) - nowMs());
+  const [subscribe] = useState(
+    () => (onTick: () => void) =>
+      subscribeSecondsUntil(toMs(targetIso) - skew + 1000, onTick, () =>
+        router.refresh()
+      )
+  );
+  const second = useSyncExternalStore(subscribe, nowSeconds, () => 0);
   const current = second === 0 ? toMs(serverNowIso) : second * 1000 + skew;
   const left = toMs(targetIso) - current;
   return (

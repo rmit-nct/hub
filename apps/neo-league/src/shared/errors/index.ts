@@ -68,6 +68,17 @@ export const NL_ERROR_MESSAGES = {
   NL_NOT_CHECKIN_STAFF: 'Only check-in staff can use the scanner.',
   NL_CHECKIN_CODE_UNKNOWN: 'This code does not belong to anyone.',
   NL_CHECKIN_CLOSED: 'Check-in is open only on Hackathon Day.',
+  NL_TEAM_NOT_CHECKED_IN:
+    'Your team has not checked in yet. One member checking in at the desk is enough.',
+  NL_SUBMISSION_LIMIT:
+    'Your team has used all 3 submissions for this checkpoint.',
+  NL_FIELD_REQUIRED: 'This field is required.',
+  NL_NOT_A_PDF: 'This file is not a PDF. Export it as PDF and try again.',
+  NL_FILE_TOO_LARGE: 'The file is larger than 20 MB.',
+  NL_TOO_FEW_PAGES: 'The pitch deck needs at least 5 pages.',
+  NL_URL_NOT_ALLOWED:
+    'This address cannot be used. Give a public http or https link to your demo.',
+  NL_WORD_COUNT: 'The description needs 100 to 300 words.',
 } as const;
 
 export type NlErrorCode = keyof typeof NL_ERROR_MESSAGES;

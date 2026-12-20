@@ -94,21 +94,32 @@ insert into public.nl_rubric_criteria (checkpoint_key, position, label, max_poin
 
 -- ---------------------------------------------------------------- helpers
 
--- R4.control.windows: the checkpoint, if it accepts submissions right now
--- (server clock at this statement), else NL_CHECKPOINT_CLOSED.
+-- R4.control.windows: the window is half-open, so the closing instant itself
+-- is already late.
+create function public.nl_checkpoint_accepts(p_opens_at timestamptz, p_closes_at timestamptz, p_at timestamptz)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_at >= p_opens_at and p_at < p_closes_at;
+$$;
+
+-- R4.control.windows: the checkpoint, if it accepts submissions at this
+-- statement's server time, else NL_CHECKPOINT_CLOSED. The row is locked FOR
+-- SHARE so an admin's Close now waits for submissions in progress, and a
+-- submission that waited for a Close now sees the new closing time.
 create function public.nl_require_checkpoint_open(p_key public.nl_checkpoint_key)
 returns public.nl_checkpoints
 language plpgsql
-stable
 security definer
 set search_path = ''
 as $$
 declare
   v_cp public.nl_checkpoints;
-  v_at timestamptz := clock_timestamp();
 begin
-  select * into v_cp from public.nl_checkpoints where key = p_key;
-  if v_cp.key is null or v_at < v_cp.opens_at or v_at >= v_cp.closes_at then
+  select * into v_cp from public.nl_checkpoints where key = p_key for share;
+  if v_cp.key is null or not public.nl_checkpoint_accepts(v_cp.opens_at, v_cp.closes_at, clock_timestamp()) then
     perform public.nl_raise('NL_CHECKPOINT_CLOSED', p_key::text);
   end if;
   return v_cp;
@@ -128,7 +139,7 @@ declare
   v_cp public.nl_checkpoints;
 begin
   select * into v_cp from public.nl_checkpoints where key = p_key;
-  if v_cp.key is null or now() < v_cp.closes_at then
+  if v_cp.key is null or clock_timestamp() < v_cp.closes_at then
     perform public.nl_raise('NL_CHECKPOINT_STILL_OPEN', p_key::text);
   end if;
   if v_cp.judging_closed_at is not null then
@@ -150,30 +161,32 @@ as $$
   select false;
 $$;
 
--- R4.control.status-banner: what the banner shows, from server time.
+-- R4.control.status-banner: what the banner shows, from the same server
+-- clock as the submission gate.
 create function public.nl_event_status()
 returns jsonb
 language sql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
-  with s as (select * from public.nl_event_settings where id = 1),
+  with t as (select clock_timestamp() as at),
+  s as (select * from public.nl_event_settings where id = 1),
   open_cp as (
-    select c.key, c.title, c.closes_at from public.nl_checkpoints c
-    where now() >= c.opens_at and now() < c.closes_at
+    select c.key, c.title, c.closes_at from public.nl_checkpoints c, t
+    where public.nl_checkpoint_accepts(c.opens_at, c.closes_at, t.at)
   ),
   next_cp as (
-    select c.key, c.title, c.opens_at from public.nl_checkpoints c
-    where c.opens_at > now() order by c.opens_at limit 1
+    select c.key, c.title, c.opens_at from public.nl_checkpoints c, t
+    where c.opens_at > t.at order by c.opens_at limit 1
   )
   select jsonb_build_object(
-    'server_now', now(),
-    'day_active', now() >= s.checkin_opens_at and now() <= s.checkin_closes_at,
+    'server_now', t.at,
+    'day_active', t.at >= s.checkin_opens_at and t.at <= s.checkin_closes_at,
     'open', (select to_jsonb(o) from open_cp o),
     'next', (select to_jsonb(n) from next_cp n)
   )
-  from s;
+  from s, t;
 $$;
 
 -- ---------------------------------------------------------------- admin RPCs
@@ -205,15 +218,16 @@ begin
   end if;
   v_opens := v_before.opens_at;
   v_closes := v_before.closes_at;
+  -- Open now / Close now use the same clock as the submission gate.
   case p_op
     when 'open_now' then
-      v_opens := now();
+      v_opens := clock_timestamp();
       v_closes := coalesce(p_closes_at, v_closes);
     when 'close_now' then
-      if now() < v_before.opens_at or now() >= v_before.closes_at then
+      if not public.nl_checkpoint_accepts(v_before.opens_at, v_before.closes_at, clock_timestamp()) then
         perform public.nl_raise('NL_CHECKPOINT_NOT_OPEN', p_key::text);
       end if;
-      v_closes := now();
+      v_closes := clock_timestamp();
     when 'set_times' then
       v_opens := coalesce(p_opens_at, v_opens);
       v_closes := coalesce(p_closes_at, v_closes);
@@ -252,7 +266,7 @@ begin
   if v_cp.key is null then
     perform public.nl_raise('NL_NOT_FOUND');
   end if;
-  if now() < v_cp.closes_at then
+  if clock_timestamp() < v_cp.closes_at then
     perform public.nl_raise('NL_CHECKPOINT_STILL_OPEN', p_key::text);
   end if;
   if v_cp.judging_closed_at is not null then
