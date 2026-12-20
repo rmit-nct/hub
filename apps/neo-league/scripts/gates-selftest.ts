@@ -46,7 +46,7 @@ const harnessSql = readFileSync(
 );
 /** The real harness assertions, preceded by setup SQL that breaks one rule. */
 const harnessWith = (setup: string) =>
-  harnessSql.replace('select plan(3);', `${setup}\n\nselect plan(3);`);
+  harnessSql.replace(/select plan\(\d+\);/, (plan) => `${setup}\n\n${plan}`);
 
 const CASES: Case[] = [
   {
@@ -206,6 +206,16 @@ const CASES: Case[] = [
     files: {
       [`${DB_TESTS}/__selftest_view.test.sql`]: harnessWith(
         'create table public.nl_selftest_t (id int);\nalter table public.nl_selftest_t enable row level security;\ncreate view public.nl_selftest_v as select * from public.nl_selftest_t;'
+      ),
+    },
+  },
+  {
+    violation: 'nl_* function callable by everyone',
+    gate: 'db',
+    expect: 'no public.nl_* function is executable by PUBLIC',
+    files: {
+      [`${DB_TESTS}/__selftest_public_fn.test.sql`]: harnessWith(
+        "create function public.nl_selftest_open() returns int language sql as 'select 1';\ngrant execute on function public.nl_selftest_open() to public;"
       ),
     },
   },
