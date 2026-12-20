@@ -79,10 +79,13 @@ export default async function TeamPage() {
           ) : null}
           {mine.team.status === 'registered' ? (
             <WithdrawSection
-              isCaptain={mine.roster.some(
-                (r) =>
-                  r.user_id === viewer.userId && r.member_role === 'captain'
-              )}
+              isCaptain={
+                isBefore(settings.withdraw_deadline_at) &&
+                mine.roster.some(
+                  (r) =>
+                    r.user_id === viewer.userId && r.member_role === 'captain'
+                )
+              }
               deadlineText={formatEventTime(settings.withdraw_deadline_at)}
             />
           ) : null}

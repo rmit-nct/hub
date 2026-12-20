@@ -14,7 +14,14 @@ import { Button } from '@ncthub/ui/button';
 import { Label } from '@ncthub/ui/label';
 import { Textarea } from '@ncthub/ui/textarea';
 import type React from 'react';
-import { type ReactNode, useActionState, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  startTransition,
+  useActionState,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { type FormState, IDLE_FORM } from '@/shared/errors';
 
 export interface ConfirmCopy {
@@ -63,7 +70,10 @@ export function ActionForm({
   const [state, formAction, pending] = useActionState(
     async (prev: FormState, form: FormData) => {
       const next = await action(prev, form);
-      if (next.status === 'ok') onDone?.();
+      if (next.status === 'ok') {
+        formRef.current?.reset();
+        onDone?.();
+      }
       return next;
     },
     IDLE_FORM
@@ -78,14 +88,18 @@ export function ActionForm({
     <form
       ref={formRef}
       id={formId}
-      action={formAction}
       className={className ?? 'flex flex-col gap-3'}
       onSubmit={(e) => {
+        // Dispatched by hand so a refused submission keeps what was typed
+        // (a form action would clear the fields); cleared only on success.
+        e.preventDefault();
         if (dialog && !confirmed.current) {
-          e.preventDefault();
           setOpen(true);
+          return;
         }
         confirmed.current = false;
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
       }}
     >
       {children}

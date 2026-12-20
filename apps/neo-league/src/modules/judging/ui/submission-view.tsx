@@ -1,6 +1,7 @@
 import { formatEventClock } from '@/shared/clock';
 import { Notice } from '@/shared/ui';
 import type { Criterion } from '../domain';
+import { PdfViewer } from './pdf-viewer';
 import { ScoreForm } from './score-form';
 
 interface Submission {
@@ -65,10 +66,9 @@ export function SubmissionView({
               Open full screen
             </a>
           </div>
-          <iframe
+          <PdfViewer
+            url={`/judge/${s.submission_id}/file?which=file`}
             title={`${s.team_name} PDF`}
-            src={`/judge/${s.submission_id}/file?which=file`}
-            className="h-[70vh] w-full rounded-lg border bg-white"
           />
         </section>
       ) : null}
@@ -109,14 +109,13 @@ export function SubmissionView({
             </p>
           </div>
           {s.has_flow ? (
-            <a
-              className="text-sm underline"
-              href={`/judge/${s.submission_id}/file?which=flow`}
-              target="_blank"
-              rel="noopener"
-            >
-              Open the website flow PDF
-            </a>
+            <div className="flex flex-col gap-2">
+              <h3 className="font-medium text-sm">Website flow</h3>
+              <PdfViewer
+                url={`/judge/${s.submission_id}/file?which=flow`}
+                title={`${s.team_name} website flow`}
+              />
+            </div>
           ) : null}
         </section>
       ) : null}
