@@ -39,6 +39,29 @@ begin
 end;
 $$;
 
+-- D31: marking a no-show changes nothing on the board (the team stays
+-- ranked with its 0 points), so it is safe after the Final Lock.
+create or replace view public.nl_v_checkpoint_results with (security_invoker = true) as
+select t.id as team_id, c.key as checkpoint_key, s.id as submission_id,
+  s.id is not null as submitted,
+  case
+    when s.id is null then 0::numeric
+    when o.submission_id is not null then o.total
+    else sc.total::numeric
+  end as judge_score,
+  o.submission_id is not null as adjusted,
+  coalesce(sp.points, 0) as speed_points,
+  sp.place as speed_place,
+  coalesce(sp.revoked, false) as speed_revoked,
+  sp.submitted_at
+from public.nl_teams t
+cross join public.nl_checkpoints c
+left join public.nl_submissions s on s.team_id = t.id and s.checkpoint_key = c.key and s.current_version_id is not null
+left join public.nl_scores sc on sc.submission_id = s.id
+left join public.nl_score_overrides o on o.submission_id = s.id
+left join public.nl_v_speed_points sp on sp.submission_id = s.id
+where t.status::text in ('registered', 'no_show');
+
 -- ---------------------------------------------------------------- dashboard
 
 -- R8.admin.dashboard + R8.admin.capacity-alerts (D33).

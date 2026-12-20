@@ -211,6 +211,7 @@ export function BoardControls({
             action={revealNextAction}
             submitLabel={state.reveal_started ? 'Next' : 'Start the Reveal'}
           >
+            <input type="hidden" name="fromStep" value={state.reveal_step} />
             <p className="text-sm">
               Step {state.reveal_step} of {state.reveal_steps}: one team per
               step from last place; the last step shows the Top 5.

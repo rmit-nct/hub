@@ -285,7 +285,6 @@ export type Database = {
           commitment_text: string;
           consent_version: string;
           final_locked_at: string | null;
-          final_locked_by: string | null;
           finder_closes_at: string;
           finder_opens_at: string;
           freeze_at: string;
@@ -312,7 +311,6 @@ export type Database = {
           commitment_text?: string;
           consent_version?: string;
           final_locked_at?: string | null;
-          final_locked_by?: string | null;
           finder_closes_at?: string;
           finder_opens_at?: string;
           freeze_at?: string;
@@ -339,7 +337,6 @@ export type Database = {
           commitment_text?: string;
           consent_version?: string;
           final_locked_at?: string | null;
-          final_locked_by?: string | null;
           finder_closes_at?: string;
           finder_opens_at?: string;
           freeze_at?: string;
@@ -480,17 +477,17 @@ export type Database = {
       nl_live_ticks: {
         Row: {
           at: string;
-          n: number;
+          id: number;
           topic: string;
         };
         Insert: {
           at?: string;
-          n?: number;
+          id?: never;
           topic: string;
         };
         Update: {
           at?: string;
-          n?: number;
+          id?: never;
           topic?: string;
         };
         Relationships: [];
@@ -1409,7 +1406,6 @@ export type Database = {
           commitment_text: string;
           consent_version: string;
           final_locked_at: string | null;
-          final_locked_by: string | null;
           finder_closes_at: string;
           finder_opens_at: string;
           freeze_at: string;
@@ -1646,7 +1642,7 @@ export type Database = {
         };
       };
       nl_admin_reveal_next: {
-        Args: never;
+        Args: { p_from_step: number };
         Returns: {
           finished_at: string | null;
           id: number;
@@ -1807,7 +1803,6 @@ export type Database = {
           commitment_text: string;
           consent_version: string;
           final_locked_at: string | null;
-          final_locked_by: string | null;
           finder_closes_at: string;
           finder_opens_at: string;
           freeze_at: string;
@@ -2381,7 +2376,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      nl_reveal_steps: { Args: { p_teams: number }; Returns: number };
+      nl_reveal_order: {
+        Args: never;
+        Returns: {
+          pos: number;
+          team_id: string;
+        }[];
+      };
+      nl_reveal_steps: { Args: never; Returns: number };
       nl_save_finder_card: {
         Args: { p_intro: string; p_published: boolean };
         Returns: {

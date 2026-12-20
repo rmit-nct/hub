@@ -35,6 +35,8 @@ export function LiveRefresh({
       }, 300);
     };
     const setStatus = (next: LiveStatus) => {
+      // Back online after a gap: catch up on anything missed meanwhile.
+      if (next === 'live' && status === 'slow') refresh();
       status = next;
       for (const l of listeners) l();
     };

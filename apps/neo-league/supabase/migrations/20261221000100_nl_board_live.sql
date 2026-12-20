@@ -10,8 +10,7 @@
 alter table public.nl_event_settings
   add column freeze_at timestamptz not null default '2027-04-17 17:30:00+07',
   add column reveal_at timestamptz not null default '2027-04-17 19:40:00+07',
-  add column final_locked_at timestamptz,
-  add column final_locked_by uuid;
+  add column final_locked_at timestamptz;
 
 -- Admins may move the freeze and reveal times with the usual settings RPC.
 create or replace function public.nl_admin_update_settings(p_patch jsonb, p_reason text)
@@ -30,7 +29,7 @@ begin
   select * into v_before from public.nl_event_settings where id = 1 for update;
   for v_key in select jsonb_object_keys(coalesce(p_patch, '{}'::jsonb)) loop
     if v_key in ('id', 'registration_closed_processed_at', 'updated_at', 'updated_by',
-                 'final_locked_at', 'final_locked_by') then
+                 'final_locked_at') then
       perform public.nl_raise('NL_INVALID_FIELD', v_key);
     end if;
   end loop;
@@ -54,6 +53,18 @@ begin
   if v_row.checkin_closes_at <= v_row.checkin_opens_at then
     perform public.nl_raise('NL_INVALID_FIELD', 'checkin_closes_at');
   end if;
+  if v_row.reveal_at <= v_row.freeze_at then
+    perform public.nl_raise('NL_INVALID_FIELD', 'reveal_at');
+  end if;
+  if (v_row.freeze_at, v_row.reveal_at) is distinct from (v_before.freeze_at, v_before.reveal_at) then
+    if v_before.final_locked_at is not null then
+      perform public.nl_raise('NL_FINAL_LOCKED');
+    end if;
+    -- A moved Freeze takes a new snapshot at the new time.
+    if v_row.freeze_at is distinct from v_before.freeze_at then
+      delete from public.nl_board_snapshots where kind = 'freeze';
+    end if;
+  end if;
   perform public.nl_audit('settings.update', 'nl_event_settings', '1', to_jsonb(v_before), to_jsonb(v_row), v_reason);
   return v_row;
 end;
@@ -61,13 +72,14 @@ $$;
 
 -- ---------------------------------------------------------------- tables
 
--- R7.board.realtime: one row per topic; the counter changes, nothing else.
+-- R7.board.realtime: one row per change, holding only the topic. Inserts
+-- never wait on each other, so many submissions at a deadline are not
+-- serialised; old rows are cleaned up every minute.
 create table public.nl_live_ticks (
-  topic text primary key check (topic in ('board', 'queue', 'admin')),
-  n bigint not null default 0,
+  id bigint generated always as identity primary key,
+  topic text not null check (topic in ('board', 'queue', 'admin')),
   at timestamptz not null default now()
 );
-insert into public.nl_live_ticks (topic) values ('board'), ('queue'), ('admin');
 
 -- R7.board.freeze: the ranking as it was at the freeze time.
 create table public.nl_board_snapshots (
@@ -115,7 +127,7 @@ language sql
 security definer
 set search_path = ''
 as $$
-  update public.nl_live_ticks set n = n + 1, at = now() where topic = p_topic;
+  insert into public.nl_live_ticks (topic) values (p_topic);
 $$;
 
 create function public.nl_tick_trigger()
@@ -286,13 +298,40 @@ begin
   if exists (select 1 from public.nl_checkpoints where judging_closed_at is null) then
     perform public.nl_raise('NL_JUDGING_OPEN');
   end if;
-  update public.nl_event_settings set final_locked_at = now(), final_locked_by = v_admin
+  update public.nl_event_settings set final_locked_at = now()
     where id = 1 returning * into v_row;
   perform public.nl_audit('event.final_lock', 'nl_event_settings', '1', null,
     jsonb_build_object('final_locked_at', v_row.final_locked_at), null);
   perform public.nl_tick('board');
   perform public.nl_tick('admin');
   return v_row;
+end;
+$$;
+
+-- Late assignments after the Lock would only fail on the lock trigger.
+create or replace function public.nl_assign_due()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_key public.nl_checkpoint_key;
+begin
+  if public.nl_is_final_locked() then
+    return;
+  end if;
+  for v_key in
+    select c.key from public.nl_checkpoints c
+    where clock_timestamp() >= c.closes_at
+      and exists (
+        select 1 from public.nl_submissions s
+        left join public.nl_judge_assignments a on a.submission_id = s.id
+        where s.checkpoint_key = c.key and a.submission_id is null and s.current_version_id is not null
+      )
+  loop
+    perform public.nl_assign_checkpoint(v_key);
+  end loop;
 end;
 $$;
 
@@ -379,7 +418,7 @@ begin
     'reveal_at', v_s.reveal_at,
     'locked', v_s.final_locked_at is not null,
     'reveal_step', v_r.step,
-    'reveal_steps', public.nl_reveal_steps(v_teams),
+    'reveal_steps', public.nl_reveal_steps(),
     'reveal_started', v_r.started_at is not null,
     'reveal_finished', v_r.finished_at is not null,
     'teams', v_teams
@@ -387,14 +426,30 @@ begin
 end;
 $$;
 
--- R7.board.reveal: one step per team below the Top 5, then one for the Top 5.
-create function public.nl_reveal_steps(p_teams int)
+-- R7.board.reveal: one step per team outside the Top 5 (rank > 5, so teams
+-- tied at 5th all wait for the last step), then one step for the Top 5.
+create function public.nl_reveal_steps()
 returns int
 language sql
-immutable
+stable
+security definer
 set search_path = ''
 as $$
-  select greatest(p_teams - 5, 0) + case when p_teams > 0 then 1 else 0 end;
+  select (select count(*)::int from public.nl_v_leaderboard where rank > 5)
+    + case when exists (select 1 from public.nl_v_leaderboard) then 1 else 0 end;
+$$;
+
+-- Order of the Reveal: teams outside the Top 5 from the last rank upwards
+-- (ties broken by name, so every step uncovers exactly one team).
+create function public.nl_reveal_order()
+returns table (team_id uuid, pos int)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select l.team_id, (row_number() over (order by l.rank desc, l.team_name desc))::int
+  from public.nl_v_leaderboard l where l.rank > 5;
 $$;
 
 -- Scores are hidden from teams from the Freeze until the Reveal has finished (D27).
@@ -410,7 +465,9 @@ $$;
 
 -- ---------------------------------------------------------------- reveal
 
-create function public.nl_admin_reveal_next()
+-- p_from_step is the step the admin's screen showed: a double press or two
+-- admins pressing together move only one step.
+create function public.nl_admin_reveal_next(p_from_step int)
 returns public.nl_reveal_state
 language plpgsql
 security definer
@@ -419,13 +476,13 @@ as $$
 declare
   v_admin uuid := public.nl_require_admin();
   v_row public.nl_reveal_state;
-  v_steps int := public.nl_reveal_steps((select count(*)::int from public.nl_v_leaderboard));
+  v_steps int := public.nl_reveal_steps();
 begin
   if not public.nl_is_final_locked() then
     perform public.nl_raise('NL_NOT_LOCKED');
   end if;
   select * into v_row from public.nl_reveal_state where id = 1 for update;
-  if v_row.finished_at is not null then
+  if v_row.finished_at is not null or v_row.step <> p_from_step then
     return v_row;
   end if;
   update public.nl_reveal_state set
@@ -456,24 +513,31 @@ set search_path = ''
 as $$
 declare
   v_state jsonb;
-  v_hidden_above int;
+  v_finished boolean;
+  v_step int;
 begin
   if p_token is null or not exists (select 1 from public.nl_display_tokens d where d.token = p_token) then
     perform public.nl_raise('NL_INVALID_DISPLAY');
   end if;
   v_state := public.nl_board_state();
   if (v_state ->> 'reveal_started')::boolean then
-    -- Uncover from the last rank upwards; the last step shows the Top 5.
-    v_hidden_above := case
-      when (v_state ->> 'reveal_finished')::boolean then 0
-      else (v_state ->> 'teams')::int - (v_state ->> 'reveal_step')::int + 1 end;
+    -- Uncover one team per step from the last place; the last step shows
+    -- the Top 5. Hidden rows carry nothing but their rank.
+    v_finished := (v_state ->> 'reveal_finished')::boolean;
+    v_step := (v_state ->> 'reveal_step')::int;
     return query
-      select l.rank,
-        case when l.rank >= v_hidden_above or v_hidden_above = 0 then l.team_name end,
-        case when l.rank >= v_hidden_above or v_hidden_above = 0 then l.total end,
-        l.speed_cp1, l.speed_cp2, l.speed_cp3, 0, false,
-        not (l.rank >= v_hidden_above or v_hidden_above = 0)
-      from public.nl_v_leaderboard l order by l.rank, l.team_name;
+      with shown as (
+        select l.*, v_finished or coalesce(o.pos <= v_step, false) as visible
+        from public.nl_v_leaderboard l left join public.nl_reveal_order() o on o.team_id = l.team_id
+      )
+      select s.rank,
+        case when s.visible then s.team_name end,
+        case when s.visible then s.total end,
+        case when s.visible then s.speed_cp1 end,
+        case when s.visible then s.speed_cp2 end,
+        case when s.visible then s.speed_cp3 end,
+        0, false, not s.visible
+      from shown s order by s.rank, s.visible desc, s.team_name;
     return;
   end if;
   if (v_state ->> 'frozen')::boolean then
@@ -485,7 +549,6 @@ begin
       order by (r ->> 'rank')::int, r ->> 'team_name';
     return;
   end if;
-  perform public.nl_track_ranks();
   return query
     select l.rank, l.team_name, l.total, l.speed_cp1, l.speed_cp2, l.speed_cp3,
       case when br.changed_at > now() - interval '1 minute' and br.prev_rank is not null
@@ -512,7 +575,9 @@ as $$
         when 'scored' then upper(e.checkpoint_key::text) || ' score in for ' || e.team_name
         when 'speed_revoked' then e.team_name || ': ' || upper(e.checkpoint_key::text) || ' Speed Points revoked'
         else e.team_name || ': ' || upper(e.checkpoint_key::text) || ' Speed Points restored' end as line
-    from public.nl_board_events e where e.at <= p_until
+    from public.nl_board_events e
+    where e.at <= p_until
+      and e.at >= (select s.checkin_opens_at from public.nl_event_settings s where s.id = 1)
     union all
     select c.opens_at, upper(c.key::text) || ' ' || c.title || ' opened'
     from public.nl_checkpoints c where c.opens_at <= least(p_until, now())
@@ -573,7 +638,6 @@ declare
   v_admin uuid := public.nl_require_admin();
 begin
   perform public.nl_freeze_tick();
-  perform public.nl_track_ranks();
   return query
     select l.team_id, l.team_name, l.rank, l.total, l.cp1, l.cp2, l.cp3, l.pending,
       l.speed_cp1, l.speed_cp2, l.speed_cp3, l.place_cp1, l.place_cp2, l.place_cp3,
@@ -667,7 +731,7 @@ alter publication supabase_realtime add table public.nl_live_ticks;
 
 grant execute on function
   public.nl_admin_final_lock(),
-  public.nl_admin_reveal_next(),
+  public.nl_admin_reveal_next(int),
   public.nl_admin_leaderboard(),
   public.nl_admin_board_extras(),
   public.nl_public_board_state(),
@@ -682,3 +746,9 @@ grant execute on function
 -- ---------------------------------------------------------------- schedule
 
 select cron.schedule('nl-board-tick', '5 seconds', 'select public.nl_freeze_tick(); select public.nl_track_ranks();');
+select cron.schedule('nl-live-ticks-cleanup', '* * * * *', $$delete from public.nl_live_ticks where at < now() - interval '10 minutes'$$);
+
+-- D27: Speed Points revocations are not visible to teams through the table
+-- (they would show a score change during the Freeze); admins use functions.
+revoke select on public.nl_submissions from authenticated;
+grant select (id, team_id, checkpoint_key, current_version_id, created_at) on public.nl_submissions to authenticated;

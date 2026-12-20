@@ -78,9 +78,13 @@ export async function rotateDisplayToken(
   return { ok: true, data: null };
 }
 
-export async function revealNext(): Promise<ActionResult<null>> {
+export async function revealNext(
+  fromStep: number
+): Promise<ActionResult<null>> {
   const supabase = await createServerSupabase();
-  const { error } = await supabase.rpc('nl_admin_reveal_next');
+  const { error } = await supabase.rpc('nl_admin_reveal_next', {
+    p_from_step: fromStep,
+  });
   if (error) return { ok: false, error: toNlError(error) };
   return { ok: true, data: null };
 }

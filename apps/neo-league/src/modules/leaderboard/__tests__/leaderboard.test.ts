@@ -63,10 +63,12 @@ describe('live board', () => {
     ).toBe('final');
   });
 
-  it('[R7.board.reveal] the Reveal has one step per team below the Top 5 and one for the Top 5', () => {
-    // Mirrors nl_reveal_steps (tested in pgTAP): 8 teams → 3 + 1 steps.
-    const steps = (teams: number) =>
-      Math.max(teams - 5, 0) + (teams > 0 ? 1 : 0);
-    expect([0, 3, 5, 8, 40].map(steps)).toEqual([0, 1, 1, 4, 36]);
+  it('[R7.board.reveal] the Reveal has one step per team ranked below 5th and one for the Top 5', () => {
+    // Mirrors nl_reveal_steps (tested with ties in pgTAP).
+    const steps = (ranks: number[]) =>
+      ranks.filter((r) => r > 5).length + (ranks.length > 0 ? 1 : 0);
+    expect(steps([])).toBe(0);
+    expect(steps([1, 2, 3, 4, 5, 6, 7, 8])).toBe(4);
+    expect(steps([1, 2, 3, 4, 5, 5, 7, 7])).toBe(3);
   });
 });

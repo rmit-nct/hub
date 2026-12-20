@@ -143,7 +143,7 @@ begin
     public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
   update public.nl_judge_panels set judge_id = null;
   update public.nl_reveal_state set step = 0, started_at = null, finished_at = null;
-  update public.nl_event_settings set final_locked_at = null, final_locked_by = null,
+  update public.nl_event_settings set final_locked_at = null,
     freeze_at = '2027-04-17 17:30:00+07', reveal_at = '2027-04-17 19:40:00+07' where id = 1;
   -- Checkpoints and rubric back to their defaults (local runs may have changed them).
   update public.nl_checkpoints set judging_closed_at = null,

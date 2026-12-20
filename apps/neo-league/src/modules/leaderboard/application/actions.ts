@@ -20,9 +20,9 @@ export async function rotateDisplayAction(
 /** R7.board.reveal: uncover the next place on every display screen. */
 export async function revealNextAction(
   _prev: FormState,
-  _form: FormData
+  form: FormData
 ): Promise<FormState> {
-  const r = await repo.revealNext();
+  const r = await repo.revealNext(Number(form.get('fromStep') ?? -1));
   if (r.ok) revalidatePath('/admin/leaderboard');
   return toFormState(r, 'Next place revealed.');
 }

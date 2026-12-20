@@ -33,7 +33,7 @@ export function subscribeLiveTicks(
     )
     .on(
       'postgres_changes',
-      { event: 'UPDATE', schema: 'public', table: 'nl_live_ticks' },
+      { event: 'INSERT', schema: 'public', table: 'nl_live_ticks' },
       (payload) => {
         const topic = (payload.new as { topic?: string }).topic;
         if (topic && (topics as string[]).includes(topic)) onTick();
