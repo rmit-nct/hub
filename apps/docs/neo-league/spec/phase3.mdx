@@ -4,9 +4,9 @@ description: 'Plan, owner decisions and requirement approval for Freeze and Reve
 updated: '2026-12-20'
 ---
 
-Status: **requirements in review.** The plan below needs no approval; the
-owner approves the requirement files one by one in the table, and answers
-the decisions D27–D35. Roadmap row "4. Polish" (16 Mar – 4 Apr 2027;
+Status: **requirements approved (2026-12-21)**, recorded in the table below.
+The feature files keep `status: draft` until the PR that implements each
+requirement flips it together with its tagged tests. Roadmap row "4. Polish" (16 Mar – 4 Apr 2027;
 checkpoint 4 Apr: submissions, judging and leaderboard ready).
 
 Sources: *NEO League S3 Competition Platform Proposal v1.1* (R3, R7, R8, R9)
@@ -23,7 +23,7 @@ Matching (also in the roadmap row) already shipped in Phase 1.
 | [admin](/neo-league/features/admin) | 3 | ✅ 2026-12-20 |
 | [exports](/neo-league/features/exports) | 2 | ✅ 2026-12-20 (changed: no catering export) |
 | [checkin](/neo-league/features/checkin) (new part) | 1 | ✅ 2026-12-21 |
-| [notifications](/neo-league/features/notifications) | 4 (+ `R3.withdraw.email-members` in attendance) | ☐ |
+| [notifications](/neo-league/features/notifications) | 4 (+ `R3.withdraw.email-members` in attendance) | ✅ 2026-12-21 (changed: one withdrawal reminder, 11 Apr) |
 
 ## Hackathon Day, the end of the day (Vietnam time, 17 Apr 2027)
 
@@ -47,7 +47,7 @@ Matching (also in the roadmap row) already shipped in Phase 1.
 - `exports`: CSV exports for organisers and a full snapshot after each
   checkpoint closes.
 - `attendance`: one-time login codes for people who cannot sign in.
-- `notifications`: withdrawal reminders (6, 8 and 11 Apr), the emails D6
+- `notifications`: one withdrawal reminder (11 Apr), the emails D6
   and D7 promised (team withdrawn, team dissolved), and check-in
   reminders, sent through Resend.
 - Test tooling: the first Playwright flows in CI (sign-in with a test
@@ -100,5 +100,5 @@ suggestions (extra feature), the data-deletion script (row 7).
 | **D31** | What does "mark no-show" do? | ✅ 2026-12-20. After the day, an admin marks a registered team that never checked in as **No-show** with a reason. It changes nothing on the board (the team already scores 0); it is recorded for future club events and appears in exports. |
 | **D32** | Which exports, and snapshots? | ✅ 2026-12-20 (changed: no catering export). CSV: registrations (people and teams), the RMIT Security guest list, the check-in list, submissions with timestamps, raw judge scores, the final leaderboard. A **full snapshot** (all of the above) is saved automatically to private storage when each checkpoint closes and at the Final Lock. |
 | **D33** | Capacity alerts with five one-judge panels? | ✅ 2026-12-20. Assignment stays automatic (R5.judge.assign); the dashboard warns when registered teams reach **35** (update catering and rooms) and **40** (registration full), when a judge has **more than 8** submissions to score in a checkpoint, and when a checkpoint closes with submissions still unassigned. |
-| **D34** | Which emails, and when? | (1) Withdrawal reminders to every member of a registered team on **6, 8 and 11 Apr** at 09:00, with a link to the team page; (2) team withdrawn (D6) and team dissolved (D7) to every member; (3) a check-in reminder with the personal QR code link on **16 Apr** at 18:00. All from `no-reply@rmitneoleague.com` through Resend; an email is sent at most once. |
+| **D34** | Which emails, and when? | ✅ 2026-12-21 (changed: one reminder). (1) One withdrawal reminder to every member of a registered team on **11 Apr** at 09:00, with a link to the team page; (2) team withdrawn (D6) and team dissolved (D7) to every member; (3) a check-in reminder with the personal QR code link on **16 Apr** at 18:00. All from `no-reply@rmitneoleague.com` through Resend; an email is sent at most once. |
 | **D35** | Realtime target? | ✅ 2026-12-20. A change reaches the display within **about 2 seconds** on a normal network; when WebSockets are blocked the page polls every **5 seconds** and says "Live updates: slow mode". |
