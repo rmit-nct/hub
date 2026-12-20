@@ -51,7 +51,7 @@ Defaults are what the spec currently assumes. Mark each ✅ or give a change.
 
 | # | Question | Default in this spec |
 |---|---|---|
-| **D1** | Share the Hub's Supabase project, or use a separate one? Sharing would make every participant a Hub user (existing `auth.users` triggers). | ✅ **Separate Supabase project** for NEO League, with its own Auth, database, migrations and local dev stack. No Hub triggers or tables; participants never become Hub users. The deletion script (by 8 Aug 2027) can delete all NEO League data and auth users. Tables keep the `nl_` prefix in `public`. |
+| **D1** | Share the Hub's Supabase project, or use a separate one? Sharing would make every participant a Hub user (existing `auth.users` triggers). | ✅ **Separate Supabase project** for NEO League, with its own Auth, database, migrations and local dev stack. No Hub triggers or tables; participants never become Hub users. The deletion script (by 27 Aug 2027) can delete all NEO League data and auth users. Tables keep the `nl_` prefix in `public`. |
 | **D2** | What does the 40-team cap count? | ✅ **Registered** teams = 3–4 members **and** captain committed. Teams still forming do not hold a slot. |
 | **D3** | When 40 teams are registered, what is still allowed? | ✅ No new teams can register. Forming teams may keep members but cannot commit. Registered teams of 3 may still add a 4th member until the lock. |
 | **D4** | A registered team drops to 2 members (someone leaves). | ✅ Team returns to `forming`, **loses its slot** and must commit again later. Leaving a registered team of 3 shows a confirmation warning that the team will lose its slot. |

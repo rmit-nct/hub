@@ -7,7 +7,7 @@ input="$(cat)"
 root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}" || exit 0
 cd "$root" || exit 0
 
-changes="$(git status --porcelain -- apps/neo-league apps/db/supabase apps/docs/neo-league)"
+changes="$(git status --porcelain -- apps/neo-league apps/docs/neo-league)"
 [ -n "$changes" ] || exit 0
 
 cd apps/neo-league || exit 0

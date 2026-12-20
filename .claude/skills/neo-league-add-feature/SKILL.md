@@ -1,56 +1,57 @@
 ---
 name: neo-league-add-feature
-description: Use when implementing any NEO League S3 platform feature or requirement (apps/neo-league, apps/db nl_* tables). Walks Feature Map approval → tagged tests → implementation → gates → live verification → Codex review → Evidence Report PR → Verify report artifact.
+description: Use when implementing any NEO League S3 platform feature or requirement (apps/neo-league and its own Supabase project, nl_* tables), or when opening, reporting on or merging a NEO League PR.
 ---
 
 # Add a NEO League feature
 
-Read `apps/neo-league/AGENTS.md` first. Follow these steps in order.
+Read `apps/neo-league/AGENTS.md` first. Follow these steps in order. End every
+phase with one short line to the user summarising what was done.
 
-1. **Find the requirement** in `apps/docs/neo-league/features/*.mdx`.
-   - Missing or `status: draft` → write/adjust the entry (ID, Given/When/Then)
-     and **stop**: ask the user to approve it. Never implement a draft.
+0. **Plan.** Write the phase plan and share it; it needs no approval.
+1. **Requirement approved.** Find it in `apps/docs/neo-league/features/*.mdx`.
+   Missing or not ticked in the "Requirement approval" table of
+   `apps/docs/neo-league/spec/index.mdx` → write/adjust the entries (ID,
+   Given/When/Then) and **stop**: the user approves one feature file at a
+   time. This is the only approval before code. The implementing PR
+   flips it to `status: approved` together with its tagged tests (the Feature
+   Map gate fails an approved ID without a test).
 2. **Write tests first**, each tagged `[<ID>]` in its name/description:
    - pure rules → Vitest in `src/modules/<m>/__tests__/` (use fast-check for
      rules with many inputs: caps, ranking, matching);
-   - DB rules, RLS, races → pgTAP in `apps/db/supabase/tests/database/`.
+   - DB rules, RLS, races → pgTAP in `apps/neo-league/supabase/tests/database/`.
    Run them and confirm they fail for the right reason.
 3. **Implement** inside the module layers (domain → infrastructure →
    application → ui). New tables: use the `neo-league-add-migration` skill.
    New module: use the `neo-league-add-module` skill.
-4. **Gates:** `cd apps/neo-league && bun run gates` until everything is green,
-   including `db` (start Supabase with `bun sb:start` if it is skipped).
-   Never weaken a gate, rule or test to get green — ask instead.
-5. **Drive it live** with the `verify-neo-league` skill
-   (`.claude/skills/verify-neo-league/`): launch, doctor, then drive the user
-   journey for every requirement ID this change touches. Save screenshots and
-   the resulting `nl_*` rows to
-   `apps/neo-league/.verify-evidence/<YYYY-MM-DD>-<ID>/` (gitignored).
-   Gates prove the code; this proves the feature works in the real app.
-   - Journey missing from its feature map → add it there, then drive it.
-   - Journey fails → fix the code, never the journey.
-   - Skill does not exist yet (first R1 slice) → stop and ask the user to run
-     `/pstack:create-verification-skill`, writing to `.claude/skills/` (not
-     `.cursor/skills/`). You cannot invoke it yourself.
-6. **Review** the diff against `feat/neo-league-s3-platform` with one
-   independent reviewer: Codex via Orca, read-only. Write its brief to a file
-   (diff range, the touched Feature Map entries, `apps/neo-league/AGENTS.md`;
-   report correctness bugs, RLS/race holes and requirements without a real
-   test, each with file:line), then run
-   `$ORCA_CLI_COMMAND orchestration worker-start --environment local --worktree current --agent codex --spec-file <brief>`
-   and end your turn; Orca wakes you with its report. If Orca is not running,
-   say so in the PR instead of skipping silently.
-   Fix findings you can confirm. List the ones you reject, with the reason, in
-   the PR under "Review".
-7. **PR** into `feat/neo-league-s3-platform` with:
-   `bun run gates --report /tmp/evidence.md` pasted in, the step 5 screenshots
-   and DB state per requirement ID, and a "Known gaps" section.
-8. **Verify report** for the user, published with the `Artifact` tool (load
-   the `artifact-design` and `artifact-capabilities` skills first). One card
-   per requirement ID: its tagged tests and results, the step 5 screenshots
-   (`assets` capability), the resulting `nl_*` rows, and the Codex findings
-   with what you did about each. Each card has a ✓/✗ verdict and a note box,
-   saved with the `db` capability. Put the link in the PR description.
-   On a new push to the PR, republish to the same URL; don't create a new one.
-   When the user says they are done, read the verdicts with `ArtifactData`.
-   Any ✗ → fix it and repeat from step 4. All ✓ → the PR is ready to merge.
+4. **Gates:** `cd apps/neo-league && bun run gates --require-db` until all 6
+   are green. Never weaken a gate, rule or test to get green — ask instead.
+5. **Cursor review**, read-only. Write a brief file (diff range vs
+   `feat/neo-league-s3-platform`, the touched Feature Map entries,
+   `apps/neo-league/AGENTS.md`; report correctness bugs, RLS/race holes and
+   requirements without a real test, each with file:line), then run
+   `$ORCA_CLI_COMMAND orchestration worker-start --environment local --worktree current --agent cursor --spec-file <brief>`
+   and end your turn; Orca wakes you with its report. Fix findings you can
+   confirm and rerun step 4. Cursor or Orca unavailable → say so in the PR and
+   in the Verify report; never skip silently.
+6. **PR** into `feat/neo-league-s3-platform` with the output of
+   `bun run gates --report <file>`, a "Review" section (each Cursor finding and
+   what you did, rejected ones with the reason) and a "Known gaps" section.
+7. **Verify report** published with the `Artifact` tool (load
+   `artifact-design` and `artifact-capabilities` first). Capture evidence into
+   `apps/neo-league/.verify-evidence/pr-<n>/` (gitignored) and embed **all** of
+   it in the report:
+   - anything visible: run the app locally (from `apps/neo-league`: `bun sb:start`, `bun dev`), drive
+     the changed screens in headless Chrome (Playwright, `channel: 'chrome'`)
+     and screenshot each state, plus the resulting `nl_*` rows;
+   - always: screenshots of the gate run, tagged test results, the CI checks
+     page and the Cursor review.
+   One card per requirement ID (or per plan item when no ID is touched), each
+   with **at least one screenshot**, a ✓/✗ verdict and a note stored with the
+   `db` capability. A card without a screenshot is not ready: do not publish.
+   Link the report in the PR.
+8. **Fix loop.** Read the verdicts with `ArtifactData` when the user says they
+   are done. For each ✗: fix, rerun step 4, take **new** screenshots for that
+   card, clear its verdict, keep the ✓ cards, republish to the **same URL**
+   and push. Repeat until every card is ✓.
+9. **Merge** only when every card is ✓ and the user agrees.

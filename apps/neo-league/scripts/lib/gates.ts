@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import {
   type CoverageResult,
   checkFeatureMap,
@@ -8,7 +8,7 @@ import {
 
 export const APP_DIR = resolve(import.meta.dirname, '../..');
 export const REPO_ROOT = resolve(APP_DIR, '../..');
-export const DB_DIR = join(REPO_ROOT, 'apps/db');
+export const DB_DIR = APP_DIR;
 
 export type GateName = 'lint' | 'types' | 'arch' | 'unit' | 'features' | 'db';
 export type GateStatus = 'pass' | 'fail' | 'skipped';
