@@ -278,10 +278,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      nl_email_outbox: {
+        Row: {
+          attempts: number;
+          body_html: string;
+          created_at: string;
+          dedupe_key: string;
+          error: string | null;
+          id: string;
+          request_id: number | null;
+          requested_at: string | null;
+          sent_at: string | null;
+          subject: string;
+          template: string;
+          to_email: string;
+        };
+        Insert: {
+          attempts?: number;
+          body_html: string;
+          created_at?: string;
+          dedupe_key: string;
+          error?: string | null;
+          id?: string;
+          request_id?: number | null;
+          requested_at?: string | null;
+          sent_at?: string | null;
+          subject: string;
+          template: string;
+          to_email: string;
+        };
+        Update: {
+          attempts?: number;
+          body_html?: string;
+          created_at?: string;
+          dedupe_key?: string;
+          error?: string | null;
+          id?: string;
+          request_id?: number | null;
+          requested_at?: string | null;
+          sent_at?: string | null;
+          subject?: string;
+          template?: string;
+          to_email?: string;
+        };
+        Relationships: [];
+      };
       nl_event_settings: {
         Row: {
           checkin_closes_at: string;
           checkin_opens_at: string;
+          checkin_place: string;
+          checkin_reminder_at: string;
           commitment_text: string;
           consent_version: string;
           final_locked_at: string | null;
@@ -300,14 +347,18 @@ export type Database = {
           registration_opens_at: string;
           reinstate_until_at: string;
           reveal_at: string;
+          site_url: string;
           universities: string[];
           updated_at: string;
           updated_by: string | null;
           withdraw_deadline_at: string;
+          withdraw_reminder_at: string;
         };
         Insert: {
           checkin_closes_at?: string;
           checkin_opens_at?: string;
+          checkin_place?: string;
+          checkin_reminder_at?: string;
           commitment_text?: string;
           consent_version?: string;
           final_locked_at?: string | null;
@@ -326,14 +377,18 @@ export type Database = {
           registration_opens_at?: string;
           reinstate_until_at?: string;
           reveal_at?: string;
+          site_url?: string;
           universities?: string[];
           updated_at?: string;
           updated_by?: string | null;
           withdraw_deadline_at?: string;
+          withdraw_reminder_at?: string;
         };
         Update: {
           checkin_closes_at?: string;
           checkin_opens_at?: string;
+          checkin_place?: string;
+          checkin_reminder_at?: string;
           commitment_text?: string;
           consent_version?: string;
           final_locked_at?: string | null;
@@ -352,10 +407,12 @@ export type Database = {
           registration_opens_at?: string;
           reinstate_until_at?: string;
           reveal_at?: string;
+          site_url?: string;
           universities?: string[];
           updated_at?: string;
           updated_by?: string | null;
           withdraw_deadline_at?: string;
+          withdraw_reminder_at?: string;
         };
         Relationships: [];
       };
@@ -489,6 +546,36 @@ export type Database = {
           at?: string;
           id?: never;
           topic?: string;
+        };
+        Relationships: [];
+      };
+      nl_login_codes: {
+        Row: {
+          code_hash: string;
+          expires_at: string;
+          id: string;
+          issued_at: string;
+          issued_by: string;
+          used_at: string | null;
+          user_id: string;
+        };
+        Insert: {
+          code_hash: string;
+          expires_at: string;
+          id?: string;
+          issued_at?: string;
+          issued_by: string;
+          used_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          code_hash?: string;
+          expires_at?: string;
+          id?: string;
+          issued_at?: string;
+          issued_by?: string;
+          used_at?: string | null;
+          user_id?: string;
         };
         Relationships: [];
       };
@@ -1398,11 +1485,24 @@ export type Database = {
         };
       };
       nl_admin_export: { Args: { p_kind: string }; Returns: Json };
+      nl_admin_failed_emails: {
+        Args: never;
+        Returns: {
+          attempts: number;
+          created_at: string;
+          error: string;
+          id: string;
+          template: string;
+          to_email: string;
+        }[];
+      };
       nl_admin_final_lock: {
         Args: never;
         Returns: {
           checkin_closes_at: string;
           checkin_opens_at: string;
+          checkin_place: string;
+          checkin_reminder_at: string;
           commitment_text: string;
           consent_version: string;
           final_locked_at: string | null;
@@ -1421,10 +1521,12 @@ export type Database = {
           registration_opens_at: string;
           reinstate_until_at: string;
           reveal_at: string;
+          site_url: string;
           universities: string[];
           updated_at: string;
           updated_by: string | null;
           withdraw_deadline_at: string;
+          withdraw_reminder_at: string;
         };
         SetofOptions: {
           from: '*';
@@ -1454,6 +1556,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      nl_admin_issue_login_code: {
+        Args: { p_email: string; p_reason: string };
+        Returns: string;
       };
       nl_admin_judging_overview: {
         Args: never;
@@ -1641,6 +1747,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      nl_admin_retry_emails: { Args: never; Returns: number };
       nl_admin_reveal_next: {
         Args: { p_from_step: number };
         Returns: {
@@ -1800,6 +1907,8 @@ export type Database = {
         Returns: {
           checkin_closes_at: string;
           checkin_opens_at: string;
+          checkin_place: string;
+          checkin_reminder_at: string;
           commitment_text: string;
           consent_version: string;
           final_locked_at: string | null;
@@ -1818,10 +1927,12 @@ export type Database = {
           registration_opens_at: string;
           reinstate_until_at: string;
           reveal_at: string;
+          site_url: string;
           universities: string[];
           updated_at: string;
           updated_by: string | null;
           withdraw_deadline_at: string;
+          withdraw_reminder_at: string;
         };
         SetofOptions: {
           from: '*';
@@ -2064,6 +2175,23 @@ export type Database = {
         Args: { p_reason?: string; p_team: string };
         Returns: undefined;
       };
+      nl_email_content: {
+        Args: { p_data: Json; p_template: string };
+        Returns: {
+          body_html: string;
+          subject: string;
+        }[];
+      };
+      nl_enqueue_email: {
+        Args: {
+          p_data: Json;
+          p_key: string;
+          p_template: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
+      nl_enqueue_reminders: { Args: never; Returns: undefined };
       nl_event_status: { Args: never; Returns: Json };
       nl_export_data: { Args: { p_kind: string }; Returns: Json };
       nl_feed_lines: {
@@ -2095,6 +2223,7 @@ export type Database = {
         }[];
       };
       nl_freeze_tick: { Args: never; Returns: boolean };
+      nl_html: { Args: { p: string }; Returns: string };
       nl_is_admin: { Args: { p_user?: string }; Returns: boolean };
       nl_is_checkin_staff: { Args: { p_user?: string }; Returns: boolean };
       nl_is_final_locked: { Args: never; Returns: boolean };
@@ -2241,6 +2370,7 @@ export type Database = {
         Args: { p_code: string; p_detail?: string };
         Returns: undefined;
       };
+      nl_redeem_login_code: { Args: { p_code: string }; Returns: string };
       nl_regenerate_invite_code: { Args: never; Returns: string };
       nl_registered_count: { Args: never; Returns: number };
       nl_registration_status: {
@@ -2424,6 +2554,7 @@ export type Database = {
         };
       };
       nl_scores_hidden: { Args: never; Returns: boolean };
+      nl_send_due_emails: { Args: never; Returns: number };
       nl_send_team_request: {
         Args: { p_message?: string; p_team_id?: string; p_user_id?: string };
         Returns: {

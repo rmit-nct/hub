@@ -12,6 +12,7 @@ export const AUTH_COPY = {
   tryAgain: 'Something went wrong. Wait a minute and try again.',
   resent:
     'If this address is waiting for confirmation, we sent the email again. Use the newest one.',
+  codeInvalid: 'This code does not work. Ask an organiser for a new one.',
   passwordRule:
     'At least 8 characters, with at least one letter and one digit.',
 } as const;

@@ -1,5 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { createServerSupabase, type Tables } from '@/shared/db';
+import {
+  createServerSupabase,
+  createServiceSupabase,
+  type Tables,
+} from '@/shared/db';
 import { type ActionResult, toNlError } from '@/shared/errors';
 import type { AuthMethod, ProfileValues } from '../domain';
 
@@ -233,4 +237,40 @@ export async function listAuditLog(limit = 50) {
     .order('id', { ascending: false })
     .limit(limit);
   return data ?? [];
+}
+
+/** R3.checkin.one-time-code: an admin issues a code for one participant. */
+export async function issueLoginCode(
+  email: string,
+  reason: string
+): Promise<ActionResult<string | null>> {
+  const supabase = await createServerSupabase();
+  return rpcResult(
+    supabase.rpc('nl_admin_issue_login_code', {
+      p_email: email,
+      p_reason: reason,
+    })
+  );
+}
+
+/**
+ * Uses a one-time code and starts a session for its owner: the database
+ * marks the code used and returns the account's email; the service role
+ * makes a sign-in link for it, verified at once (it is never emailed).
+ */
+export async function signInWithLoginCode(code: string): Promise<boolean> {
+  const service = createServiceSupabase();
+  const { data: email, error } = await service.rpc('nl_redeem_login_code', {
+    p_code: code,
+  });
+  if (error || !email) return false;
+  const { data: link, error: linkError } =
+    await service.auth.admin.generateLink({ type: 'magiclink', email });
+  if (linkError || !link.properties?.hashed_token) return false;
+  const supabase = await createServerSupabase();
+  const { error: verifyError } = await supabase.auth.verifyOtp({
+    token_hash: link.properties.hashed_token,
+    type: 'magiclink',
+  });
+  return !verifyError;
 }

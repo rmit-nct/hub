@@ -25,7 +25,7 @@ jobs:
   gates:
     name: Gates & Evidence Report
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash
@@ -57,6 +57,24 @@ jobs:
       - name: Prove the gates catch violations
         working-directory: apps/neo-league
         run: bun run gates:selftest --require-db | tee "$RUNNER_TEMP/selftest.log"
+
+      - name: Install Chromium for the end-to-end flows
+        working-directory: apps/neo-league
+        run: bunx playwright install --with-deps chromium
+
+      - name: End-to-end flows (sign in, submit, score, board, one-time code)
+        working-directory: apps/neo-league
+        run: bun e2e
+
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neo-league-playwright-report
+          path: |
+            apps/neo-league/playwright-report
+            apps/neo-league/test-results
+          retention-days: 7
 
       - name: Publish Evidence Report
         if: always()

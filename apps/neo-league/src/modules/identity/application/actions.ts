@@ -117,6 +117,27 @@ export async function updateSettings(
       .map((s) => s.trim())
       .filter(Boolean);
   }
+  const place = form.get('checkin_place');
+  if (typeof place === 'string' && place.trim()) {
+    patch.checkin_place = place.trim();
+  }
   const r = await repo.updateSettings(patch, String(form.get('reason') ?? ''));
   return toFormState(r, 'Settings saved.');
+}
+
+/** R3.checkin.one-time-code: the code is shown once, in this reply only. */
+export async function issueLoginCodeAction(
+  _prev: FormState,
+  form: FormData
+): Promise<FormState> {
+  const r = await repo.issueLoginCode(
+    String(form.get('email') ?? ''),
+    String(form.get('reason') ?? '')
+  );
+  if (!r.ok || !r.data) return toFormState(r, '');
+  const code = `${r.data.slice(0, 4)}-${r.data.slice(4)}`;
+  return {
+    status: 'ok',
+    message: `One-time code: ${code}. Read it to the participant now; it is not shown again. It works once, for 30 minutes, on the sign-in page.`,
+  };
 }

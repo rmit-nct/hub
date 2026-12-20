@@ -13,6 +13,7 @@ import {
   requestPasswordReset,
   resendConfirmationEmail,
   setNewPassword,
+  signInWithCode,
   signInWithEmail,
   signUpWithEmail,
 } from '../application/email-auth';
@@ -276,5 +277,36 @@ export function NewPasswordForm({ first = false }: { first?: boolean }) {
         {pending ? 'Saving…' : first ? 'Save password' : 'Save new password'}
       </Button>
     </form>
+  );
+}
+
+/** R3.checkin.one-time-code: a code from an organiser on Hackathon Day. */
+export function LoginCodeForm() {
+  const [state, action, pending] = useActionState(signInWithCode, INITIAL);
+  return (
+    <details className="group text-sm">
+      <summary className="cursor-pointer text-muted-foreground underline">
+        Got a one-time code from an organiser?
+      </summary>
+      <form action={action} className="mt-3 flex flex-col gap-3" noValidate>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="auth-code">One-time code</Label>
+          <Input
+            id="auth-code"
+            name="code"
+            required
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="ABCD-EFGH"
+            className="font-mono uppercase tracking-widest"
+          />
+        </div>
+        <FormMessage state={state} />
+        <Button type="submit" variant="outline" disabled={pending}>
+          {pending ? 'Signing in…' : 'Sign in with the code'}
+        </Button>
+      </form>
+    </details>
   );
 }

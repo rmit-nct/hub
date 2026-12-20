@@ -234,6 +234,9 @@ select pg_temp.remote('b', 'reset role;');
 
 -- ------------------------------------------------ R4.submit.up-to-three: two phones take the last attempt
 select pg_temp.remote('setup', $s$
+  -- Later checkpoints out of the way first, whatever a local run left behind.
+  update public.nl_checkpoints set opens_at = '2100-01-01'::timestamptz + (case key when 'cp2' then 2 else 4 end) * interval '1 day',
+    closes_at = '2100-01-01'::timestamptz + (case key when 'cp2' then 3 else 5 end) * interval '1 day' where key <> 'cp1';
   update public.nl_checkpoints set opens_at = now() - interval '1 hour', closes_at = now() + interval '1 day' where key = 'cp1';
 $s$);
 create or replace function pg_temp.sid() returns text language sql as $$

@@ -5,10 +5,12 @@ import { AdminDashboard, getAdminDashboard } from '@/modules/event-control';
 import {
   getAdminIdentityData,
   getSettings,
+  LoginCodeIssueForm,
   SettingsForm,
   StaffInviteForm,
 } from '@/modules/identity';
 import { AdminMatching, adminMatching } from '@/modules/matching';
+import { FailedEmails, getFailedEmails } from '@/modules/notifications';
 import {
   AdminTeamsTable,
   adminListTeams,
@@ -21,7 +23,7 @@ import { LiveRefresh, PageHeader } from '@/shared/ui';
 export const metadata: Metadata = { title: 'Admin console' };
 
 export default async function AdminPage() {
-  const [identity, settings, teams, status, matching, dashboard] =
+  const [identity, settings, teams, status, matching, dashboard, emails] =
     await Promise.all([
       getAdminIdentityData(),
       getSettings(),
@@ -29,6 +31,7 @@ export default async function AdminPage() {
       registrationStatus(),
       adminMatching(),
       getAdminDashboard(),
+      getFailedEmails(),
     ]);
   return (
     <div className="flex flex-col gap-10">
@@ -47,6 +50,22 @@ export default async function AdminPage() {
           <AdminDashboard data={dashboard} />
         </Section>
       ) : null}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Section
+          title="Failed emails"
+          description="Emails are sent within a minute; the ones that failed are listed here."
+        >
+          <FailedEmails rows={emails ?? []} />
+        </Section>
+        <Section
+          title="One-time login code"
+          description="Hackathon Day only, for a participant who cannot sign in. Works once, for 30 minutes."
+        >
+          <div className="rounded-xl border bg-card p-5 shadow-sm">
+            <LoginCodeIssueForm />
+          </div>
+        </Section>
+      </div>
       <Section
         title={`Teams (${teams.length})`}
         description="Open a team to change members, the captain or its status."
@@ -105,6 +124,7 @@ export default async function AdminPage() {
             <SettingsForm
               maxTeams={settings.max_teams}
               universities={settings.universities}
+              checkinPlace={settings.checkin_place}
             />
           </div>
         </Section>
