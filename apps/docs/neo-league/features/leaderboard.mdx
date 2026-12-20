@@ -8,22 +8,22 @@ Module: `leaderboard`. Freeze, Reveal, movement arrows, the event feed,
 countdown and Realtime are specified in Phase 3.
 
 ## R7.board.admin — Admins see the live board
-status: draft
+status: approved
 
 Given an admin opens the leaderboard page
 Then they see every ranked team with rank, CP1, CP2, CP3 judge scores (or pending), Speed Points per checkpoint with rank 1st–5th, revocation markers, total and a "Top 5 – Advancing" line
 And the page refreshes by itself at least every 5 seconds
 
 ## R7.board.own-scores — Teams see their own scores
-status: draft
+status: approved
 
 Given a member of a ranked team
 When they open the Scores page
 Then they see their Speed Points per checkpoint, each checkpoint's judge score once the judge has scored (D20), their total and their current rank
-And they never see individual judge scores, sub-criteria, flags or other teams' details beyond the public board
+And they never see sub-criteria, flags, the judge's name or other teams' details beyond the public board
 
 ## R7.board.display — Basic Hallway Display on a secret URL
-status: draft
+status: approved
 
 Given the display URL with its secret token
 When it is opened on a screen without signing in
