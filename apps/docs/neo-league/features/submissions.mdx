@@ -10,7 +10,7 @@ submissions per checkpoint (the last counts), CP1 is a PDF only, CP3 adds a
 description and an optional flow PDF.
 
 ## R4.submit.gate — Only checked-in teams submit, inside the window
-status: draft
+status: approved
 
 Given a member of a registered team
 When the team is not Checked-in, or the checkpoint is not open
@@ -19,7 +19,7 @@ When the team is Checked-in and the checkpoint is open
 Then any member may submit for the team (D15)
 
 ## R4.submit.up-to-three — Up to three submissions per checkpoint; the last one counts
-status: draft
+status: approved
 
 Given a team on an open checkpoint
 When a member clicks Submit
@@ -30,7 +30,7 @@ When the team has already submitted three times for that checkpoint
 Then a further attempt is refused (NL_SUBMISSION_LIMIT), even when two members press at the same moment from two phones
 
 ## R4.submit.timestamp — Official timestamp and submitter
-status: draft
+status: approved
 
 Given a submission is stored
 Then it records the server time of that submission (microseconds, shown to the second, Vietnam time) and the submitting member
@@ -38,7 +38,7 @@ And every member of the team sees who submitted and when
 And the browser cannot set either value
 
 ## R4.submit.cp1 — CP1 Problem Statement is one PDF
-status: draft
+status: approved
 
 Given the CP1 form (D16)
 When the team uploads a file
@@ -47,7 +47,7 @@ When the file fails a check, or no file is attached
 Then it cannot be submitted (NL_NOT_A_PDF / NL_FILE_TOO_LARGE / NL_FIELD_REQUIRED:file)
 
 ## R4.submit.cp2 — CP2 Pitch Deck is a PDF of 5+ pages and at most 20 MB
-status: draft
+status: approved
 
 Given the CP2 form
 When the team uploads a file
@@ -57,7 +57,7 @@ When the file fails a check
 Then it cannot be submitted (NL_NOT_A_PDF / NL_TOO_FEW_PAGES / NL_FILE_TOO_LARGE)
 
 ## R4.submit.cp3 — CP3 demo URL is checked; unreachable means no Speed Points
-status: draft
+status: approved
 
 Given the CP3 form with a demo URL, a list of AI tools used, a description of how to use the website (100–300 words) and an optional PDF showing the website's flow (at most 20 MB) (D17)
 When the team checks the URL
@@ -71,14 +71,14 @@ When the description has fewer than 100 or more than 300 words
 Then the form shows the live word count, Submit is disabled, and the server refuses it too (NL_WORD_COUNT:description)
 
 ## R4.submit.files-private — Submission files are private
-status: draft
+status: approved
 
 Given a PDF stored for CP1, CP2 or CP3
 Then only the team's members, the judges assigned to that submission and admins can open it, through a link that expires within minutes
 And other participants, other judges and anonymous visitors cannot read it (Storage RLS)
 
 ## R4.submit.status — The team sees all checkpoints at a glance
-status: draft
+status: approved
 
 Given a member opens the Submissions page on Hackathon Day
 Then each checkpoint shows one of: not open yet, open (with closing time), submitted (time, submitter, validity, Speed Points rank, and "submitted X of 3 times" with the earlier submissions), or missed

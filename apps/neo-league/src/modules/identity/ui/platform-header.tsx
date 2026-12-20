@@ -7,6 +7,7 @@ const PARTICIPANT_LINKS = [
   { href: '/team', label: 'My team' },
   { href: '/finder', label: 'Team Finder' },
   { href: '/match', label: 'Matching' },
+  { href: '/submissions', label: 'Submissions' },
   { href: '/profile', label: 'Profile' },
 ];
 

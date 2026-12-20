@@ -36,6 +36,7 @@
     "@vercel/speed-insights": "^2.0.0",
     "framer-motion": "^12.42.2",
     "next": "^16.2.10",
+    "pdf-lib": "1.17.1",
     "qrcode-generator": "2.0.4",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",

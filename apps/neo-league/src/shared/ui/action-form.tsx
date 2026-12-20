@@ -41,6 +41,10 @@ interface Props {
   variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost';
   size?: 'default' | 'sm';
   className?: string;
+  /** Keeps the submit button disabled (e.g. until a file passed its checks). */
+  disabled?: boolean;
+  /** Called after the server action answered ok. */
+  onDone?: () => void;
 }
 
 /** A form posting to a server action, with an optional confirmation dialog. */
@@ -53,8 +57,17 @@ export function ActionForm({
   variant,
   size,
   className,
+  disabled,
+  onDone,
 }: Props) {
-  const [state, formAction, pending] = useActionState(action, IDLE_FORM);
+  const [state, formAction, pending] = useActionState(
+    async (prev: FormState, form: FormData) => {
+      const next = await action(prev, form);
+      if (next.status === 'ok') onDone?.();
+      return next;
+    },
+    IDLE_FORM
+  );
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
@@ -77,7 +90,12 @@ export function ActionForm({
     >
       {children}
       <div>
-        <Button type="submit" variant={variant} size={size} disabled={pending}>
+        <Button
+          type="submit"
+          variant={variant}
+          size={size}
+          disabled={pending || disabled}
+        >
           {pending ? 'Working…' : submitLabel}
         </Button>
       </div>

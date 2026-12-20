@@ -36,3 +36,22 @@ export async function createServerSupabase(): Promise<NlSupabase> {
     },
   });
 }
+
+/**
+ * Server-only client with the service role key, for the few calls the
+ * browser must never make itself (nl_submit_checkpoint records a submission
+ * with validity checks the server ran). Never import it in client code.
+ */
+export function createServiceSupabase(): NlSupabase {
+  const { url } = supabaseEnv();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) {
+    throw new Error(
+      'SUPABASE_SERVICE_ROLE_KEY must be set on the server (see apps/neo-league/.env.example).'
+    );
+  }
+  return createServerClient<Database>(url, key, {
+    cookies: { getAll: () => [], setAll: () => {} },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}

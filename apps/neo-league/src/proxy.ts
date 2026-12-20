@@ -22,5 +22,7 @@ export const config = {
     '/admin/:path*',
     '/judge',
     '/checkin',
+    '/submissions',
+    '/files/:path*',
   ],
 };
