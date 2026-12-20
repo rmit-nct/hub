@@ -27,7 +27,8 @@ begin
   end if;
   if now() <= (select checkin_closes_at from public.nl_event_settings where id = 1)
      or v_team.status <> 'registered'
-     or exists (select 1 from public.nl_checkins c where c.team_id = p_team_id and c.undone_at is null) then
+     or exists (select 1 from public.nl_checkins c where c.team_id = p_team_id and c.undone_at is null)
+     or exists (select 1 from public.nl_submissions s where s.team_id = p_team_id and s.current_version_id is not null) then
     perform public.nl_raise('NL_NOT_NO_SHOW');
   end if;
   update public.nl_teams set status = 'no_show', no_show_at = now(), no_show_by = v_admin,
@@ -62,6 +63,42 @@ left join public.nl_score_overrides o on o.submission_id = s.id
 left join public.nl_v_speed_points sp on sp.submission_id = s.id
 where t.status::text in ('registered', 'no_show');
 
+-- After the Lock, the only status change on a ranked team is registered →
+-- no_show (D31); a no-show cannot then be disqualified or reinstated.
+create or replace function public.nl_refuse_status_when_locked()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if public.nl_is_final_locked()
+     and (old.status::text in ('registered', 'no_show') or new.status::text in ('registered', 'no_show'))
+     and not (old.status::text = 'registered' and new.status::text = 'no_show') then
+    perform public.nl_raise('NL_FINAL_LOCKED');
+  end if;
+  return new;
+end;
+$$;
+
+-- A no-show keeps its team number, so later teams are not renumbered.
+create or replace function public.nl_team_numbers()
+returns table (team_id uuid, team_no int)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select t.id, (row_number() over (order by t.registered_at, t.created_at, t.id))::int
+  from public.nl_teams t
+  where t.status::text in ('registered', 'disqualified', 'withdrawn', 'no_show')
+    and t.registered_at is not null;
+$$;
+
+-- An alert about panels clears as soon as a judge is put on the panel.
+create trigger nl_tick_panels after insert or update or delete on public.nl_judge_panels
+  for each statement execute function public.nl_tick_trigger('admin');
+
 -- ---------------------------------------------------------------- dashboard
 
 -- R8.admin.dashboard + R8.admin.capacity-alerts (D33).
@@ -77,7 +114,6 @@ declare
   v_alerts jsonb := '[]'::jsonb;
   v_r record;
 begin
-  perform public.nl_assign_due();
   if v_registered >= 40 then
     v_alerts := v_alerts || jsonb_build_object('kind', 'full', 'text', 'Registration is full: 40 teams are registered.');
   elsif v_registered >= 35 then
@@ -87,6 +123,7 @@ begin
   for v_r in
     select s.checkpoint_key, a.panel_no, count(*) as n
     from public.nl_judge_assignments a join public.nl_submissions s on s.id = a.submission_id
+    where s.current_version_id is not null
     group by 1, 2 having count(*) > 8
     order by 1, 2
   loop
@@ -242,16 +279,22 @@ create table public.nl_export_snapshots (
   data jsonb not null
 );
 
+-- Built only when the label is new, so the job costs nothing once taken.
 create function public.nl_take_snapshot(p_label text)
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
 as $$
+begin
+  if exists (select 1 from public.nl_export_snapshots s where s.label = p_label) then
+    return;
+  end if;
   insert into public.nl_export_snapshots (label, data)
   select p_label, jsonb_object_agg(k, public.nl_export_data(k))
   from unnest(array['registrations', 'guest_list', 'checkins', 'submissions', 'judge_scores', 'leaderboard']) k
   on conflict (label) do nothing;
+end;
 $$;
 
 -- R8.export.snapshots: after each checkpoint closes and at the Final Lock
@@ -267,6 +310,9 @@ declare
   v_s public.nl_event_settings;
 begin
   select * into v_s from public.nl_event_settings where id = 1;
+  if now() < v_s.checkin_opens_at or now() > v_s.checkin_closes_at + interval '1 day' then
+    return;
+  end if;
   for v_cp in select * from public.nl_checkpoints where closes_at <= now()
                 and closes_at >= v_s.checkin_opens_at order by key loop
     perform public.nl_take_snapshot(v_cp.key::text || '-closed');

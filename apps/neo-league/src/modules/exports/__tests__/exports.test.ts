@@ -18,16 +18,21 @@ describe('CSV exports', () => {
       `"'=HYPERLINK(""x"")"`
     );
     expect(toCsv(['a'], [[-3.5]])).toContain('-3.5');
+    expect(toCsv(['a'], [['\t=1+1']])).toContain(`'\t=1+1`);
   });
 
   it('[R8.export.csv] any text round-trips through quoting', () => {
+    // A minimal RFC 4180 reader for one cell.
+    const read = (cellText: string) =>
+      cellText.startsWith('"')
+        ? cellText.slice(1, -1).replace(/""/g, '"')
+        : cellText;
     fc.assert(
       fc.property(fc.string(), (s) => {
-        const line =
-          toCsv(['x'], [[s]])
-            .slice(1)
-            .split('\r\n')[1] ?? '';
-        if (!/[",\n\r]/.test(s) && !/^[=+\-@]/.test(s)) expect(line).toBe(s);
+        const body = toCsv(['x'], [[s]]).slice(1);
+        const cellText = body.slice('x\r\n'.length, -2);
+        const guarded = /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s);
+        expect(read(cellText)).toBe(guarded ? `'${s}` : s);
       })
     );
   });

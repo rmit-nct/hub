@@ -48,9 +48,12 @@ export function isExportKind(value: unknown): value is ExportKind {
 function cell(value: unknown): string {
   if (value === null || value === undefined) return '';
   const text = typeof value === 'string' ? value : String(value);
-  // Quote when needed; a leading = + - @ would run as a formula in Excel.
+  // Quote when needed; a leading = + - @ tab or CR would run as a formula
+  // in Excel or Sheets (OWASP CSV injection).
   const safe =
-    /^[=+\-@]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
+    /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)
+      ? `'${text}`
+      : text;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 

@@ -105,8 +105,10 @@ export function toEventLocalInput(iso: string): string {
 
 /** "2027-04-17-1730" in Vietnam time, for file names. */
 export function fileStamp(at: Date = now()): string {
-  return toEventLocalInput(at.toISOString())
-    .slice(0, 16)
-    .replace('T', '-')
-    .replace(':', '');
+  return fileStampOf(at.toISOString());
+}
+
+/** The same for a stored time. */
+export function fileStampOf(iso: string): string {
+  return toEventLocalInput(iso).slice(0, 16).replace('T', '-').replace(':', '');
 }

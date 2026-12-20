@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(26);
+select plan(34);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -12,6 +12,7 @@ create or replace function pg_temp.admin() returns uuid language sql security de
 select pg_temp.nl_day_teams(12);
 create or replace function pg_temp.member(p_team text) returns uuid language sql security definer as $$
   select user_id from public.nl_team_members where team_id = pg_temp.nl_team_id(p_team) and member_role = 'captain' $$;
+create or replace function pg_temp.uid(p_email text) returns uuid language sql security definer as $$ select id from auth.users where email = p_email $$;
 create or replace function pg_temp.dash() returns jsonb language sql as $$ select public.nl_admin_dashboard() $$;
 
 -- ------------------------------------------------ R8.admin.dashboard
@@ -46,6 +47,7 @@ select pg_temp.nl_five_judges();
 update public.nl_teams set status = 'registered' where name in ('T11', 'T12');
 select pg_temp.nl_version(name, 'cp1', now() - interval '3 hours') from public.nl_teams where status = 'registered' order by name limit 40;
 select pg_temp.nl_day_over();
+select public.nl_assign_due();
 select pg_temp.nl_as(pg_temp.admin());
 select is((select count(*)::int from jsonb_array_elements(pg_temp.dash() -> 'alerts') a where a ->> 'kind' = 'judge_load'), 0,
   '[R8.admin.capacity-alerts] 40 teams over 5 judges (8 each) raise no judge alert');
@@ -70,6 +72,8 @@ select is((select count(*)::int from jsonb_array_elements(pg_temp.dash() -> 'ale
 -- ------------------------------------------------ R8.admin.no-show
 select pg_temp.nl_as_postgres();
 delete from public.nl_checkins where team_id = pg_temp.nl_team_id('T05');
+delete from public.nl_judge_assignments where submission_id in (select id from public.nl_submissions where team_id = pg_temp.nl_team_id('T05'));
+delete from public.nl_submissions where team_id = pg_temp.nl_team_id('T05');
 select pg_temp.nl_as(pg_temp.admin());
 select is(pg_temp.nl_err(format('select public.nl_admin_mark_no_show(%L, %L)', pg_temp.nl_team_id('T05'), 'did not come')), 'NL_NOT_NO_SHOW',
   '[R8.admin.no-show] a team cannot be marked before Hackathon Day has ended');
@@ -78,6 +82,12 @@ update public.nl_event_settings set checkin_opens_at = now() - interval '2 days'
 select pg_temp.nl_as(pg_temp.admin());
 select is(pg_temp.nl_err(format('select public.nl_admin_mark_no_show(%L, %L)', pg_temp.nl_team_id('T04'), 'did not come')), 'NL_NOT_NO_SHOW',
   '[R8.admin.no-show] a team that checked in cannot be marked');
+select pg_temp.nl_as_postgres();
+update public.nl_checkins set undone_at = now(), undo_reason = 'test' where team_id = pg_temp.nl_team_id('T06');
+select pg_temp.nl_version('T06', 'cp1', now() - interval '30 hours');
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.nl_err(format('select public.nl_admin_mark_no_show(%L, %L)', pg_temp.nl_team_id('T06'), 'check-in undone')), 'NL_NOT_NO_SHOW',
+  '[R8.admin.no-show] nor a team that submitted work, even if its check-in was undone');
 select is(pg_temp.nl_err(format('select public.nl_admin_mark_no_show(%L, %L)', pg_temp.nl_team_id('T05'), 'did not come')), 'ok',
   '[R8.admin.no-show] after the day, a registered team that never checked in is marked No-show');
 select is((select status::text || '|' || no_show_reason from public.nl_teams where name = 'T05'), 'no_show|did not come',
@@ -96,11 +106,22 @@ select ok((select count(*) >= 6 from public.nl_audit_log where action = 'export.
 select pg_temp.nl_as(pg_temp.member('T01'));
 select is(pg_temp.nl_err($$select public.nl_admin_export('registrations')$$), 'NL_NOT_ADMIN',
   '[R8.export.csv] a participant cannot create an export');
+select pg_temp.nl_as_postgres();
+insert into public.nl_staff (user_id, role) values (pg_temp.nl_user('judge-x@gmail.com'), 'judge'), (pg_temp.nl_user('door-x@gmail.com'), 'checkin');
+select pg_temp.nl_as(pg_temp.uid('judge-x@gmail.com'));
+select is(pg_temp.nl_err($$select public.nl_admin_export('judge_scores')$$), 'NL_NOT_ADMIN', '[R8.export.csv] nor can a judge');
+select pg_temp.nl_as(pg_temp.uid('door-x@gmail.com'));
+select is(pg_temp.nl_err($$select public.nl_admin_export('guest_list')$$), 'NL_NOT_ADMIN', '[R8.export.csv] nor check-in staff');
 
 -- ------------------------------------------------ R8.export.snapshots
 select pg_temp.nl_as_postgres();
+update public.nl_event_settings set checkin_opens_at = now() + interval '1 hour', checkin_closes_at = now() + interval '12 hours' where id = 1;
+select public.nl_snapshot_tick();
+select is((select count(*)::int from public.nl_export_snapshots), 0, '[R8.export.snapshots] nothing is saved before Hackathon Day');
 update public.nl_event_settings set checkin_opens_at = now() - interval '12 hours', checkin_closes_at = now() + interval '1 hour' where id = 1;
 select public.nl_snapshot_tick();
+select public.nl_snapshot_tick();
+select is((select count(*)::int from public.nl_export_snapshots), 3, '[R8.export.snapshots] running the job again saves nothing twice');
 select pg_temp.nl_as(pg_temp.admin());
 select is((select string_agg(label, ',' order by label) from public.nl_admin_snapshots()), 'cp1-closed,cp2-closed,cp3-closed',
   '[R8.export.snapshots] a full snapshot is saved for each checkpoint that closed on Hackathon Day');
@@ -112,6 +133,12 @@ select public.nl_snapshot_tick();
 select pg_temp.nl_as(pg_temp.admin());
 select ok((select count(*) = 1 from public.nl_admin_snapshots() where label = 'final-lock'),
   '[R8.export.snapshots] and one when the results are locked');
+select pg_temp.nl_as(pg_temp.uid('judge-x@gmail.com'));
+select is(pg_temp.nl_err('select count(*) from public.nl_admin_snapshots()'), 'NL_NOT_ADMIN', '[R8.export.snapshots] staff who are not admins cannot list them');
+select is(pg_temp.nl_err('select public.nl_admin_snapshot_export(1, ''guest_list'')'), 'NL_NOT_ADMIN', '[R8.export.snapshots] or download them');
+select pg_temp.nl_as_postgres();
+select is(pg_temp.nl_err($$update public.nl_teams set status = 'disqualified' where name = 'T05'$$), 'NL_FINAL_LOCKED',
+  '[R8.admin.no-show] after the Lock a no-show cannot be disqualified (it would leave the board)');
 select pg_temp.nl_as(pg_temp.member('T01'));
 select is(pg_temp.nl_err('select count(*) from public.nl_export_snapshots'), 'permission denied for table nl_export_snapshots',
   '[R8.export.snapshots] nobody else can read the snapshots');
