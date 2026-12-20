@@ -1,11 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { hackathonDay, pdf, signIn, sql } from './fixtures';
+import { hackathonDay, pdf, restore, signIn, sql } from './fixtures';
 
 // One Hackathon Day, in order: sign in, submit, score, see the board.
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
   await hackathonDay();
+});
+
+test.afterAll(() => {
+  restore();
 });
 
 test('[R1.auth.email-sign-in] a participant signs in and sees their team', async ({

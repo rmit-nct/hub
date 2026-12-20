@@ -64,7 +64,7 @@ jobs:
 
       - name: End-to-end flows (sign in, submit, score, board, one-time code)
         working-directory: apps/neo-league
-        run: bun e2e
+        run: set -o pipefail; bun e2e | tee "$RUNNER_TEMP/e2e.log"
 
       - name: Keep the Playwright report
         if: failure()
@@ -87,5 +87,13 @@ jobs:
             echo
             if [ -f "$RUNNER_TEMP/selftest.log" ]; then
               sed -n '/^## Gate self-test/,$p' "$RUNNER_TEMP/selftest.log"
+            fi
+            if [ -f "$RUNNER_TEMP/e2e.log" ]; then
+              echo
+              echo "## End-to-end flows (Playwright)"
+              echo
+              echo '```'
+              grep -E '✓|✘|passed|failed|flaky' "$RUNNER_TEMP/e2e.log"
+              echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"

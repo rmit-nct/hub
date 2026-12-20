@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(33);
+select plan(39);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -79,25 +79,49 @@ select ok((select bool_and(body_html !~ '[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}-?[
 select is(public.nl_send_due_emails(), 0, '[R9.notify.outbox] without the Resend key in Vault (local and test) nothing is sent');
 select is((select count(*)::int from public.nl_email_outbox where request_id is not null), 0, '[R9.notify.outbox] and no request is made');
 select vault.create_secret('re_test_key', 'resend_api_key');
-select ok(public.nl_send_due_emails() > 0, '[R9.notify.outbox] with the key, waiting emails are sent');
-select is((select count(*)::int from public.nl_email_outbox where request_id is not null and attempts = 1),
-  (select count(*)::int from public.nl_email_outbox), '[R9.notify.outbox] each email gets one request');
-select is(public.nl_send_due_emails(), 0, '[R9.notify.outbox] running the job again before an answer sends nothing twice');
+select is(public.nl_send_due_emails(), 1, '[R9.notify.outbox] with the key, one waiting email is sent per run (within Resend''s rate limit)');
+select public.nl_send_due_emails() from generate_series(1, 3);
+select is((select count(*)::int from public.nl_email_outbox where request_id is not null), 4, '[R9.notify.outbox] each run sends the next one');
+select is((select max(attempts) from public.nl_email_outbox), 1, '[R9.notify.outbox] no email is requested twice while waiting for an answer');
 select ok((select bool_and((r.headers ->> 'Idempotency-Key') = o.id::text) from public.nl_email_outbox o join net.http_request_queue r on r.id = o.request_id),
   '[R9.notify.outbox] every request carries the email id as the idempotency key');
--- Answers: one accepted, one refused.
-create temp table two as select id, request_id from public.nl_email_outbox order by created_at limit 2;
+-- Answers: accepted, refused, busy, and one lost.
+create temp table four as select id, request_id, row_number() over (order by created_at) n from public.nl_email_outbox where request_id is not null;
 delete from net.http_request_queue;
-insert into net._http_response (id, status_code, content) select request_id, 200, '{"id":"x"}' from two order by id limit 1;
-insert into net._http_response (id, status_code, content) select request_id, 422, '{"message":"invalid to"}' from two order by id desc limit 1;
 delete from vault.secrets where name = 'resend_api_key';
+insert into net._http_response (id, status_code, content) select request_id, 200, '{"id":"x"}' from four where n = 1;
+insert into net._http_response (id, status_code, content) select request_id, 422, '{"message":"invalid to"}' from four where n = 2;
+insert into net._http_response (id, status_code, content) select request_id, 429, '{"message":"slow down"}' from four where n = 3;
+update public.nl_email_outbox set requested_at = now() - interval '6 minutes' where id = (select id from four where n = 4);
 select public.nl_send_due_emails();
 select is((select count(*)::int from public.nl_email_outbox where sent_at is not null), 1, '[R9.notify.outbox] the send time is stored');
-select is((select error from public.nl_email_outbox where id = (select id from two order by id desc limit 1)), 'HTTP 422: {"message":"invalid to"}',
-  '[R9.notify.outbox] the error is stored');
+select is((select error || '|' || (failed_at is not null) from public.nl_email_outbox where id = (select id from four where n = 2)), 'HTTP 422: {"message":"invalid to"}|true',
+  '[R9.notify.outbox] a refusal is stored and final');
+select is((select (failed_at is null and request_id is null)::text from public.nl_email_outbox where id = (select id from four where n = 3)), 'true',
+  '[R9.notify.outbox] a busy answer (429) is tried again');
+select is((select error || '|' || (request_id is null) from public.nl_email_outbox where id = (select id from four where n = 4)), 'No answer from Resend|true',
+  '[R9.notify.outbox] a request with no answer after 5 minutes is tried again, never stuck');
 select pg_temp.nl_as(pg_temp.admin());
 select is((select count(*)::int from public.nl_admin_failed_emails()), 1, '[R9.notify.outbox] admins see failed emails');
 select is(public.nl_admin_retry_emails(), 1, '[R9.notify.outbox] and can retry them');
+select pg_temp.nl_as_postgres();
+
+-- D34: moving the reminder after it went out sends nothing again.
+update public.nl_event_settings set withdraw_deadline_at = now() + interval '3 days', withdraw_reminder_at = now() - interval '1 day' where id = 1;
+select public.nl_enqueue_reminders();
+create temp table rem as select count(*)::int n from public.nl_email_outbox where template = 'withdraw_reminder';
+update public.nl_event_settings set withdraw_reminder_at = now() - interval '2 hours' where id = 1;
+select public.nl_enqueue_reminders();
+select is((select count(*)::int from public.nl_email_outbox where template = 'withdraw_reminder'), (select n from rem),
+  '[R3.notify.withdraw-reminders] one reminder only, even if an admin moves its time afterwards');
+
+-- R3.withdraw.email-members when an admin withdraws the team.
+select pg_temp.nl_as(pg_temp.admin());
+select public.nl_admin_withdraw_team(pg_temp.nl_team_id('T03'), 'organiser decision');
+select pg_temp.nl_as_postgres();
+select is((select count(*)::int from public.nl_email_outbox where template = 'team_withdrawn' and body_html like '%T03 was withdrawn%'), 3,
+  '[R3.withdraw.email-members] members are emailed when an admin withdraws the team too');
+update public.nl_teams set status = 'registered', withdrawn_at = null, withdrawn_by = null where name = 'T03';
 
 -- ------------------------------------------------ R3.checkin.one-time-code
 select pg_temp.nl_as_postgres();
@@ -130,7 +154,22 @@ select is(pg_temp.nl_err(format('select public.nl_redeem_login_code(%L)', (selec
 select is(pg_temp.nl_err($$select public.nl_redeem_login_code('ZZZZZZZZ')$$), 'NL_CODE_INVALID',
   '[R3.checkin.one-time-code] a wrong code gets the same single message');
 select pg_temp.nl_as_postgres();
-select is((select string_agg(action, ',' order by id) from public.nl_audit_log where action like 'login_code.%'), 'login_code.issue,login_code.use',
+truncate codes;
+select pg_temp.nl_as(pg_temp.admin());
+insert into codes select public.nl_admin_issue_login_code(pg_temp.email(pg_temp.member('T04')), 'lost phone');
+select pg_temp.nl_as_postgres();
+update public.nl_login_codes set expires_at = now() - interval '1 second' where user_id = pg_temp.member('T04');
+select pg_temp.nl_as_server();
+select is(pg_temp.nl_err(format('select public.nl_redeem_login_code(%L)', (select code from codes))), 'NL_CODE_INVALID',
+  '[R3.checkin.one-time-code] a code no longer works after 30 minutes');
+select pg_temp.nl_as_postgres();
+update public.nl_login_codes set expires_at = now() + interval '10 minutes' where user_id = pg_temp.member('T04');
+update public.nl_event_settings set checkin_closes_at = now() - interval '1 second' where id = 1;
+select pg_temp.nl_as_server();
+select is(pg_temp.nl_err(format('select public.nl_redeem_login_code(%L)', (select code from codes))), 'NL_CODE_INVALID',
+  '[R3.checkin.one-time-code] nor once Hackathon Day is over');
+select pg_temp.nl_as_postgres();
+select is((select string_agg(action, ',' order by id) from public.nl_audit_log where action like 'login_code.%' and target_id = pg_temp.member('T03')::text), 'login_code.issue,login_code.use',
   '[R3.checkin.one-time-code] issuing and using a code are both audited');
 
 select * from finish();

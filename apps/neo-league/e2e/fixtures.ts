@@ -18,7 +18,7 @@ export function sql(query: string): string {
     'docker',
     [
       'exec',
-      'supabase_db_neo-league',
+      process.env.NL_DB_CONTAINER ?? 'supabase_db_neo-league',
       'psql',
       '-U',
       'postgres',
@@ -58,10 +58,52 @@ export async function pdf(pages: number): Promise<Buffer> {
   return Buffer.from(await doc.save());
 }
 
+// Settings and checkpoint times the flows change, restored afterwards so
+// the shared local database is left as it was.
+const SETTINGS = [
+  'registration_opens_at',
+  'registration_closes_at',
+  'finder_opens_at',
+  'finder_closes_at',
+  'withdraw_deadline_at',
+  'registration_closed_processed_at',
+  'qr_visible_from',
+  'checkin_opens_at',
+  'checkin_closes_at',
+  'final_locked_at',
+];
+const FAR_CHECKPOINTS = `update nl_checkpoints
+  set opens_at = '2100-01-01'::timestamptz + (case key when 'cp1' then 0 when 'cp2' then 2 else 4 end) * interval '1 day',
+    closes_at = '2100-01-01'::timestamptz + (case key when 'cp1' then 1 when 'cp2' then 3 else 5 end) * interval '1 day'`;
+let saved: { settings: string; checkpoints: string } | null = null;
+
+/** Removes everything the flows created; safe to run any number of times. */
+function removeTestData(): void {
+  sql(`update nl_judge_panels set judge_id = null where judge_id in (select id from auth.users where email like '%@e2e.test');
+       delete from nl_teams where name = 'E2E Tigers';
+       delete from nl_staff where user_id in (select id from auth.users where email like '%@e2e.test');
+       delete from auth.users where email like '%@e2e.test'`);
+}
+
+/** Puts the settings, checkpoints and judge panels back as they were. */
+export function restore(): void {
+  removeTestData();
+  if (!saved) return;
+  sql(`update nl_event_settings s set (${SETTINGS.join(', ')}) =
+         (select ${SETTINGS.map((c) => `r.${c}`).join(', ')}
+          from jsonb_populate_record(null::nl_event_settings, '${saved.settings}'::jsonb) r) where s.id = 1;
+       ${FAR_CHECKPOINTS};
+       update nl_checkpoints c set opens_at = r.opens_at, closes_at = r.closes_at, judging_closed_at = r.judging_closed_at
+         from jsonb_populate_recordset(null::nl_checkpoints, '${saved.checkpoints}'::jsonb) r where c.key = r.key`);
+}
+
 /** Hackathon Day with CP1 open, one checked-in team and five judges. */
 export async function hackathonDay(): Promise<void> {
-  sql(`delete from nl_teams where name = 'E2E Tigers'`);
-  sql(`delete from auth.users where email like '%@e2e.test'`);
+  saved ??= {
+    settings: sql(`select to_jsonb(s) from nl_event_settings s where id = 1`),
+    checkpoints: sql(`select jsonb_agg(to_jsonb(c)) from nl_checkpoints c`),
+  };
+  removeTestData();
   const admin = await account('admin@e2e.test');
   sql(`insert into nl_staff (user_id, role) values ('${admin}', 'admin')`);
   for (let p = 1; p <= 5; p++) {
@@ -85,6 +127,7 @@ export async function hackathonDay(): Promise<void> {
          registration_closed_processed_at = now() - interval '12 days', qr_visible_from = now() - interval '3 days',
          checkin_opens_at = now() - interval '2 hours', checkin_closes_at = now() + interval '12 hours',
          final_locked_at = null where id = 1;
+       ${FAR_CHECKPOINTS};
        update nl_checkpoints set opens_at = now() - interval '30 minutes', closes_at = now() + interval '2 hours' where key = 'cp1';
        update nl_checkpoints set opens_at = now() + interval '3 hours', closes_at = now() + interval '5 hours' where key = 'cp2';
        update nl_checkpoints set opens_at = now() + interval '6 hours', closes_at = now() + interval '8 hours' where key = 'cp3';

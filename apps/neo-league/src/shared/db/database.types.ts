@@ -285,6 +285,7 @@ export type Database = {
           created_at: string;
           dedupe_key: string;
           error: string | null;
+          failed_at: string | null;
           id: string;
           request_id: number | null;
           requested_at: string | null;
@@ -299,6 +300,7 @@ export type Database = {
           created_at?: string;
           dedupe_key: string;
           error?: string | null;
+          failed_at?: string | null;
           id?: string;
           request_id?: number | null;
           requested_at?: string | null;
@@ -313,6 +315,7 @@ export type Database = {
           created_at?: string;
           dedupe_key?: string;
           error?: string | null;
+          failed_at?: string | null;
           id?: string;
           request_id?: number | null;
           requested_at?: string | null;

@@ -71,7 +71,13 @@ begin
       delete from public.nl_board_snapshots where kind = 'freeze';
     end if;
   end if;
-  if v_row.site_url !~ '^https?://[^\s/]+$' then
+  if v_row.withdraw_reminder_at >= v_row.withdraw_deadline_at then
+    perform public.nl_raise('NL_INVALID_FIELD', 'withdraw_reminder_at');
+  end if;
+  if v_row.checkin_reminder_at >= v_row.checkin_opens_at then
+    perform public.nl_raise('NL_INVALID_FIELD', 'checkin_reminder_at');
+  end if;
+  if v_row.site_url !~ '^https?://[A-Za-z0-9.-]+(:[0-9]+)?$' then
     perform public.nl_raise('NL_INVALID_FIELD', 'site_url');
   end if;
   perform public.nl_audit('settings.update', 'nl_event_settings', '1', to_jsonb(v_before), to_jsonb(v_row), v_reason);
@@ -93,7 +99,10 @@ create table public.nl_email_outbox (
   requested_at timestamptz,
   sent_at timestamptz,
   error text,
-  attempts int not null default 0
+  attempts int not null default 0,
+  -- Set when the outbox gives up (a refusal, or too many tries); admins see
+  -- these and can retry them.
+  failed_at timestamptz
 );
 create index nl_email_outbox_pending on public.nl_email_outbox (created_at) where sent_at is null;
 
@@ -234,23 +243,24 @@ begin
   if now() >= v_s.withdraw_reminder_at and now() < v_s.withdraw_deadline_at then
     for v_r in select m.user_id, t.name from public.nl_teams t join public.nl_team_members m on m.team_id = t.id
                where t.status = 'registered' loop
-      perform public.nl_enqueue_email('withdraw_reminder:' || v_s.withdraw_reminder_at::date || ':' || v_r.user_id,
+      perform public.nl_enqueue_email('withdraw_reminder:' || v_r.user_id,
         v_r.user_id, 'withdraw_reminder', jsonb_build_object('team', v_r.name));
     end loop;
   end if;
   if now() >= v_s.checkin_reminder_at and now() < v_s.checkin_closes_at then
     for v_r in select m.user_id, t.name from public.nl_teams t join public.nl_team_members m on m.team_id = t.id
                where t.status = 'registered' loop
-      perform public.nl_enqueue_email('checkin_reminder:' || v_s.checkin_reminder_at::date || ':' || v_r.user_id,
+      perform public.nl_enqueue_email('checkin_reminder:' || v_r.user_id,
         v_r.user_id, 'checkin_reminder', jsonb_build_object('team', v_r.name));
     end loop;
   end if;
 end;
 $$;
 
--- R9.notify.outbox: send due emails (pg_cron every minute). Only with the
--- Vault secret; each row gets one request at a time and its outbox id as the
--- Idempotency-Key, so Resend sends it once even if the request is repeated.
+-- R9.notify.outbox: send due emails (pg_cron every second, one email per run,
+-- within Resend's 2 requests a second). Only with the Vault secret; each row
+-- has one request at a time and its outbox id as the Idempotency-Key, so
+-- Resend sends it once even if a request is repeated.
 create function public.nl_send_due_emails()
 returns int
 language plpgsql
@@ -262,21 +272,31 @@ declare
   v_row public.nl_email_outbox;
   v_res record;
   v_n int := 0;
+  v_transient boolean;
 begin
-  -- 1. Record the answers of earlier requests.
+  -- 1. Record the answers of earlier requests. No answer after 5 minutes
+  -- (pg_net lost it) counts as a failed try, so nothing is stuck.
   for v_res in
-    select o.id, r.status_code, r.content, r.error_msg, r.timed_out
+    select o.id, o.attempts, r.id as response_id, r.status_code, r.content, r.error_msg
     from public.nl_email_outbox o
-    join net._http_response r on r.id = o.request_id
+    left join net._http_response r on r.id = o.request_id
     where o.sent_at is null and o.request_id is not null
+      and (r.id is not null or o.requested_at < now() - interval '5 minutes')
+    for update of o skip locked
   loop
     if v_res.status_code between 200 and 299 then
-      update public.nl_email_outbox set sent_at = now(), error = null where id = v_res.id;
-    else
-      update public.nl_email_outbox set request_id = null,
-        error = coalesce(v_res.error_msg, 'HTTP ' || v_res.status_code || ': ' || left(coalesce(v_res.content, ''), 300))
-      where id = v_res.id;
+      update public.nl_email_outbox set sent_at = now(), error = null, request_id = null where id = v_res.id;
+      continue;
     end if;
+    -- Busy (429), server errors and lost answers are tried again; any other
+    -- refusal (a bad address, a bad key) is final.
+    v_transient := v_res.response_id is null or v_res.status_code is null
+      or v_res.status_code = 429 or v_res.status_code >= 500;
+    update public.nl_email_outbox set request_id = null,
+      error = case when v_res.response_id is null then 'No answer from Resend'
+        else coalesce(v_res.error_msg, 'HTTP ' || v_res.status_code || ': ' || left(coalesce(v_res.content, ''), 300)) end,
+      failed_at = case when not v_transient or v_res.attempts >= 8 then now() end
+    where id = v_res.id;
   end loop;
 
   select ds.decrypted_secret into v_key from vault.decrypted_secrets ds where ds.name = 'resend_api_key';
@@ -284,11 +304,11 @@ begin
     return 0;
   end if;
 
-  -- 2. Send what is waiting (at most 50 a minute, up to 5 tries each).
+  -- 2. Send the next waiting email.
   for v_row in
     select * from public.nl_email_outbox
-    where sent_at is null and request_id is null and attempts < 5
-    order by created_at limit 50
+    where sent_at is null and request_id is null and failed_at is null
+    order by created_at limit 1
     for update skip locked
   loop
     update public.nl_email_outbox set
@@ -323,7 +343,7 @@ declare
   v_admin uuid := public.nl_require_admin();
 begin
   return query select o.id, o.to_email, o.template, o.created_at, o.attempts, o.error
-    from public.nl_email_outbox o where o.sent_at is null and o.error is not null
+    from public.nl_email_outbox o where o.sent_at is null and o.failed_at is not null
     order by o.created_at desc limit 100;
 end;
 $$;
@@ -338,8 +358,8 @@ declare
   v_admin uuid := public.nl_require_admin();
   v_n int;
 begin
-  update public.nl_email_outbox set attempts = 0, error = null, request_id = null
-    where sent_at is null and error is not null;
+  update public.nl_email_outbox set attempts = 0, error = null, failed_at = null
+    where sent_at is null and failed_at is not null and request_id is null;
   get diagnostics v_n = row_count;
   perform public.nl_audit('email.retry', 'nl_email_outbox', null, null, jsonb_build_object('emails', v_n), null);
   return v_n;
@@ -432,4 +452,4 @@ grant execute on function
 grant execute on function public.nl_redeem_login_code(text) to service_role;
 
 select cron.schedule('nl-email-reminders', '* * * * *', 'select public.nl_enqueue_reminders()');
-select cron.schedule('nl-email-send', '* * * * *', 'select public.nl_send_due_emails()');
+select cron.schedule('nl-email-send', '1 seconds', 'select public.nl_send_due_emails()');
