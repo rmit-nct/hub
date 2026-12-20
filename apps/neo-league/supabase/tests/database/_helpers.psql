@@ -133,7 +133,7 @@ $$;
 create or replace function pg_temp.nl_clean()
 returns void language plpgsql as $$
 begin
-  truncate public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
+  truncate public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
     public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
     public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
   delete from auth.users;

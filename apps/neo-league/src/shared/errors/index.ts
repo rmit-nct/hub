@@ -53,6 +53,21 @@ export const NL_ERROR_MESSAGES = {
   NL_MATCH_INVALID: 'Every group needs 3–4 people and must fit the free slots.',
   NL_MATCH_ACCEPT_CLOSED: 'The time to accept closed on 7 April.',
   NL_ALREADY_RESPONDED: 'You have already answered.',
+  NL_CHECKPOINT_CLOSED: 'This checkpoint is not open for submissions.',
+  NL_CHECKPOINT_NOT_OPEN: 'This checkpoint is not open right now.',
+  NL_CHECKPOINT_STILL_OPEN:
+    'This checkpoint still takes submissions. Judging starts when it closes.',
+  NL_CHECKPOINT_OVERLAP:
+    'Two checkpoints would be open at the same time. Change the other one first.',
+  NL_JUDGING_CLOSED: 'Judging for this checkpoint is closed.',
+  NL_JUDGING_NOT_CLOSED: 'Judging for this checkpoint is still open.',
+  NL_RUBRIC_TOTAL:
+    'The sub-criteria must add up to the checkpoint maximum score.',
+  NL_RUBRIC_IN_USE:
+    'Judges have already scored this checkpoint, so its rubric cannot change.',
+  NL_NOT_CHECKIN_STAFF: 'Only check-in staff can use the scanner.',
+  NL_CHECKIN_CODE_UNKNOWN: 'This code does not belong to anyone.',
+  NL_CHECKIN_CLOSED: 'Check-in is open only on Hackathon Day.',
 } as const;
 
 export type NlErrorCode = keyof typeof NL_ERROR_MESSAGES;

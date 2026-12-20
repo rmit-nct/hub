@@ -21,5 +21,6 @@ export const config = {
     '/match',
     '/admin/:path*',
     '/judge',
+    '/checkin',
   ],
 };

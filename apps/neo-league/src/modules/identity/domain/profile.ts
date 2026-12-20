@@ -90,3 +90,8 @@ export const PARTICIPANT_TERMS = [
   'I am currently enrolled as an undergraduate.',
   CONSENT_TEXT,
 ] as const;
+
+/** Staff roles an admin can invite (D24 adds check-in staff); judge by default. */
+export function staffRoleFrom(value: unknown): 'admin' | 'judge' | 'checkin' {
+  return value === 'admin' || value === 'checkin' ? value : 'judge';
+}

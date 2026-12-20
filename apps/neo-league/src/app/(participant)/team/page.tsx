@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { WithdrawSection } from '@/modules/attendance';
+import {
+  CheckinCard,
+  getMyCheckinCode,
+  getTeamCheckins,
+  WithdrawSection,
+} from '@/modules/attendance';
 import { getSettings, requireParticipant } from '@/modules/identity';
 import {
   getMyTeam,
@@ -26,6 +31,14 @@ export default async function TeamPage() {
   const open =
     !isBefore(settings.registration_opens_at) &&
     isBefore(settings.registration_closes_at);
+  const [code, checkins] =
+    mine?.team.status === 'registered'
+      ? await Promise.all([getMyCheckinCode(), getTeamCheckins(mine.team.id)])
+      : [null, []];
+  const showCheckin =
+    mine?.team.status === 'registered' &&
+    !isBefore(settings.qr_visible_from) &&
+    isBefore(settings.checkin_closes_at);
   const captainChanged = mine
     ? isLaterBy(mine.team.captain_since, mine.team.created_at, 1000)
     : false;
@@ -56,6 +69,14 @@ export default async function TeamPage() {
           }
           registrationOpen={open}
         >
+          {showCheckin ? (
+            <CheckinCard
+              code={code}
+              origin={origin}
+              members={mine.roster}
+              checkins={checkins}
+            />
+          ) : null}
           {mine.team.status === 'registered' ? (
             <WithdrawSection
               isCaptain={mine.roster.some(

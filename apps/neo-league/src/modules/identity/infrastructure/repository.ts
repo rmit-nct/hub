@@ -5,7 +5,7 @@ import type { AuthMethod, ProfileValues } from '../domain';
 
 export type Profile = Tables<'nl_profiles'>;
 export type EventSettings = Tables<'nl_event_settings'>;
-export type StaffRole = 'admin' | 'judge';
+export type StaffRole = 'admin' | 'judge' | 'checkin';
 
 export interface Viewer {
   userId: string;

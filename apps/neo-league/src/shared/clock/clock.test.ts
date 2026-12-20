@@ -17,3 +17,11 @@ describe('clock', () => {
     ).toBe(false);
   });
 });
+
+describe('event clock helpers', () => {
+  it('shows times of day and form values in Vietnam time', async () => {
+    const { formatEventClock, toEventLocalInput } = await import('.');
+    expect(formatEventClock('2027-04-17T05:00:00Z')).toBe('12:00:00');
+    expect(toEventLocalInput('2027-04-17T02:30:00Z')).toBe('2027-04-17T09:30');
+  });
+});

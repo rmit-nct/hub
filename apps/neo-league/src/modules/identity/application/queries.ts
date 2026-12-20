@@ -12,10 +12,14 @@ import {
 export type { EventSettings, Viewer };
 export { getSettings, getViewer };
 
-/** Where a signed-in person belongs: admins → /admin, judges → /judge, participants → /team. */
+/**
+ * Where a signed-in person belongs: admins → /admin, judges → /judge,
+ * check-in staff → /checkin, participants → /team.
+ */
 export function homePath(viewer: Viewer): string {
   if (viewer.roles.includes('admin')) return '/admin';
   if (viewer.roles.includes('judge')) return '/judge';
+  if (viewer.roles.includes('checkin')) return '/checkin';
   return viewer.profile ? '/team' : '/profile';
 }
 
@@ -47,6 +51,24 @@ export async function requireAdmin(): Promise<Viewer> {
 export async function requireStaff(): Promise<Viewer> {
   const viewer = await requireViewer();
   if (viewer.roles.length === 0) redirect(homePath(viewer));
+  return viewer;
+}
+
+/** Judge pages: judges and admins. */
+export async function requireJudge(): Promise<Viewer> {
+  const viewer = await requireViewer();
+  if (!viewer.roles.some((r) => r === 'judge' || r === 'admin')) {
+    redirect(homePath(viewer));
+  }
+  return viewer;
+}
+
+/** R3.checkin.staff-role: the scanner is for check-in staff and admins only. */
+export async function requireCheckinStaff(): Promise<Viewer> {
+  const viewer = await requireViewer();
+  if (!viewer.roles.some((r) => r === 'checkin' || r === 'admin')) {
+    redirect(homePath(viewer));
+  }
   return viewer;
 }
 

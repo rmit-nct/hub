@@ -1,0 +1,12 @@
+// Public API of the event-control module.
+export { getDayPlan, getEventStatus } from './application/queries';
+export {
+  CHECKPOINT_KEYS,
+  CHECKPOINT_LABELS,
+  type CheckpointKey,
+  checkpointState,
+  type EventStatus,
+} from './domain';
+export { AdminDayPlan, DaySettingsForm } from './ui/admin-day-plan';
+export { Countdown } from './ui/countdown';
+export { StatusBanner } from './ui/status-banner';

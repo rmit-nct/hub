@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { PlatformHeader, requireStaff } from '@/modules/identity';
+import { StatusBanner } from '@/modules/event-control';
+import { PlatformHeader, requireJudge } from '@/modules/identity';
 import { Notice, PageHeader } from '@/shared/ui';
 
 export const metadata: Metadata = { title: 'Judge' };
@@ -7,10 +8,11 @@ export const dynamic = 'force-dynamic';
 
 /** Judges have no registration access (RLS matrix); judging ships in Phase 3. */
 export default async function JudgePage() {
-  const viewer = await requireStaff();
+  const viewer = await requireJudge();
   return (
     <>
       <PlatformHeader name={viewer.email} roles={viewer.roles} />
+      <StatusBanner />
       <main className="nl-platform mx-auto max-w-5xl px-4 py-8">
         <div className="flex flex-col gap-6">
           <PageHeader title="Judge access is active" />

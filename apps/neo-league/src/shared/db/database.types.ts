@@ -45,8 +45,114 @@ export type Database = {
         };
         Relationships: [];
       };
+      nl_checkin_codes: {
+        Row: {
+          code: string;
+          created_at: string;
+          user_id: string;
+        };
+        Insert: {
+          code: string;
+          created_at?: string;
+          user_id: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nl_checkin_codes_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'nl_profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      nl_checkins: {
+        Row: {
+          checked_in_at: string;
+          checked_in_by: string;
+          id: string;
+          team_id: string;
+          undo_reason: string | null;
+          undone_at: string | null;
+          undone_by: string | null;
+          user_id: string;
+        };
+        Insert: {
+          checked_in_at?: string;
+          checked_in_by: string;
+          id?: string;
+          team_id: string;
+          undo_reason?: string | null;
+          undone_at?: string | null;
+          undone_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          checked_in_at?: string;
+          checked_in_by?: string;
+          id?: string;
+          team_id?: string;
+          undo_reason?: string | null;
+          undone_at?: string | null;
+          undone_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nl_checkins_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_teams';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'nl_checkins_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'nl_profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      nl_checkpoints: {
+        Row: {
+          closes_at: string;
+          judging_closed_at: string | null;
+          key: Database['public']['Enums']['nl_checkpoint_key'];
+          max_score: number;
+          opens_at: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          closes_at: string;
+          judging_closed_at?: string | null;
+          key: Database['public']['Enums']['nl_checkpoint_key'];
+          max_score: number;
+          opens_at: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          closes_at?: string;
+          judging_closed_at?: string | null;
+          key?: Database['public']['Enums']['nl_checkpoint_key'];
+          max_score?: number;
+          opens_at?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       nl_event_settings: {
         Row: {
+          checkin_closes_at: string;
+          checkin_opens_at: string;
           commitment_text: string;
           consent_version: string;
           finder_closes_at: string;
@@ -57,6 +163,7 @@ export type Database = {
           max_team_size: number;
           max_teams: number;
           min_team_size: number;
+          qr_visible_from: string;
           registration_closed_processed_at: string | null;
           registration_closes_at: string;
           registration_opens_at: string;
@@ -67,6 +174,8 @@ export type Database = {
           withdraw_deadline_at: string;
         };
         Insert: {
+          checkin_closes_at?: string;
+          checkin_opens_at?: string;
           commitment_text?: string;
           consent_version?: string;
           finder_closes_at?: string;
@@ -77,6 +186,7 @@ export type Database = {
           max_team_size?: number;
           max_teams?: number;
           min_team_size?: number;
+          qr_visible_from?: string;
           registration_closed_processed_at?: string | null;
           registration_closes_at?: string;
           registration_opens_at?: string;
@@ -87,6 +197,8 @@ export type Database = {
           withdraw_deadline_at?: string;
         };
         Update: {
+          checkin_closes_at?: string;
+          checkin_opens_at?: string;
           commitment_text?: string;
           consent_version?: string;
           finder_closes_at?: string;
@@ -97,6 +209,7 @@ export type Database = {
           max_team_size?: number;
           max_teams?: number;
           min_team_size?: number;
+          qr_visible_from?: string;
           registration_closed_processed_at?: string | null;
           registration_closes_at?: string;
           registration_opens_at?: string;
@@ -265,6 +378,38 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      nl_rubric_criteria: {
+        Row: {
+          checkpoint_key: Database['public']['Enums']['nl_checkpoint_key'];
+          id: string;
+          label: string;
+          max_points: number;
+          position: number;
+        };
+        Insert: {
+          checkpoint_key: Database['public']['Enums']['nl_checkpoint_key'];
+          id?: string;
+          label: string;
+          max_points: number;
+          position: number;
+        };
+        Update: {
+          checkpoint_key?: Database['public']['Enums']['nl_checkpoint_key'];
+          id?: string;
+          label?: string;
+          max_points?: number;
+          position?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nl_rubric_criteria_checkpoint_key_fkey';
+            columns: ['checkpoint_key'];
+            isOneToOne: false;
+            referencedRelation: 'nl_checkpoints';
+            referencedColumns: ['key'];
+          },
+        ];
       };
       nl_staff: {
         Row: {
@@ -503,6 +648,51 @@ export type Database = {
         Args: { p_reason: string; p_team_id: string; p_user_id: string };
         Returns: undefined;
       };
+      nl_admin_adjust_checkpoint: {
+        Args: {
+          p_closes_at: string;
+          p_key: Database['public']['Enums']['nl_checkpoint_key'];
+          p_op: string;
+          p_opens_at: string;
+          p_reason: string;
+        };
+        Returns: {
+          closes_at: string;
+          judging_closed_at: string | null;
+          key: Database['public']['Enums']['nl_checkpoint_key'];
+          max_score: number;
+          opens_at: string;
+          title: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_checkpoints';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      nl_admin_close_judging: {
+        Args: {
+          p_key: Database['public']['Enums']['nl_checkpoint_key'];
+          p_reason?: string;
+        };
+        Returns: {
+          closes_at: string;
+          judging_closed_at: string | null;
+          key: Database['public']['Enums']['nl_checkpoint_key'];
+          max_score: number;
+          opens_at: string;
+          title: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_checkpoints';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       nl_admin_discard_match_run: {
         Args: { p_reason: string; p_run_id: string };
         Returns: undefined;
@@ -623,6 +813,27 @@ export type Database = {
         Args: { p_reason: string; p_team_id: string; p_user_id: string };
         Returns: undefined;
       };
+      nl_admin_reopen_judging: {
+        Args: {
+          p_key: Database['public']['Enums']['nl_checkpoint_key'];
+          p_reason: string;
+        };
+        Returns: {
+          closes_at: string;
+          judging_closed_at: string | null;
+          key: Database['public']['Enums']['nl_checkpoint_key'];
+          max_score: number;
+          opens_at: string;
+          title: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_checkpoints';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       nl_admin_set_captain: {
         Args: { p_reason: string; p_team_id: string; p_user_id: string };
         Returns: undefined;
@@ -635,6 +846,25 @@ export type Database = {
           p_user_id: string;
         };
         Returns: undefined;
+      };
+      nl_admin_undo_checkin: {
+        Args: { p_reason: string; p_user_id: string };
+        Returns: {
+          checked_in_at: string;
+          checked_in_by: string;
+          id: string;
+          team_id: string;
+          undo_reason: string | null;
+          undone_at: string | null;
+          undone_by: string | null;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_checkins';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       nl_admin_update_profile: {
         Args: {
@@ -668,9 +898,31 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      nl_admin_update_rubric: {
+        Args: {
+          p_criteria: Json;
+          p_key: Database['public']['Enums']['nl_checkpoint_key'];
+          p_reason: string;
+        };
+        Returns: {
+          checkpoint_key: Database['public']['Enums']['nl_checkpoint_key'];
+          id: string;
+          label: string;
+          max_points: number;
+          position: number;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'nl_rubric_criteria';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       nl_admin_update_settings: {
         Args: { p_patch: Json; p_reason: string };
         Returns: {
+          checkin_closes_at: string;
+          checkin_opens_at: string;
           commitment_text: string;
           consent_version: string;
           finder_closes_at: string;
@@ -681,6 +933,7 @@ export type Database = {
           max_team_size: number;
           max_teams: number;
           min_team_size: number;
+          qr_visible_from: string;
           registration_closed_processed_at: string | null;
           registration_closes_at: string;
           registration_opens_at: string;
@@ -770,6 +1023,41 @@ export type Database = {
         Args: { p_request_id: string };
         Returns: undefined;
       };
+      nl_check_in: {
+        Args: { p_code: string };
+        Returns: {
+          already: boolean;
+          checked_in_at: string;
+          checked_in_by_email: string;
+          user_id: string;
+        }[];
+      };
+      nl_checkin_counts: {
+        Args: never;
+        Returns: {
+          people_checked_in: number;
+          registered_teams: number;
+          teams_checked_in: number;
+        }[];
+      };
+      nl_checkin_lookup: {
+        Args: { p_code: string };
+        Returns: {
+          checked_in_at: string;
+          checked_in_by_email: string;
+          full_name: string;
+          student_id: string;
+          team_id: string;
+          team_name: string;
+          team_status: Database['public']['Enums']['nl_team_status'];
+          university: string;
+          user_id: string;
+        }[];
+      };
+      nl_checkpoint_has_scores: {
+        Args: { p_key: Database['public']['Enums']['nl_checkpoint_key'] };
+        Returns: boolean;
+      };
       nl_claim_staff_invites: {
         Args: never;
         Returns: Database['public']['Enums']['nl_staff_role'][];
@@ -845,6 +1133,7 @@ export type Database = {
         Args: { p_reason?: string; p_team: string };
         Returns: undefined;
       };
+      nl_event_status: { Args: never; Returns: Json };
       nl_finalize_matching: { Args: never; Returns: string };
       nl_finder_list_people: {
         Args: never;
@@ -867,6 +1156,7 @@ export type Database = {
         }[];
       };
       nl_is_admin: { Args: { p_user?: string }; Returns: boolean };
+      nl_is_checkin_staff: { Args: { p_user?: string }; Returns: boolean };
       nl_is_staff: { Args: { p_user?: string }; Returns: boolean };
       nl_join_team: { Args: { p_code: string }; Returns: string };
       nl_leave_team: { Args: { p_as_captain?: boolean }; Returns: undefined };
@@ -914,6 +1204,7 @@ export type Database = {
       nl_match_sizes: { Args: { p_f: number; p_n: number }; Returns: number[] };
       nl_matching_tick: { Args: never; Returns: string };
       nl_member_count: { Args: { p_team: string }; Returns: number };
+      nl_my_checkin_code: { Args: never; Returns: string };
       nl_my_match_proposal: {
         Args: never;
         Returns: {
@@ -942,7 +1233,9 @@ export type Database = {
           user_id: string;
         }[];
       };
+      nl_new_checkin_code: { Args: never; Returns: string };
       nl_new_invite_code: { Args: never; Returns: string };
+      nl_normalise_checkin_code: { Args: { p_code: string }; Returns: string };
       nl_raise: {
         Args: { p_code: string; p_detail?: string };
         Returns: undefined;
@@ -961,7 +1254,44 @@ export type Database = {
       };
       nl_remove_member: { Args: { p_user_id: string }; Returns: undefined };
       nl_require_admin: { Args: never; Returns: string };
+      nl_require_checkin_staff: { Args: never; Returns: string };
+      nl_require_checkpoint_open: {
+        Args: { p_key: Database['public']['Enums']['nl_checkpoint_key'] };
+        Returns: {
+          closes_at: string;
+          judging_closed_at: string | null;
+          key: Database['public']['Enums']['nl_checkpoint_key'];
+          max_score: number;
+          opens_at: string;
+          title: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_checkpoints';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       nl_require_finder_open: { Args: never; Returns: undefined };
+      nl_require_judging_open: {
+        Args: { p_key: Database['public']['Enums']['nl_checkpoint_key'] };
+        Returns: {
+          closes_at: string;
+          judging_closed_at: string | null;
+          key: Database['public']['Enums']['nl_checkpoint_key'];
+          max_score: number;
+          opens_at: string;
+          title: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_checkpoints';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       nl_require_participant: { Args: never; Returns: string };
       nl_require_reason: { Args: { p_reason: string }; Returns: string };
       nl_require_registration_open: { Args: never; Returns: undefined };
@@ -1050,6 +1380,7 @@ export type Database = {
         Returns: undefined;
       };
       nl_team_id_of: { Args: { p_user: string }; Returns: string };
+      nl_team_is_checked_in: { Args: { p_team: string }; Returns: boolean };
       nl_team_name_key: { Args: { p_name: string }; Returns: string };
       nl_team_roster: {
         Args: { p_team_id: string };
@@ -1146,6 +1477,7 @@ export type Database = {
     };
     Enums: {
       nl_background: 'tech' | 'business' | 'design' | 'other';
+      nl_checkpoint_key: 'cp1' | 'cp2' | 'cp3';
       nl_join_source:
         | 'create'
         | 'code'
@@ -1159,7 +1491,7 @@ export type Database = {
       nl_registration_route: 'commit' | 'auto_at_close' | 'matching';
       nl_request_direction: 'user_to_team' | 'team_to_user';
       nl_request_status: 'pending' | 'accepted' | 'declined' | 'cancelled';
-      nl_staff_role: 'admin' | 'judge';
+      nl_staff_role: 'admin' | 'judge' | 'checkin';
       nl_team_status:
         | 'forming'
         | 'registered'
@@ -1297,6 +1629,7 @@ export const Constants = {
   public: {
     Enums: {
       nl_background: ['tech', 'business', 'design', 'other'],
+      nl_checkpoint_key: ['cp1', 'cp2', 'cp3'],
       nl_join_source: [
         'create',
         'code',
@@ -1311,7 +1644,7 @@ export const Constants = {
       nl_registration_route: ['commit', 'auto_at_close', 'matching'],
       nl_request_direction: ['user_to_team', 'team_to_user'],
       nl_request_status: ['pending', 'accepted', 'declined', 'cancelled'],
-      nl_staff_role: ['admin', 'judge'],
+      nl_staff_role: ['admin', 'judge', 'checkin'],
       nl_team_status: [
         'forming',
         'registered',

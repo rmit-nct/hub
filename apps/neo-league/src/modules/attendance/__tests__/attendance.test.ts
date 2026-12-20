@@ -24,3 +24,33 @@ describe('attendance domain', () => {
     expect(isValidAdminReason('Captain unreachable')).toBe(true);
   });
 });
+
+describe('check-in', () => {
+  it('[R3.checkin.qr] the code is shown in two groups and the QR links to the scanner page', async () => {
+    const { checkinLink, formatCheckinCode } = await import('../domain');
+    expect(formatCheckinCode('K7Q2M9XP')).toBe('K7Q2-M9XP');
+    expect(checkinLink('https://rmitneoleague.com', 'K7Q2M9XP')).toBe(
+      'https://rmitneoleague.com/checkin?code=K7Q2M9XP'
+    );
+  });
+
+  it('[R3.checkin.scan] the scanner gives a clear reason for every team that must not be checked in', async () => {
+    const { checkinRefusal } = await import('../domain');
+    expect(checkinRefusal('registered')).toBeNull();
+    for (const status of [
+      'withdrawn',
+      'disqualified',
+      'not_participating',
+      'forming',
+      null,
+    ]) {
+      expect(checkinRefusal(status)).toMatch(/\w/);
+    }
+    expect(checkinRefusal('withdrawn')).toContain('withdrew');
+  });
+
+  it('[R3.checkin.scan] a typed code may have a dash, spaces or lower case', async () => {
+    const { normaliseCheckinCode } = await import('../domain');
+    expect(normaliseCheckinCode(' k7q2-m9xp ')).toBe('K7Q2M9XP');
+  });
+});
