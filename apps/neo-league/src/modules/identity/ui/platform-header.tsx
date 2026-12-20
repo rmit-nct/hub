@@ -8,12 +8,14 @@ const PARTICIPANT_LINKS = [
   { href: '/finder', label: 'Team Finder' },
   { href: '/match', label: 'Matching' },
   { href: '/submissions', label: 'Submissions' },
+  { href: '/scores', label: 'Scores' },
   { href: '/profile', label: 'Profile' },
 ];
 
 const ADMIN_LINKS = [
   { href: '/admin', label: 'Admin console' },
   { href: '/admin/hackathon', label: 'Hackathon Day' },
+  { href: '/admin/leaderboard', label: 'Leaderboard' },
   { href: '/checkin', label: 'Check-in' },
 ];
 

@@ -12,17 +12,21 @@ import {
   getDayPlan,
 } from '@/modules/event-control';
 import { getSettings } from '@/modules/identity';
+import { AdminPanels, AdminSplit, getAdminJudging } from '@/modules/judging';
+import { ScoreActions } from '@/modules/scoring';
 import { PageHeader } from '@/shared/ui';
 
 export const metadata: Metadata = { title: 'Hackathon Day' };
 
 export default async function HackathonAdminPage() {
-  const [plan, settings, counts, checkins] = await Promise.all([
+  const [plan, settings, counts, checkins, judging] = await Promise.all([
     getDayPlan(),
     getSettings(),
     getCheckinCounts(),
     adminRecentCheckins(),
+    getAdminJudging(),
   ]);
+  const maxScore = Object.fromEntries(plan.map((c) => [c.key, c.max_score]));
   return (
     <div className="flex flex-col gap-10">
       <PageHeader
@@ -34,6 +38,29 @@ export default async function HackathonAdminPage() {
         description="Submissions count only if the server receives them before the closing second (Vietnam time)."
       >
         <AdminDayPlan plan={plan} />
+      </Section>
+      <Section
+        title="Judges and panels"
+        description="Five panels, one judge each. When a checkpoint closes, its teams are split evenly in team-number order; extra teams go to the lowest panels."
+      >
+        <AdminPanels panels={judging.panels} judges={judging.judges} />
+      </Section>
+      <Section
+        title="Judging"
+        description="Who scores what, flags from judges, Speed Points and overrides. Every change asks for a reason."
+      >
+        <AdminSplit
+          rows={judging.overview}
+          renderActions={(r) => (
+            <ScoreActions
+              submissionId={r.submission_id}
+              teamName={r.team_name}
+              maxScore={maxScore[r.checkpoint_key] ?? 25}
+              speedRevoked={r.speed_revoked}
+              hasSpeed={r.speed_points > 0}
+            />
+          )}
+        />
       </Section>
       <Section
         title="Check-in"
