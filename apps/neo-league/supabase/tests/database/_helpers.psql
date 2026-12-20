@@ -138,10 +138,13 @@ $$;
 create or replace function pg_temp.nl_clean()
 returns void language plpgsql as $$
 begin
-  truncate public.nl_scores, public.nl_score_overrides, public.nl_judge_assignments, public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
+  truncate public.nl_board_ranks, public.nl_board_events, public.nl_board_snapshots, public.nl_scores, public.nl_score_overrides, public.nl_judge_assignments, public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
     public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
     public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
   update public.nl_judge_panels set judge_id = null;
+  update public.nl_reveal_state set step = 0, started_at = null, finished_at = null;
+  update public.nl_event_settings set final_locked_at = null, final_locked_by = null,
+    freeze_at = '2027-04-17 17:30:00+07', reveal_at = '2027-04-17 19:40:00+07' where id = 1;
   -- Checkpoints and rubric back to their defaults (local runs may have changed them).
   update public.nl_checkpoints set judging_closed_at = null,
     opens_at = '2100-01-01'::timestamptz + (case key when 'cp1' then 0 when 'cp2' then 2 else 4 end) * interval '1 day',

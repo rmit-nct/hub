@@ -29,3 +29,44 @@ describe('boards', () => {
     ]);
   });
 });
+
+describe('live board', () => {
+  it('[R7.board.movement] arrows show places gained or lost, and new teams', async () => {
+    const { movementLabel } = await import('../domain');
+    expect(movementLabel(3, false)).toBe('▲3');
+    expect(movementLabel(-2, false)).toBe('▼2');
+    expect(movementLabel(0, true)).toBe('new');
+    expect(movementLabel(0, false)).toBe('');
+  });
+
+  it('[R7.board.freeze] the board moves from live to frozen, revealing and final', async () => {
+    const { boardPhase } = await import('../domain');
+    const base = {
+      server_now: '',
+      freeze_at: '',
+      reveal_at: '',
+      locked: false,
+      reveal_step: 0,
+      reveal_steps: 4,
+      reveal_started: false,
+      reveal_finished: false,
+      teams: 8,
+      frozen: false,
+    };
+    expect(boardPhase(base)).toBe('live');
+    expect(boardPhase({ ...base, frozen: true })).toBe('frozen');
+    expect(
+      boardPhase({ ...base, frozen: true, locked: true, reveal_started: true })
+    ).toBe('revealing');
+    expect(
+      boardPhase({ ...base, reveal_started: true, reveal_finished: true })
+    ).toBe('final');
+  });
+
+  it('[R7.board.reveal] the Reveal has one step per team below the Top 5 and one for the Top 5', () => {
+    // Mirrors nl_reveal_steps (tested in pgTAP): 8 teams → 3 + 1 steps.
+    const steps = (teams: number) =>
+      Math.max(teams - 5, 0) + (teams > 0 ? 1 : 0);
+    expect([0, 3, 5, 8, 40].map(steps)).toEqual([0, 1, 1, 4, 36]);
+  });
+});

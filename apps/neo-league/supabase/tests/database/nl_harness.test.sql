@@ -86,7 +86,7 @@ select is_empty(
     where n.nspname = 'public'
       and p.proname like 'nl\_%'
       and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not in ('nl_registration_status', 'nl_display_board')
+      and p.proname not in ('nl_registration_status', 'nl_display_board', 'nl_display_feed', 'nl_display_state')
   $$,
   '[harness] anonymous visitors can call only the allow-listed public.nl_* functions'
 );
@@ -102,13 +102,13 @@ select is_empty(
       and p.proname like 'nl\_%'
       and has_function_privilege('authenticated', p.oid, 'execute')
       and p.proname not in (
-        'nl_admin_add_member', 'nl_admin_adjust_checkpoint', 'nl_admin_close_judging',
-        'nl_admin_discard_match_run', 'nl_admin_display_token',
-        'nl_admin_disqualify_team', 'nl_admin_invite_staff',
-        'nl_admin_judging_overview', 'nl_admin_leaderboard', 'nl_admin_move_member',
-        'nl_admin_move_submission', 'nl_admin_override_score',
+        'nl_admin_add_member', 'nl_admin_adjust_checkpoint', 'nl_admin_board_extras',
+        'nl_admin_close_judging', 'nl_admin_discard_match_run',
+        'nl_admin_display_token', 'nl_admin_disqualify_team', 'nl_admin_final_lock',
+        'nl_admin_invite_staff', 'nl_admin_judging_overview', 'nl_admin_leaderboard',
+        'nl_admin_move_member', 'nl_admin_move_submission', 'nl_admin_override_score',
         'nl_admin_publish_match_run', 'nl_admin_reinstate_team',
-        'nl_admin_remove_member', 'nl_admin_reopen_judging',
+        'nl_admin_remove_member', 'nl_admin_reopen_judging', 'nl_admin_reveal_next',
         'nl_admin_rotate_display_token', 'nl_admin_set_captain',
         'nl_admin_set_match_group', 'nl_admin_set_panel_judge',
         'nl_admin_set_speed_revoked', 'nl_admin_undo_checkin',
@@ -117,12 +117,13 @@ select is_empty(
         'nl_can_read_submission_file', 'nl_can_upload_submission_file',
         'nl_cancel_team_request', 'nl_check_in', 'nl_checkin_counts',
         'nl_checkin_lookup', 'nl_claim_staff_invites', 'nl_commit_team',
-        'nl_create_team', 'nl_display_board', 'nl_event_status',
-        'nl_finder_list_people', 'nl_finder_list_teams', 'nl_is_admin', 'nl_is_staff',
-        'nl_join_team', 'nl_judge_file_path', 'nl_judge_queue', 'nl_judge_submission',
-        'nl_leave_team', 'nl_match_run_published', 'nl_my_checkin_code',
-        'nl_my_match_proposal', 'nl_my_scores', 'nl_my_team_is_checked_in',
-        'nl_my_team_requests', 'nl_regenerate_invite_code', 'nl_registration_status',
+        'nl_create_team', 'nl_display_board', 'nl_display_feed', 'nl_display_state',
+        'nl_event_status', 'nl_finder_list_people', 'nl_finder_list_teams',
+        'nl_is_admin', 'nl_is_staff', 'nl_join_team', 'nl_judge_file_path',
+        'nl_judge_queue', 'nl_judge_submission', 'nl_leave_team',
+        'nl_match_run_published', 'nl_my_checkin_code', 'nl_my_match_proposal',
+        'nl_my_scores', 'nl_my_team_is_checked_in', 'nl_my_team_requests',
+        'nl_public_board_state', 'nl_regenerate_invite_code', 'nl_registration_status',
         'nl_remove_member', 'nl_respond_match_proposal', 'nl_respond_team_request',
         'nl_save_finder_card', 'nl_save_score', 'nl_send_team_request',
         'nl_set_team_openness', 'nl_submission_prepare', 'nl_team_id_of',

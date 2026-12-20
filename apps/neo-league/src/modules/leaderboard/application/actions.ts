@@ -16,3 +16,13 @@ export async function rotateDisplayAction(
     'New display link created. The old one no longer works.'
   );
 }
+
+/** R7.board.reveal: uncover the next place on every display screen. */
+export async function revealNextAction(
+  _prev: FormState,
+  _form: FormData
+): Promise<FormState> {
+  const r = await repo.revealNext();
+  if (r.ok) revalidatePath('/admin/leaderboard');
+  return toFormState(r, 'Next place revealed.');
+}

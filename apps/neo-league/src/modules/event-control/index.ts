@@ -9,4 +9,5 @@ export {
 } from './domain';
 export { AdminDayPlan, DaySettingsForm } from './ui/admin-day-plan';
 export { Countdown } from './ui/countdown';
+export { FinalLockButton } from './ui/final-lock';
 export { StatusBanner } from './ui/status-banner';

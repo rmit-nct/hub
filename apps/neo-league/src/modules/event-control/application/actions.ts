@@ -98,3 +98,16 @@ export async function updateDaySettings(
   const r = await repo.updateDaySettings(patch, field(form, 'reason'));
   return done(r, 'Saved.');
 }
+
+/** R8.control.final-lock: after this, scores and ranks cannot change. */
+export async function finalLockAction(
+  _prev: FormState,
+  _form: FormData
+): Promise<FormState> {
+  const r = await repo.finalLock();
+  if (r.ok) {
+    revalidatePath('/admin/leaderboard');
+    revalidatePath('/admin/hackathon');
+  }
+  return toFormState(r, 'Results locked. You can start the Reveal.');
+}

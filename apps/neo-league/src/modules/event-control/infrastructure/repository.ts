@@ -104,3 +104,9 @@ export async function updateDaySettings(
     })
   );
 }
+
+/** R8.control.final-lock */
+export async function finalLock() {
+  const supabase = await createServerSupabase();
+  return rpc(supabase.rpc('nl_admin_final_lock'));
+}
