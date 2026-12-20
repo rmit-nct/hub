@@ -1,0 +1,36 @@
+---
+title: 'Admin Console — dashboard, alerts, no-shows (R8, Phase 3 part)'
+description: 'The admin dashboard, capacity alerts and marking no-show teams'
+updated: '2026-12-20'
+---
+
+The Admin Console is a route group, not a module; these requirements use
+the `teams`, `attendance`, `submissions`, `judging` and `event-control`
+modules through their public APIs.
+
+## R8.admin.dashboard — The day and registration at a glance
+status: draft
+
+Given an admin opens the Admin Console
+Then the first section shows: teams by status (forming, registered, withdrawn, disqualified, not participating, no-show), withdrawals in the last 7 days, check-ins (teams and people), submissions per checkpoint, and judging progress (scored / assigned per judge)
+And the numbers update by themselves (R7.board.realtime)
+
+## R8.admin.capacity-alerts — Capacity alerts
+status: draft
+
+Given the thresholds in D33
+When registered teams reach 35, or 40
+Then the dashboard shows an alert to update catering and rooms, or that registration is full
+When a judge has more than 8 submissions to score in one checkpoint, or a closed checkpoint has unassigned submissions
+Then the dashboard shows an alert naming the panel or checkpoint
+And an alert disappears by itself when the condition is gone
+
+## R8.admin.no-show — Mark a team as no-show
+status: draft
+
+Given Hackathon Day has ended and a registered team never checked in
+When an admin marks it as No-show with a reason (D31)
+Then the team's status shows No-show, the change is audited, and it appears in exports
+And nothing on the board changes (the team already scores 0)
+When the team did check in, or the day has not ended
+Then it is refused (NL_NOT_NO_SHOW)

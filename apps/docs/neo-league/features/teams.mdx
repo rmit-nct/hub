@@ -72,7 +72,7 @@ Then a confirmation dialog says the whole team will be dissolved, lists the memb
 And nothing changes if they cancel
 When they confirm
 Then the team is deleted, a registered team's slot is freed, and every member is teamless and may join another team (D7)
-And every member gets an email saying the team was dissolved by the captain (sent once `notifications` ships in Phase 4)
+And every member gets an email saying the team was dissolved by the captain (R1.notify.team-dissolved, Phase 3)
 And the change is recorded in the audit log
 Given registration has closed
 Then the captain cannot leave; only Withdraw is available (D6)

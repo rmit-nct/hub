@@ -54,3 +54,13 @@ Given Hackathon Day
 When a participant, judge or admin opens the platform
 Then a banner shows the open checkpoint and a countdown to its close, or the next opening time, from server time
 And before or after the day it shows nothing about checkpoints
+
+## R8.control.final-lock — Final Lock after judging
+status: draft
+
+Given judging is closed for all three checkpoints
+When an admin sets the Final Lock with a confirmation (D29)
+Then no score, override, Speed Points revocation, submission move or disqualification can change any more (NL_FINAL_LOCKED)
+And the lock time is stored and audited, and a full snapshot is saved (R8.export.snapshots)
+When judging is still open for a checkpoint
+Then the Lock is refused (NL_JUDGING_OPEN)

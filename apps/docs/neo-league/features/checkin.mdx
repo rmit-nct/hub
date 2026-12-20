@@ -63,3 +63,15 @@ Then the person is no longer checked in and the change is in the audit log
 And if no member is left checked in, the team is no longer Checked-in, but submissions it already made stay
 When check-in staff try to undo
 Then it is rejected (NL_NOT_ADMIN)
+
+## R3.checkin.one-time-code — One-time login code on Hackathon Day
+status: draft
+
+Given a participant who cannot sign in on Hackathon Day (D30)
+When an admin issues a one-time code for them with a reason
+Then the admin sees an 8-character code once; it works for one sign-in within 30 minutes, on Hackathon Day only
+When the participant enters it on the sign-in page
+Then they are signed in to their own account and can show their QR code and submit
+When the code is wrong, used, expired or it is not Hackathon Day
+Then sign-in is refused with one message, without saying which
+And issuing and using a code are both in the audit log
