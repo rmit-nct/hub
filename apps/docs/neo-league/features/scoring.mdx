@@ -1,24 +1,26 @@
 ---
 title: 'Scoring engine (R6)'
-description: 'Judge averages, Speed Points, totals, tie-break, revocation and overrides'
+description: 'Judge scores, Speed Points, totals, tie-break, revocation and overrides'
 updated: '2026-12-19'
 ---
 
 Module: `scoring`. Every official number comes from SQL views; the browser
 never computes a score.
 
-## R6.score.average — A checkpoint score needs both judges
-status: draft
+## R6.score.judge-score — A checkpoint score is its judge's score
+status: approved
 
-Given a submission with 2 assigned judges
-When only one has scored
+Changed with the owner on 2026-12-20: one judge per submission (R5.judge.panels).
+
+Given a submission and the judge of its panel
+When the judge has not scored it yet
 Then the checkpoint has no judge score yet: the team, the board and the total show it as pending
-When both have scored
-Then the judge score is the average of the two totals, shown with one decimal (D23)
+When the judge has scored it
+Then the checkpoint score is that judge's total, shown with one decimal like every score (D23)
 And a checkpoint the team did not submit scores 0
 
 ## R6.score.speed — First five valid submissions earn 5, 4, 3, 2, 1
-status: draft
+status: approved
 
 Given the valid submissions of one checkpoint ordered by server timestamp (D18)
 Then the 1st to 5th receive 5, 4, 3, 2 and 1 Speed Points, everyone else 0
@@ -27,7 +29,7 @@ And an unreachable CP3 demo is not valid for Speed Points and does not take a pl
 And a team can earn at most 15 Speed Points in total
 
 ## R6.score.revoke — Admin revokes Speed Points with a reason
-status: draft
+status: approved
 
 Given a submission that earned Speed Points
 When an admin revokes them with a written reason
@@ -36,16 +38,16 @@ And the board marks the revocation and the change is in the audit log
 And the admin can restore them with a reason, also audited
 
 ## R6.score.override — Admin overrides a score with a reason
-status: draft
+status: approved
 
 Given any checkpoint judge score
 When an admin sets a different value with a written reason
-Then that value replaces the average everywhere and is marked "adjusted" to admins
+Then that value replaces the judge's score everywhere and is marked "adjusted" to admins
 And the audit log keeps the old value, the new value, who and why
 And the judges' own scores stay unchanged
 
 ## R6.score.total — Total and ranking
-status: draft
+status: approved
 
 Given each team's checkpoint scores and Speed Points
 Then the total is CP1 + CP2 + CP3 judge scores + Speed Points, at most 100 (D22)
@@ -53,7 +55,7 @@ And teams are ranked by total; ties go to the higher CP3 score, then more Speed 
 And withdrawn, not-participating and disqualified teams are not ranked (D25)
 
 ## R6.score.properties — Ranking rules hold for any input
-status: draft
+status: approved
 
 Given random sets of teams, submission times, validity flags, revocations and judge scores (fast-check and pgTAP)
 Then Speed Points per checkpoint never exceed 5 + 4 + 3 + 2 + 1, no team gets more than 5 per checkpoint, and revoking never raises another team's points
@@ -61,9 +63,9 @@ And the ranking is the same whatever order the rows were inserted in
 And the SQL view and the documented rule give the same result
 
 ## R6.score.simulation — A full Hackathon Day runs end to end
-status: draft
+status: approved
 
-Given 40 registered teams, 6 judges in 3 panels and a fake clock for 17 Apr 2027
-When the simulation checks teams in, submits all three checkpoints (including late, invalid and unreachable cases), scores them and closes judging
-Then every submission is stored once, every submission has 2 judges, panel loads differ by at most 1, and the final ranking equals an independently computed expected ranking
+Given 27 registered teams, 5 judges in 5 panels and a fake clock for 17 Apr 2027
+When the simulation checks teams in, submits all three checkpoints (including resubmissions and late, invalid and unreachable cases), scores them and closes judging
+Then no team has more than three submissions per checkpoint, every submission has one judge, panel loads differ by at most 1 with the extra teams on the lowest panels, no team that submitted every checkpoint has the same judge twice, and the final ranking equals an independently computed expected ranking
 And the run is part of the db gate

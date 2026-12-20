@@ -21,8 +21,8 @@ section, Hackathon Day **17 Apr 2027**). Where the two disagree, the newer
 | [event-control](/neo-league/features/event-control) | 5 | ✅ 2026-12-20 |
 | [checkin](/neo-league/features/checkin) | 6 | ✅ 2026-12-20 |
 | [submissions](/neo-league/features/submissions) | 8 | ✅ 2026-12-20 (changed: up to 3 submissions, CP1 PDF only, CP3 description) |
-| [judging](/neo-league/features/judging) | 8 | ✅ 2026-12-20 (changed: hidden until the checkpoint closes, about 4 judges) |
-| [scoring](/neo-league/features/scoring) | 7 | ☐ |
+| [judging](/neo-league/features/judging) | 7 | ✅ 2026-12-20 (changed: hidden until the checkpoint closes; 5 one-judge panels, even split; blind double scoring removed) |
+| [scoring](/neo-league/features/scoring) | 7 | ✅ 2026-12-20 (changed: one judge per submission) |
 | [leaderboard](/neo-league/features/leaderboard) | 3 | ☐ |
 
 ## Hackathon Day timeline (Vietnam time, 17 Apr 2027)
@@ -37,7 +37,7 @@ section, Hackathon Day **17 Apr 2027**). Where the two disagree, the newer
 | 15:30 – 18:00 | CP3 AI-built Demo | CP3 open, closes **18:00:00** |
 | 15:30 – 16:00 | CP2 scoring slot | Judges score CP2 |
 | 17:30 | Scoreboard Freeze | Phase 3 |
-| 18:00 – 19:15 | Demo judging at each team's table, panels of 2 judges | Judges score CP3 on phones |
+| 18:00 – 19:15 | Demo judging at each team's table, one judge per team | Judges score CP3 on phones |
 | 19:15 – 19:40 | Final tally, admins close judging | Close judging per checkpoint |
 | 19:40 | Reveal | Phase 3 |
 
@@ -55,9 +55,9 @@ section, Hackathon Day **17 Apr 2027**). Where the two disagree, the newer
   counts; official server timestamp, validity checks
   on the server, files in Supabase Storage.
 - `judging`: judge panels, automatic assignment, judge queue, in-portal
-  viewer, mobile rubric scoring, blind double judging, "not a genuine
+  viewer, mobile rubric scoring, one judge per submission, "not a genuine
   attempt" flag.
-- `scoring`: SQL views for judge averages, Speed Points, totals, tie-break,
+- `scoring`: SQL views for judge scores, Speed Points, totals, tie-break,
   revocation and admin override with audit.
 - `leaderboard` (basic): admin live board, team's own scores, a public
   Hallway Display page on a secret URL that refreshes every 5 seconds.
@@ -111,7 +111,7 @@ when Phase 3 is done.
 | `nl_rubric_criteria` | `checkpoint_key`, `position`, `label`, `max_points` |
 | `nl_checkin_codes` | `user_id`, `code` (random, unique) |
 | `nl_checkins` | `user_id`, `team_id`, `checked_in_at`, `checked_in_by`, `undone_at`, `undo_reason` |
-| `nl_judge_panels` / `nl_judge_panel_members` | `panel_no`; `panel_id`, `judge_id` (2 per panel) |
+| `nl_judge_panels` | `panel_no` (1–5), `judge_id` (one judge per panel) |
 | `nl_submissions` | `team_id`, `checkpoint_key`, `current_version_id`, `speed_revoked_at`, `revoke_reason` — unique (`team_id`, `checkpoint_key`) |
 | `nl_submission_versions` | `submission_id`, `version_no` (1–3), `submitted_by`, `submitted_at`, content columns, `validity` (json), `speed_eligible` |
 | `nl_judge_assignments` | `submission_id`, `judge_id` (2 per submission) |
@@ -131,11 +131,11 @@ still change later because they are configuration, not code.
 | **D15** | Who in the team may submit? | ✅ 2026-12-20 (changed). **Any member** of a checked-in, registered team. The team may submit **up to three times** per checkpoint; the **last** submission is the one judged and ranked. Every submission keeps its submitter and time, and the team sees them all. |
 | **D16** | CP1 content. | ✅ 2026-12-20 (changed). CP1 and CP2 are **one PDF each** (max 20 MB; CP2 at least 5 pages), no text fields. |
 | **D17** | When is a CP3 demo URL "reachable"? | ✅ 2026-12-20. CP3 also needs a description of how to use the website (**100–300 words**) and may attach a PDF of the website's flow. `http`/`https` only; the server follows at most 3 redirects within **8 seconds** and needs a final response with status **200–399**. Private, loopback and link-local addresses are refused before connecting. Unreachable → the team may still submit, but the submission gets **no Speed Points** and the form says so before sending. The list of AI tools is required. |
-| **D18** | Speed Points ties and invalid submissions. | Rank by the server timestamp (microseconds) of each team's **last** valid submission, so submitting again moves the team to its new time (owner, 2026-12-20); in the unlikely equal case, the earlier database insert wins. Only **valid** submissions are ranked. A revoked or disqualified submission **keeps its place**: its points are not passed on, so that checkpoint may award fewer than five prizes. |
-| **D19** | How are judges assigned? | ✅ 2026-12-20 (changed). About **4 judges** in **2 panels of 2**. Each team's checkpoint submission is assigned to one panel when the first one arrives, the panel with the fewest assigned submissions for that checkpoint first, so every submission has exactly 2 judges. Admins can move a submission to another panel or swap a judge, with a reason. |
-| **D20** | What does a team see of its own scores? | Per checkpoint: its Speed Points (with rank 1st–5th) at once, and the **judge average only when both judges have scored**. Not the individual judge scores, sub-criteria or flags. |
+| **D18** | Speed Points ties and invalid submissions. | ✅ 2026-12-20. Rank by the server timestamp (microseconds) of each team's **last** valid submission, so submitting again moves the team to its new time (owner, 2026-12-20); in the unlikely equal case, the earlier database insert wins. Only **valid** submissions are ranked. A revoked or disqualified submission **keeps its place**: its points are not passed on, so that checkpoint may award fewer than five prizes. |
+| **D19** | How are judges assigned? | ✅ 2026-12-20 (changed twice). **Five fixed panels, one judge each.** When a checkpoint closes, the teams that submitted are split in team-number order into five consecutive groups that differ by at most one team; extra teams go to the lowest panels first (27 teams: 6, 6, 5, 5, 5). Each later checkpoint starts one group further on, so a team meets a different judge each time. Admins can move a submission or replace a judge, with a reason. |
+| **D20** | What does a team see of its own scores? | ✅ 2026-12-20 (changed). Per checkpoint: its Speed Points (with rank 1st–5th) at once, and the **judge score once the judge has scored**. Not the sub-criteria or flags. |
 | **D21** | When may judges score and edit? | ✅ 2026-12-20, changed the same day for resubmissions: from the moment the checkpoint **closes for submissions** (so the last submission is final) until an admin **closes judging** for that checkpoint. The scoring slots (12:00–12:30, 15:30–16:00, 18:00–19:15) are guidance only; the system does not block outside them. |
-| **D22** | Total and tie-break. | Total = CP1 average + CP2 average + CP3 average + Speed Points (max 25 + 25 + 35 + 15 = 100). Ties: higher **CP3 (Demo)** score (2027 Proposal), then more Speed Points, then the earlier CP3 submission; teams still tied share the rank. |
+| **D22** | Total and tie-break. | ✅ 2026-12-20. Total = CP1 + CP2 + CP3 judge scores + Speed Points (max 25 + 25 + 35 + 15 = 100). Ties: higher **CP3 (Demo)** score (2027 Proposal), then more Speed Points, then the earlier CP3 submission; teams still tied share the rank. |
 | **D23** | Score precision. | ✅ 2026-12-20. Judges give **whole points** per sub-criterion (buttons, 0 to max). Averages and totals are shown with **one decimal** (e.g. 17.5). |
 | **D24** | Who scans check-ins? | ✅ 2026-12-20. A new **check-in staff** role (invited like judges) that can only use the scanner; admins can scan too. The scanner shows name, university, student ID and team so staff compare with the student card. |
 | **D25** | Late arrivals, withdrawn and disqualified teams on the day. | ✅ 2026-12-20. Check-in stays open all day; a team checked in late can still submit any **open** checkpoint. Members of withdrawn or not-participating teams are refused at the scanner. A **disqualified** team disappears from the public board and its Speed Points are not passed on (as D18). |

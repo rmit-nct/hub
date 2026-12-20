@@ -1,39 +1,42 @@
 ---
 title: 'Judging — panels, queue and rubric scoring (R5)'
-description: 'Judge panels, automatic assignment, judge queue, viewer, blind double scoring'
+description: 'Five one-judge panels, even split at checkpoint close, judge queue, viewer, mobile scoring'
 updated: '2026-12-19'
 ---
 
 Module: `judging`. Judges are invited as staff in Phase 1
 (`R1.staff.invite-by-email`).
 
-## R5.judge.panels — Admins group judges into panels of two
+## R5.judge.panels — Five fixed panels, one judge each
 status: approved
+
+Changed with the owner on 2026-12-20: five judges, one per panel, instead of panels of two.
 
 Given invited judges
-When an admin creates panels and puts exactly 2 judges in each (D19)
+When an admin puts one judge in each of panels 1 to 5 (D19)
 Then the panels are saved and shown with their judges
-When a panel would have more or fewer than 2 judges, or a judge would be in two panels
+When a panel would have no judge or more than one, or a judge would be in two panels
 Then it is rejected (NL_PANEL_SIZE / NL_JUDGE_IN_PANEL)
-And the page shows how many submissions each panel will have per checkpoint for the registered teams (about 4 judges in 2 panels are expected)
+And there are always exactly five panels, whatever the number of teams
 
-## R5.judge.assign — Each submission goes to one panel automatically
+## R5.judge.assign — Teams are split evenly when a checkpoint closes
 status: approved
 
-Given panels exist
-When a team's first submission for a checkpoint is stored (later ones keep the same panel)
-Then it is assigned in the same transaction to the panel with the fewest submissions of that checkpoint (lowest panel number on a tie)
-And both judges of that panel are its 2 judges
-And over a whole checkpoint, panel loads differ by at most 1
-When no panel exists
-Then the submission is still stored and appears to admins as "unassigned"
+Given five panels with a judge each
+When a checkpoint closes for submissions
+Then the teams that submitted it are put in team-number order and split into five consecutive groups, one per panel, in the same transaction
+And the groups differ by at most one team; when the teams do not divide evenly, the extra teams go to panel 1, then panel 2, and so on (27 teams: 6, 6, 5, 5, 5)
+And for each later checkpoint the order starts one group further on, so a team that submits every checkpoint is scored by a different judge each time
+And admins see the split before judging starts
+When a panel has no judge
+Then its submissions are stored and appear to admins as "unassigned"
 
-## R5.judge.reassign — Admin moves a submission or swaps a judge
+## R5.judge.reassign — Admin moves a submission or replaces a judge
 status: approved
 
-Given an assigned submission without scores
-When an admin moves it to another panel, or replaces one of its judges, with a reason
-Then the new judges see it in their queue and the old ones no longer do, and the change is audited
+Given an assigned submission
+When an admin moves it to another panel, or replaces a panel's judge, with a reason
+Then the new judge sees it in their queue and the old one no longer does, and the change is audited
 When the judge being removed has already scored it
 Then the move is rejected unless the admin also confirms that score will be deleted (audited with the old score)
 
@@ -66,14 +69,6 @@ And the form works one-handed on a 360 px wide phone, with buttons large enough 
 When a sub-criterion is missing or out of range
 Then saving is refused (NL_SCORE_INVALID:<criterion>)
 And the judge may edit their own score until judging closes (D21, R8.control.close-judging)
-
-## R5.judge.blind — A judge never sees the other judge's score
-status: approved
-
-Given two judges assigned to the same submission
-Then neither can read the other's score or flag, before or after scoring (RLS)
-And only admins see both scores side by side
-And participants see only the average, once both have scored (D20)
 
 ## R5.judge.flag — Judge flags a submission as not a genuine attempt
 status: approved
