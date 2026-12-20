@@ -1,0 +1,230 @@
+-- NEO League races (team-lifecycle "Concurrency rules"). Two real sessions
+-- via dblink: session A runs an RPC and holds its transaction open, session B
+-- runs the competing RPC and waits on A's lock; then A commits and B's result
+-- is checked. These sessions commit, so the data uses a unique prefix and is
+-- deleted at the end; the event settings are restored.
+begin;
+\ir _helpers.psql
+create extension if not exists dblink with schema extensions;
+
+select plan(13);
+
+create temp table saved_settings as select * from public.nl_event_settings;
+
+create or replace function pg_temp.connect(p_name text) returns void language plpgsql as $$
+begin
+  -- dblink needs password auth; 127.0.0.1 is "trust" in Supabase's pg_hba, so
+  -- connect to the address this test session itself came in on.
+  perform extensions.dblink_connect(p_name, format(
+    'host=%s port=%s dbname=%s user=postgres password=postgres',
+    host(inet_server_addr()), inet_server_port(), current_database()));
+end $$;
+
+-- Run SQL in a session as the given user (null = postgres), committed.
+create or replace function pg_temp.remote(p_conn text, p_sql text) returns void language plpgsql as $$
+begin
+  perform extensions.dblink_exec(p_conn, p_sql);
+end $$;
+
+create or replace function pg_temp.as_user_sql(p_uid uuid) returns text language sql as $$
+  select format($f$set request.jwt.claims = '{"sub":"%s","role":"authenticated"}'; set role authenticated;$f$, p_uid)
+$$;
+
+-- Run one RPC call (a query) in a session, inside its open transaction.
+create or replace function pg_temp.remote_call(p_conn text, p_sql text) returns void language plpgsql as $$
+begin
+  perform * from extensions.dblink(p_conn, 'select 1 from (' || p_sql || ') x') as t(r int);
+end $$;
+
+-- Wait for an async query and return 'ok' or its error message.
+create or replace function pg_temp.outcome(p_conn text) returns text language plpgsql as $$
+declare
+  v_msg text;
+begin
+  perform * from extensions.dblink_get_result(p_conn, false) as t(r int);
+  v_msg := extensions.dblink_error_message(p_conn);
+  perform * from extensions.dblink_get_result(p_conn, false) as t(r int);
+  return case when v_msg = 'OK' then 'ok' else regexp_replace(split_part(v_msg, E'\n', 1), '^ERROR:\s+', '') end;
+end $$;
+
+select pg_temp.connect('setup');
+select pg_temp.connect('a');
+select pg_temp.connect('b');
+
+-- Leftovers from an interrupted earlier run, then committed fixtures.
+select pg_temp.remote('setup', $s$
+  set session_replication_role = replica;
+  delete from public.nl_audit_log where target_id in (select id::text from public.nl_teams where name like 'Conc %');
+  set session_replication_role = origin;
+  delete from public.nl_teams where name like 'Conc %';
+  delete from auth.users where email like 'conc-%@test.local';
+$s$);
+select pg_temp.remote('setup', $s$
+  update public.nl_event_settings set
+    registration_opens_at = now() - interval '1 day', registration_closes_at = now() + interval '1 day',
+    finder_opens_at = now() - interval '1 day', finder_closes_at = now() + interval '1 day',
+    withdraw_deadline_at = now() + interval '2 days', max_teams = 40,
+    registration_closed_processed_at = null where id = 1;
+  insert into auth.users (id, email, aud, role)
+  select gen_random_uuid(), 'conc-' || n || '@test.local', 'authenticated', 'authenticated'
+  from unnest(array['c1','c2','c3','x','y','k1','k2','k3','l1','l2','l3','t1','t2','u','r1','z']) n;
+  insert into public.nl_profiles (user_id, email, full_name, university, student_id, background,
+    is_adult_confirmed, is_undergrad_confirmed, consent_at, consent_version)
+  select u.id, u.email, 'Conc ' || split_part(u.email, '@', 1), 'Concurrency University',
+    upper(substr(replace(u.id::text, '-', ''), 1, 12)), 'tech', true, true, now(), '2027-1'
+  from auth.users u where u.email like 'conc-%@test.local';
+$s$);
+
+create or replace function pg_temp.cid(p text) returns uuid language sql as $$
+  select id from auth.users where email = 'conc-' || p || '@test.local' $$;
+
+-- Teams: "Conc Three" (c1 captain, c2, c3); "Conc K" and "Conc L" forming with 3;
+-- "Conc T" (t1 captain, t2).
+select pg_temp.remote('setup', format($s$
+  with t as (insert into public.nl_teams (name, name_key, invite_code, created_by)
+    values ('Conc Three', 'conc three', public.nl_new_invite_code(), %1$L) returning id)
+  insert into public.nl_team_members (team_id, user_id, member_role, joined_via)
+  select t.id, u, case when u = %1$L then 'captain' else 'member' end::public.nl_member_role, 'code'
+  from t, unnest(array[%1$L, %2$L, %3$L]::uuid[]) u;
+$s$, pg_temp.cid('c1'), pg_temp.cid('c2'), pg_temp.cid('c3')));
+select pg_temp.remote('setup', format($s$
+  with t as (insert into public.nl_teams (name, name_key, invite_code, created_by)
+    values ('Conc K', 'conc k', public.nl_new_invite_code(), %1$L) returning id)
+  insert into public.nl_team_members (team_id, user_id, member_role, joined_via)
+  select t.id, u, case when u = %1$L then 'captain' else 'member' end::public.nl_member_role, 'code'
+  from t, unnest(array[%1$L, %2$L, %3$L]::uuid[]) u;
+  with t as (insert into public.nl_teams (name, name_key, invite_code, created_by)
+    values ('Conc L', 'conc l', public.nl_new_invite_code(), %4$L) returning id)
+  insert into public.nl_team_members (team_id, user_id, member_role, joined_via)
+  select t.id, u, case when u = %4$L then 'captain' else 'member' end::public.nl_member_role, 'code'
+  from t, unnest(array[%4$L, %5$L, %6$L]::uuid[]) u;
+  with t as (insert into public.nl_teams (name, name_key, invite_code, created_by)
+    values ('Conc T', 'conc t', public.nl_new_invite_code(), %7$L) returning id)
+  insert into public.nl_team_members (team_id, user_id, member_role, joined_via)
+  select t.id, u, case when u = %7$L then 'captain' else 'member' end::public.nl_member_role, 'code'
+  from t, unnest(array[%7$L, %8$L]::uuid[]) u;
+$s$, pg_temp.cid('k1'), pg_temp.cid('k2'), pg_temp.cid('k3'), pg_temp.cid('l1'), pg_temp.cid('l2'),
+     pg_temp.cid('l3'), pg_temp.cid('t1'), pg_temp.cid('t2')));
+
+create or replace function pg_temp.code(p_name text) returns text language sql as $$
+  select invite_code from public.nl_teams where name = p_name $$;
+
+-- ------------------------------------------------ R1.team.max-4: 4th and 5th join together
+select pg_temp.remote('a', pg_temp.as_user_sql(pg_temp.cid('x')) || ' begin;');
+select pg_temp.remote_call('a', format('select public.nl_join_team(%L)', pg_temp.code('Conc Three')));
+select pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('y')));
+select extensions.dblink_send_query('b', format('select 1 from public.nl_join_team(%L)', pg_temp.code('Conc Three')));
+select pg_temp.remote('a', 'commit; reset role;');
+select is(pg_temp.outcome('b'), 'NL_TEAM_FULL',
+  '[R1.team.max-4] two people join a 3-member team at the same moment: the second waits and is rejected');
+select is((select count(*)::int from public.nl_team_members m join public.nl_teams t on t.id = m.team_id where t.name = 'Conc Three'), 4,
+  '[R1.team.max-4] exactly one of them joined');
+select pg_temp.remote('b', 'reset role;');
+
+-- ------------------------------------------------ R1.team.one-team-per-person: same person, two teams, same moment
+select pg_temp.remote('setup', format('delete from public.nl_team_members where user_id = %L', pg_temp.cid('x')));
+select pg_temp.remote('a', pg_temp.as_user_sql(pg_temp.cid('y')) || ' begin;');
+select pg_temp.remote_call('a', format('select public.nl_join_team(%L)', pg_temp.code('Conc Three')));
+select pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('y')));
+select extensions.dblink_send_query('b', format('select 1 from public.nl_join_team(%L)', pg_temp.code('Conc T')));
+select pg_temp.remote('a', 'commit; reset role;');
+select is(pg_temp.outcome('b'), 'NL_ALREADY_IN_TEAM',
+  '[R1.team.one-team-per-person] joining two teams at the same moment: the second is rejected');
+select is((select count(*)::int from public.nl_team_members where user_id = pg_temp.cid('y')), 1,
+  '[R1.team.one-team-per-person] the person is in exactly one team');
+select pg_temp.remote('b', 'reset role;');
+
+-- ------------------------------------------------ R1.team.cap-40: the last slot, two commits
+select pg_temp.remote('setup', $s$
+  update public.nl_event_settings set max_teams =
+    (select count(*)::int + 1 from public.nl_teams where status = 'registered') where id = 1;
+$s$);
+select pg_temp.remote('a', pg_temp.as_user_sql(pg_temp.cid('k1')) || ' begin;');
+select pg_temp.remote_call('a', 'select public.nl_commit_team(true)');
+select pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('l1')));
+select extensions.dblink_send_query('b', 'select 1 from public.nl_commit_team(true)');
+select pg_temp.remote('a', 'commit; reset role;');
+select is(pg_temp.outcome('b'), 'NL_REGISTRATION_FULL',
+  '[R1.team.cap-40] the 40th and 41st teams commit at the same moment: the second is rejected');
+select is((select string_agg(name || '=' || status, ',' order by name) from public.nl_teams where name in ('Conc K', 'Conc L')),
+  'Conc K=registered,Conc L=forming', '[R1.team.cap-40] exactly one of them is registered');
+select pg_temp.remote('b', 'reset role;');
+
+-- ------------------------------------------------ R1.team.transfer-captain: hand-over while the member leaves
+select pg_temp.remote('a', pg_temp.as_user_sql(pg_temp.cid('t1')) || ' begin;');
+select pg_temp.remote_call('a', format('select public.nl_transfer_captain(%L)', pg_temp.cid('t2')));
+select pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('t2')));
+select extensions.dblink_send_query('b', 'select 1 from public.nl_leave_team(false)');
+select pg_temp.remote('a', 'commit; reset role;');
+select is(pg_temp.outcome('b'), 'NL_ROLE_CHANGED',
+  '[R1.team.transfer-captain] when the chosen member leaves at the same moment, the leave fails cleanly');
+select is((select count(*)::int from public.nl_team_members m join public.nl_teams t on t.id = m.team_id
+           where t.name = 'Conc T' and m.member_role = 'captain'), 1,
+  '[R1.team.transfer-captain] the team still has exactly one captain');
+select pg_temp.remote('b', 'reset role;');
+
+
+-- ------------------------------------------------ R1.team.registration-close: writes vs the closing job
+-- (a) A registration write in progress holds the settings row FOR SHARE, so
+--     the closing job (FOR UPDATE) has to wait for it and then sees its result.
+select pg_temp.remote('a', pg_temp.as_user_sql(pg_temp.cid('z')) || ' begin;');
+select pg_temp.remote_call('a', 'select public.nl_create_team(''Conc Late'')');
+select pg_temp.remote('b', 'set lock_timeout = ''300ms''');
+select extensions.dblink_send_query('b', 'select 1 from public.nl_event_settings where id = 1 for update');
+select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
+  '[R1.team.registration-close] the closing job cannot run while a registration write is in progress');
+select pg_temp.remote('a', 'commit; reset role;');
+select pg_temp.remote('b', 'reset lock_timeout;');
+-- (b) A transaction that started before the deadline but writes after the
+--     closing job has run is rejected, not slipped in after the close.
+select pg_temp.remote('a', pg_temp.as_user_sql(pg_temp.cid('u')) || ' begin;');
+select pg_temp.remote_call('a', 'select now()');
+select pg_temp.remote('b', 'begin; update public.nl_event_settings set registration_closed_processed_at = now() where id = 1;');
+select extensions.dblink_send_query('a', 'select 1 from public.nl_create_team(''Conc After Close'')');
+select pg_temp.remote('b', 'commit;');
+select is(pg_temp.outcome('a'), 'NL_REGISTRATION_CLOSED',
+  '[R1.team.registration-close] a write that waited for the closing job is rejected even though its transaction began before the deadline');
+select pg_temp.remote('a', 'rollback; reset role;');
+select pg_temp.remote('setup', 'update public.nl_event_settings set registration_closed_processed_at = null where id = 1');
+select is((select count(*)::int from public.nl_teams where name = 'Conc After Close'), 0,
+  '[R1.team.registration-close] no team was created after the close');
+
+-- ------------------------------------------------ R2.finder.request-to-join: accept vs join by code
+select pg_temp.remote('setup', format($s$
+  update public.nl_teams set open_to_members = true where name = 'Conc T';
+  insert into public.nl_team_requests (team_id, user_id, direction, created_by)
+  select t.id, %1$L, 'user_to_team', %1$L from public.nl_teams t where t.name = 'Conc T';
+$s$, pg_temp.cid('r1')));
+select pg_temp.remote('a', pg_temp.as_user_sql((select m.user_id from public.nl_team_members m join public.nl_teams t on t.id = m.team_id
+  where t.name = 'Conc T' and m.member_role = 'captain')) || ' begin;');
+select pg_temp.remote_call('a', format('select public.nl_respond_team_request(%L, true)',
+  (select r.id from public.nl_team_requests r where r.user_id = pg_temp.cid('r1'))));
+select pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('r1')));
+select extensions.dblink_send_query('b', format('select 1 from public.nl_join_team(%L)', pg_temp.code('Conc T')));
+select pg_temp.remote('a', 'commit; reset role;');
+select is(pg_temp.outcome('b'), 'NL_ALREADY_IN_TEAM',
+  '[R2.finder.request-to-join] accepting a request while the same person joins by code: no deadlock, the second gets a clear error');
+select is((select count(*)::int from public.nl_team_members where user_id = pg_temp.cid('r1')), 1,
+  '[R2.finder.request-to-join] the person is in the team exactly once');
+select pg_temp.remote('b', 'reset role;');
+
+-- Cleanup of committed data (audit rows need the append-only trigger off).
+select pg_temp.remote('setup', $s$
+  set session_replication_role = replica;
+  delete from public.nl_audit_log where target_id in (select id::text from public.nl_teams where name like 'Conc %');
+  set session_replication_role = origin;
+  delete from public.nl_teams where name like 'Conc %';
+  delete from auth.users where email like 'conc-%@test.local';
+$s$);
+select pg_temp.remote('setup', format($s$
+  update public.nl_event_settings set registration_opens_at = %L, registration_closes_at = %L,
+    finder_opens_at = %L, finder_closes_at = %L, withdraw_deadline_at = %L, max_teams = %s where id = 1
+$s$, (select registration_opens_at from saved_settings), (select registration_closes_at from saved_settings),
+     (select finder_opens_at from saved_settings), (select finder_closes_at from saved_settings),
+     (select withdraw_deadline_at from saved_settings), (select max_teams from saved_settings)));
+select extensions.dblink_disconnect('setup');
+select extensions.dblink_disconnect('a');
+select extensions.dblink_disconnect('b');
+
+select * from finish();
+rollback;

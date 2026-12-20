@@ -1,0 +1,143 @@
+-- Shared pgTAP helpers, included with \ir from each NEO League test file.
+-- Creates temporary helper functions for the current session only.
+
+create extension if not exists pgtap with schema extensions;
+
+-- A user in auth.users with the given, confirmed email; returns its id.
+create or replace function pg_temp.nl_user(p_email text)
+returns uuid language sql as $$
+  insert into auth.users (id, email, aud, role, email_confirmed_at)
+  values (gen_random_uuid(), p_email, 'authenticated', 'authenticated', now())
+  returning id;
+$$;
+
+-- An email-and-password user who has not opened the confirmation link yet.
+create or replace function pg_temp.nl_unconfirmed_user(p_email text)
+returns uuid language sql as $$
+  insert into auth.users (id, email, aud, role)
+  values (gen_random_uuid(), p_email, 'authenticated', 'authenticated')
+  returning id;
+$$;
+
+-- Act as that user for the following statements (until nl_as_postgres).
+create or replace function pg_temp.nl_as(p_uid uuid)
+returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  select set_config('role', 'authenticated', true);
+$$;
+
+create or replace function pg_temp.nl_as_anon()
+returns void language sql as $$
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+  select set_config('role', 'anon', true);
+$$;
+
+-- Back to the test owner (RESET ROLE works from any role).
+create or replace function pg_temp.nl_as_postgres()
+returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
+-- Run a statement; return 'ok' or '<message>' or '<message>:<detail>'.
+create or replace function pg_temp.nl_err(p_sql text)
+returns text language plpgsql as $$
+declare
+  v_msg text;
+  v_detail text;
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then
+  get stacked diagnostics v_msg = message_text, v_detail = pg_exception_detail;
+  return v_msg || coalesce(':' || nullif(v_detail, ''), '');
+end;
+$$;
+
+-- Make a user an admin directly (tests only; production uses the operator SQL).
+create or replace function pg_temp.nl_admin(p_email text)
+returns uuid language plpgsql as $$
+declare
+  v_uid uuid := pg_temp.nl_user(p_email);
+begin
+  insert into public.nl_staff (user_id, role) values (v_uid, 'admin');
+  return v_uid;
+end;
+$$;
+
+-- Open every window: registration and finder open now, deadlines ahead.
+create or replace function pg_temp.nl_windows_open()
+returns void language sql as $$
+  update public.nl_event_settings set
+    registration_opens_at = now() - interval '1 day',
+    registration_closes_at = now() + interval '10 days',
+    finder_opens_at = now() - interval '1 day',
+    finder_closes_at = now() + interval '10 days',
+    withdraw_deadline_at = now() + interval '20 days',
+    reinstate_until_at = now() + interval '20 days',
+    match_draft_at = now() + interval '11 days',
+    match_accept_until_at = now() + interval '13 days'
+  where id = 1;
+$$;
+
+-- A participant with a complete profile; returns the user id.
+create or replace function pg_temp.nl_participant(
+  p_email text,
+  p_background public.nl_background default 'tech'
+)
+returns uuid language plpgsql as $$
+declare
+  v_uid uuid := pg_temp.nl_user(p_email);
+begin
+  insert into public.nl_profiles (
+    user_id, email, full_name, university, student_id, background,
+    is_adult_confirmed, is_undergrad_confirmed, consent_at, consent_version
+  ) values (
+    v_uid, p_email, initcap(split_part(p_email, '@', 1)), 'RMIT University',
+    upper(substr(replace(v_uid::text, '-', ''), 1, 10)), p_background,
+    true, true, now(), '2027-1'
+  );
+  return v_uid;
+end;
+$$;
+
+-- A team built directly (no windows checked): captain plus members.
+create or replace function pg_temp.nl_team(p_name text, p_captain uuid, variadic p_members uuid[] default '{}')
+returns uuid language plpgsql as $$
+declare
+  v_team uuid;
+  v_member uuid;
+begin
+  insert into public.nl_teams (name, name_key, invite_code, created_by)
+  values (p_name, public.nl_team_name_key(p_name), public.nl_new_invite_code(), p_captain)
+  returning id into v_team;
+  perform public.nl_add_member(v_team, p_captain, 'create', 'captain');
+  foreach v_member in array p_members loop
+    perform public.nl_add_member(v_team, v_member, 'code');
+  end loop;
+  return v_team;
+end;
+$$;
+
+create or replace function pg_temp.nl_register(p_team uuid)
+returns void language sql as $$
+  update public.nl_teams set status = 'registered', registered_via = 'commit',
+    registered_at = now(), committed_at = now() where id = p_team;
+$$;
+
+-- Start from empty NEO League tables and default settings, inside the test
+-- transaction (rolled back at the end), so local dev data never affects a
+-- test. Not for nl_concurrency (its sessions cannot see uncommitted changes).
+create or replace function pg_temp.nl_clean()
+returns void language plpgsql as $$
+begin
+  truncate public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
+    public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
+    public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
+  delete from auth.users;
+  update public.nl_event_settings set max_teams = 40, registration_closed_processed_at = null,
+    universities = '{}' where id = 1;
+end;
+$$;

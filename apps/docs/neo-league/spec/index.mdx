@@ -4,7 +4,7 @@ description: 'Phase 1 spec overview, design principles and owner decisions'
 updated: '2026-12-18'
 ---
 
-Status: **draft — waiting for owner approval.** Nothing here is implemented.
+Status: **approved and implemented** (Phase 1 PR). Only `R3.withdraw.email-members` waits for the `notifications` module (Phase 4).
 
 ## Requirement approval
 
@@ -16,7 +16,7 @@ marked ✅ here may be implemented.
 
 | File | Requirements | Approved |
 |---|---|---|
-| [identity](/neo-league/features/identity) | 10 | ✅ 2026-12-18 (keeps the "18 or older" tick) |
+| [identity](/neo-league/features/identity) | 15 | ✅ 2026-12-18 (keeps the "18 or older" tick); ✅ 2026-12-19 email-and-password accounts (D26): `R1.auth.google-only` replaced by `R1.auth.sign-in-options` plus 5 new `R1.auth.*`; ✅ 2026-12-19 after review: password chosen after confirming, links need "Continue" (`R1.auth.email-sign-up`, `R1.auth.password-reset`) |
 | [teams](/neo-league/features/teams) | 17 | ✅ 2026-12-18 (no team rename; adds `R1.team.transfer-captain`) |
 | [matching](/neo-league/features/matching) | 11 | ✅ 2026-12-18 (Tech/non-Tech balance; a matched group with fewer than 3 acceptances is dropped and frees its slot) |
 | [attendance](/neo-league/features/attendance) | 5 | ✅ 2026-12-18 (reason optional for the captain, required for admins; members may leave a withdrawn team before the close) |
@@ -64,3 +64,4 @@ Defaults are what the spec currently assumes. Mark each ✅ or give a change.
 | **D11** | Before 22 Feb. | ✅ **One opening time for participants: 22 Feb 00:00.** Sign-in, profile completion, teams and Team Finder all open then. Staff (admins, judges) can sign in as soon as the site is live, to set up and test. |
 | **D12** | Matching now runs **after** registration closes (close 4 Apr, matching 5 Apr). What happens to teams still `forming` at the close, and do matched teams need a captain commit (D2)? | ✅ At the close, a `forming` team with **3–4 members is registered automatically** while slots remain, earliest to reach 3 members first; the rest, and every team under 3, become `not_participating` with their members. A forming team of 3+ sees beforehand that it will be registered at the close and what that commits it to. Participants without a team are matched: the system builds a draft at 5 Apr 00:00, an admin reviews and publishes it, each person accepts by 7 Apr 23:59:59 and ticks the commitment when accepting; a matched team with 3+ acceptances is `registered`. |
 | **D13** | The new proposal has no reinstatement date. Keep reinstatement, and until when? The guest list goes to RMIT Security on 13 Apr. | ✅ **Admins can reinstate a withdrawn team until 12 Apr 23:59:59**, with a reason and a free slot; the list is final for RMIT Security on 13 Apr. |
+| **D26** | Besides Google, may people create an account another way, and how are account emails sent? | ✅ Owner chose on 2026-12-19: **email and password** (confirmed by an emailed link, with password reset), as well as Google; account emails go through **Resend** from an rmitneoleague.com address (changed from AWS SES by the owner on 2026-12-20: the club could not open an AWS account). Requirements `R1.auth.sign-in-options`, `email-sign-up`, `email-sign-in`, `password-reset`, `one-account-per-email`, `email-delivery` approved on 2026-12-19. (D14–D25 are in the Phase 2 spec.) |
