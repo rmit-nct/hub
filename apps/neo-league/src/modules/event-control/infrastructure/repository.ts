@@ -110,3 +110,25 @@ export async function finalLock() {
   const supabase = await createServerSupabase();
   return rpc(supabase.rpc('nl_admin_final_lock'));
 }
+
+export interface Dashboard {
+  teams_by_status: Record<string, number>;
+  withdrawn_7_days: number;
+  checked_in_teams: number;
+  checked_in_people: number;
+  submissions: Record<string, number>;
+  judging: {
+    panel_no: number;
+    judge: string | null;
+    assigned: number;
+    scored: number;
+  }[];
+  alerts: { kind: string; text: string }[];
+}
+
+/** R8.admin.dashboard + R8.admin.capacity-alerts */
+export async function dashboard(): Promise<Dashboard | null> {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.rpc('nl_admin_dashboard');
+  return (data as unknown as Dashboard) ?? null;
+}

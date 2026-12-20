@@ -138,7 +138,7 @@ $$;
 create or replace function pg_temp.nl_clean()
 returns void language plpgsql as $$
 begin
-  truncate public.nl_board_ranks, public.nl_board_events, public.nl_board_snapshots, public.nl_scores, public.nl_score_overrides, public.nl_judge_assignments, public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
+  truncate public.nl_export_snapshots, public.nl_board_ranks, public.nl_board_events, public.nl_board_snapshots, public.nl_scores, public.nl_score_overrides, public.nl_judge_assignments, public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
     public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
     public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
   update public.nl_judge_panels set judge_id = null;
@@ -165,13 +165,13 @@ $$;
 
 -- Hackathon Day fixtures: p_n registered teams 'T01'.. (three members each,
 -- registered in that order, captain checked in), all checkpoints closed.
-create or replace function pg_temp.nl_day_teams(p_n int)
+create or replace function pg_temp.nl_day_teams_more(p_from int, p_to int)
 returns void language plpgsql as $$
 declare
   v_team uuid;
   v_members uuid[];
 begin
-  for i in 1..p_n loop
+  for i in p_from..p_to loop
     v_members := array[
       pg_temp.nl_participant(format('t%s-a@gmail.com', lpad(i::text, 2, '0'))),
       pg_temp.nl_participant(format('t%s-b@gmail.com', lpad(i::text, 2, '0'))),
@@ -183,6 +183,9 @@ begin
   end loop;
 end;
 $$;
+
+create or replace function pg_temp.nl_day_teams(p_n int)
+returns void language sql as $$ select pg_temp.nl_day_teams_more(1, p_n) $$;
 
 create or replace function pg_temp.nl_team_id(p_name text)
 returns uuid language sql security definer as $$ select id from public.nl_teams where name = p_name $$;

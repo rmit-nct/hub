@@ -362,6 +362,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      nl_export_snapshots: {
+        Row: {
+          data: Json;
+          id: number;
+          label: string;
+          taken_at: string;
+        };
+        Insert: {
+          data: Json;
+          id?: never;
+          label: string;
+          taken_at?: string;
+        };
+        Update: {
+          data?: Json;
+          id?: never;
+          label?: string;
+          taken_at?: string;
+        };
+        Relationships: [];
+      };
       nl_finder_cards: {
         Row: {
           intro: string;
@@ -1115,6 +1136,9 @@ export type Database = {
           min_size_reached_at: string | null;
           name: string;
           name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
           open_to_members: boolean;
           registered_at: string | null;
           registered_via:
@@ -1139,6 +1163,9 @@ export type Database = {
           min_size_reached_at?: string | null;
           name: string;
           name_key: string;
+          no_show_at?: string | null;
+          no_show_by?: string | null;
+          no_show_reason?: string | null;
           open_to_members?: boolean;
           registered_at?: string | null;
           registered_via?:
@@ -1163,6 +1190,9 @@ export type Database = {
           min_size_reached_at?: string | null;
           name?: string;
           name_key?: string;
+          no_show_at?: string | null;
+          no_show_by?: string | null;
+          no_show_reason?: string | null;
           open_to_members?: boolean;
           registered_at?: string | null;
           registered_via?:
@@ -1328,6 +1358,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      nl_admin_dashboard: { Args: never; Returns: Json };
       nl_admin_discard_match_run: {
         Args: { p_reason: string; p_run_id: string };
         Returns: undefined;
@@ -1348,6 +1379,9 @@ export type Database = {
           min_size_reached_at: string | null;
           name: string;
           name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
           open_to_members: boolean;
           registered_at: string | null;
           registered_via:
@@ -1366,6 +1400,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      nl_admin_export: { Args: { p_kind: string }; Returns: Json };
       nl_admin_final_lock: {
         Args: never;
         Returns: {
@@ -1466,6 +1501,42 @@ export type Database = {
           total: number;
         }[];
       };
+      nl_admin_mark_no_show: {
+        Args: { p_reason: string; p_team_id: string };
+        Returns: {
+          captain_since: string;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          invite_code: string;
+          is_matched: boolean;
+          looking_for: string | null;
+          min_size_reached_at: string | null;
+          name: string;
+          name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
+          open_to_members: boolean;
+          registered_at: string | null;
+          registered_via:
+            | Database['public']['Enums']['nl_registration_route']
+            | null;
+          status: Database['public']['Enums']['nl_team_status'];
+          updated_at: string;
+          withdraw_reason: string | null;
+          withdrawn_at: string | null;
+          withdrawn_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'nl_teams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       nl_admin_move_member: {
         Args: { p_reason: string; p_to_team_id: string; p_user_id: string };
         Returns: undefined;
@@ -1528,6 +1599,9 @@ export type Database = {
           min_size_reached_at: string | null;
           name: string;
           name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
           open_to_members: boolean;
           registered_at: string | null;
           registered_via:
@@ -1641,6 +1715,18 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      nl_admin_snapshot_export: {
+        Args: { p_id: number; p_kind: string };
+        Returns: Json;
+      };
+      nl_admin_snapshots: {
+        Args: never;
+        Returns: {
+          id: number;
+          label: string;
+          taken_at: string;
+        }[];
       };
       nl_admin_undo_checkin: {
         Args: { p_reason: string; p_user_id: string };
@@ -1764,6 +1850,9 @@ export type Database = {
           min_size_reached_at: string | null;
           name: string;
           name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
           open_to_members: boolean;
           registered_at: string | null;
           registered_via:
@@ -1897,6 +1986,9 @@ export type Database = {
           min_size_reached_at: string | null;
           name: string;
           name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
           open_to_members: boolean;
           registered_at: string | null;
           registered_via:
@@ -1930,6 +2022,9 @@ export type Database = {
           min_size_reached_at: string | null;
           name: string;
           name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
           open_to_members: boolean;
           registered_at: string | null;
           registered_via:
@@ -1975,6 +2070,7 @@ export type Database = {
         Returns: undefined;
       };
       nl_event_status: { Args: never; Returns: Json };
+      nl_export_data: { Args: { p_kind: string }; Returns: Json };
       nl_feed_lines: {
         Args: { p_until: string };
         Returns: {
@@ -2066,6 +2162,9 @@ export type Database = {
           min_size_reached_at: string | null;
           name: string;
           name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
           open_to_members: boolean;
           registered_at: string | null;
           registered_via:
@@ -2217,6 +2316,9 @@ export type Database = {
           min_size_reached_at: string | null;
           name: string;
           name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
           open_to_members: boolean;
           registered_at: string | null;
           registered_via:
@@ -2345,6 +2447,7 @@ export type Database = {
         Args: { p_looking_for: string; p_open: boolean };
         Returns: undefined;
       };
+      nl_snapshot_tick: { Args: never; Returns: undefined };
       nl_submission_judge: { Args: { p_submission: string }; Returns: string };
       nl_submission_prepare: {
         Args: { p_key: Database['public']['Enums']['nl_checkpoint_key'] };
@@ -2389,6 +2492,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      nl_take_snapshot: { Args: { p_label: string }; Returns: undefined };
       nl_team_id_of: { Args: { p_user: string }; Returns: string };
       nl_team_is_checked_in: { Args: { p_team: string }; Returns: boolean };
       nl_team_name_key: { Args: { p_name: string }; Returns: string };
@@ -2460,6 +2564,7 @@ export type Database = {
           university: string;
         }[];
       };
+      nl_vn_time: { Args: { p_at: string }; Returns: string };
       nl_withdraw_team: {
         Args: { p_reason: string };
         Returns: {
@@ -2475,6 +2580,9 @@ export type Database = {
           min_size_reached_at: string | null;
           name: string;
           name_key: string;
+          no_show_at: string | null;
+          no_show_by: string | null;
+          no_show_reason: string | null;
           open_to_members: boolean;
           registered_at: string | null;
           registered_via:
@@ -2517,7 +2625,8 @@ export type Database = {
         | 'registered'
         | 'withdrawn'
         | 'disqualified'
-        | 'not_participating';
+        | 'not_participating'
+        | 'no_show';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2671,6 +2780,7 @@ export const Constants = {
         'withdrawn',
         'disqualified',
         'not_participating',
+        'no_show',
       ],
     },
   },

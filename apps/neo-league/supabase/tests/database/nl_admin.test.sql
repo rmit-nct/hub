@@ -1,0 +1,120 @@
+-- NEO League Admin Console: the dashboard, capacity alerts, no-shows, CSV
+-- exports and automatic snapshots.
+begin;
+\ir _helpers.psql
+
+select plan(26);
+
+select pg_temp.nl_clean();
+select pg_temp.nl_windows_open();
+insert into public.nl_staff (user_id, role) values (pg_temp.nl_admin('admin@gmail.com'), 'admin') on conflict do nothing;
+create or replace function pg_temp.admin() returns uuid language sql security definer as $$ select id from auth.users where email = 'admin@gmail.com' $$;
+select pg_temp.nl_day_teams(12);
+create or replace function pg_temp.member(p_team text) returns uuid language sql security definer as $$
+  select user_id from public.nl_team_members where team_id = pg_temp.nl_team_id(p_team) and member_role = 'captain' $$;
+create or replace function pg_temp.dash() returns jsonb language sql as $$ select public.nl_admin_dashboard() $$;
+
+-- ------------------------------------------------ R8.admin.dashboard
+select pg_temp.nl_as(pg_temp.admin());
+select is((pg_temp.dash() -> 'teams_by_status' ->> 'registered')::int, 12, '[R8.admin.dashboard] teams by status');
+select is((pg_temp.dash() ->> 'checked_in_teams')::int, 12, '[R8.admin.dashboard] check-ins: teams');
+select is((pg_temp.dash() ->> 'checked_in_people')::int, 12, '[R8.admin.dashboard] check-ins: people');
+select pg_temp.nl_as_postgres();
+update public.nl_teams set status = 'withdrawn', withdrawn_at = now() - interval '2 days' where name = 'T12';
+update public.nl_teams set status = 'withdrawn', withdrawn_at = now() - interval '10 days' where name = 'T11';
+select pg_temp.nl_as(pg_temp.admin());
+select is((pg_temp.dash() ->> 'withdrawn_7_days')::int, 1, '[R8.admin.dashboard] withdrawals in the last 7 days');
+select pg_temp.nl_as(pg_temp.member('T01'));
+select is(pg_temp.nl_err('select public.nl_admin_dashboard()'), 'NL_NOT_ADMIN', '[R8.admin.dashboard] only admins see the dashboard');
+
+-- ------------------------------------------------ R8.admin.capacity-alerts
+select pg_temp.nl_as(pg_temp.admin());
+select is((select count(*)::int from jsonb_array_elements(pg_temp.dash() -> 'alerts')), 0, '[R8.admin.capacity-alerts] no alert while nothing needs attention');
+select pg_temp.nl_as_postgres();
+select pg_temp.nl_day_teams_more(13, 37);
+select pg_temp.nl_as(pg_temp.admin());
+select ok((select bool_or(a ->> 'kind' = 'rooms') from jsonb_array_elements(pg_temp.dash() -> 'alerts') a),
+  '[R8.admin.capacity-alerts] 35 registered teams: update catering and rooms');
+select pg_temp.nl_as_postgres();
+select pg_temp.nl_day_teams_more(38, 42);
+select pg_temp.nl_as(pg_temp.admin());
+select ok((select bool_or(a ->> 'kind' = 'full') and not bool_or(a ->> 'kind' = 'rooms') from jsonb_array_elements(pg_temp.dash() -> 'alerts') a),
+  '[R8.admin.capacity-alerts] 40 registered teams: registration is full');
+-- 40 teams submit CP1 and it closes: 8 per panel is fine; one more makes 9.
+select pg_temp.nl_as_postgres();
+select pg_temp.nl_five_judges();
+update public.nl_teams set status = 'registered' where name in ('T11', 'T12');
+select pg_temp.nl_version(name, 'cp1', now() - interval '3 hours') from public.nl_teams where status = 'registered' order by name limit 40;
+select pg_temp.nl_day_over();
+select pg_temp.nl_as(pg_temp.admin());
+select is((select count(*)::int from jsonb_array_elements(pg_temp.dash() -> 'alerts') a where a ->> 'kind' = 'judge_load'), 0,
+  '[R8.admin.capacity-alerts] 40 teams over 5 judges (8 each) raise no judge alert');
+select pg_temp.nl_as_postgres();
+update public.nl_judge_assignments set panel_no = 1 where submission_id = (
+  select a.submission_id from public.nl_judge_assignments a where a.panel_no = 2 limit 1);
+select pg_temp.nl_as(pg_temp.admin());
+select ok((select bool_or(a ->> 'text' like 'Panel 1 has 9 CP1%') from jsonb_array_elements(pg_temp.dash() -> 'alerts') a),
+  '[R8.admin.capacity-alerts] a judge with more than 8 submissions in a checkpoint is named');
+select pg_temp.nl_as_postgres();
+update public.nl_judge_panels set judge_id = null where panel_no = 3;
+select pg_temp.nl_as(pg_temp.admin());
+select ok((select bool_or(a ->> 'kind' = 'unassigned') from jsonb_array_elements(pg_temp.dash() -> 'alerts') a),
+  '[R8.admin.capacity-alerts] a closed checkpoint with submissions that have no judge is flagged');
+select pg_temp.nl_as_postgres();
+select pg_temp.nl_judge(3);
+update public.nl_judge_panels set judge_id = pg_temp.nl_judge(3) where panel_no = 3;
+select pg_temp.nl_as(pg_temp.admin());
+select is((select count(*)::int from jsonb_array_elements(pg_temp.dash() -> 'alerts') a where a ->> 'kind' = 'unassigned'), 0,
+  '[R8.admin.capacity-alerts] the alert disappears when the condition is gone');
+
+-- ------------------------------------------------ R8.admin.no-show
+select pg_temp.nl_as_postgres();
+delete from public.nl_checkins where team_id = pg_temp.nl_team_id('T05');
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.nl_err(format('select public.nl_admin_mark_no_show(%L, %L)', pg_temp.nl_team_id('T05'), 'did not come')), 'NL_NOT_NO_SHOW',
+  '[R8.admin.no-show] a team cannot be marked before Hackathon Day has ended');
+select pg_temp.nl_as_postgres();
+update public.nl_event_settings set checkin_opens_at = now() - interval '2 days', checkin_closes_at = now() - interval '1 day' where id = 1;
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.nl_err(format('select public.nl_admin_mark_no_show(%L, %L)', pg_temp.nl_team_id('T04'), 'did not come')), 'NL_NOT_NO_SHOW',
+  '[R8.admin.no-show] a team that checked in cannot be marked');
+select is(pg_temp.nl_err(format('select public.nl_admin_mark_no_show(%L, %L)', pg_temp.nl_team_id('T05'), 'did not come')), 'ok',
+  '[R8.admin.no-show] after the day, a registered team that never checked in is marked No-show');
+select is((select status::text || '|' || no_show_reason from public.nl_teams where name = 'T05'), 'no_show|did not come',
+  '[R8.admin.no-show] the status and reason are kept');
+select is((select count(*)::int from public.nl_audit_log where action = 'team.no_show'), 1, '[R8.admin.no-show] it is audited');
+
+-- ------------------------------------------------ R8.export.csv
+select is((select string_agg(c, '|') from jsonb_array_elements_text(public.nl_admin_export('guest_list') -> 'columns') c),
+  'Full name|University|Student ID|Team', '[R8.export.csv] the guest list has name, university, student ID and team');
+select is((select count(*)::int from jsonb_array_elements(public.nl_admin_export('guest_list') -> 'rows') r where r ->> 3 = 'T05'), 0,
+  '[R8.export.csv] it holds only members of teams that are still taking part');
+select ok((select bool_and(jsonb_array_length(public.nl_admin_export(k) -> 'rows') >= 0)
+           from unnest(array['registrations', 'checkins', 'submissions', 'judge_scores', 'leaderboard']) k),
+  '[R8.export.csv] the six exports can be created');
+select ok((select count(*) >= 6 from public.nl_audit_log where action = 'export.download'), '[R8.export.csv] every export is audited');
+select pg_temp.nl_as(pg_temp.member('T01'));
+select is(pg_temp.nl_err($$select public.nl_admin_export('registrations')$$), 'NL_NOT_ADMIN',
+  '[R8.export.csv] a participant cannot create an export');
+
+-- ------------------------------------------------ R8.export.snapshots
+select pg_temp.nl_as_postgres();
+update public.nl_event_settings set checkin_opens_at = now() - interval '12 hours', checkin_closes_at = now() + interval '1 hour' where id = 1;
+select public.nl_snapshot_tick();
+select pg_temp.nl_as(pg_temp.admin());
+select is((select string_agg(label, ',' order by label) from public.nl_admin_snapshots()), 'cp1-closed,cp2-closed,cp3-closed',
+  '[R8.export.snapshots] a full snapshot is saved for each checkpoint that closed on Hackathon Day');
+select ok((select jsonb_array_length(public.nl_admin_snapshot_export(id, 'leaderboard') -> 'rows') > 0 from public.nl_admin_snapshots() where label = 'cp1-closed'),
+  '[R8.export.snapshots] admins can download each file of a snapshot');
+select pg_temp.nl_as_postgres();
+update public.nl_event_settings set final_locked_at = now() where id = 1;
+select public.nl_snapshot_tick();
+select pg_temp.nl_as(pg_temp.admin());
+select ok((select count(*) = 1 from public.nl_admin_snapshots() where label = 'final-lock'),
+  '[R8.export.snapshots] and one when the results are locked');
+select pg_temp.nl_as(pg_temp.member('T01'));
+select is(pg_temp.nl_err('select count(*) from public.nl_export_snapshots'), 'permission denied for table nl_export_snapshots',
+  '[R8.export.snapshots] nobody else can read the snapshots');
+
+select * from finish();
+rollback;

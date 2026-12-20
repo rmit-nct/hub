@@ -92,6 +92,8 @@ export const NL_ERROR_MESSAGES = {
   NL_JUDGING_OPEN:
     'Close judging for every checkpoint before locking the results.',
   NL_NOT_LOCKED: 'Lock the results before starting the Reveal.',
+  NL_NOT_NO_SHOW:
+    'Only a registered team that never checked in can be marked as no-show, after Hackathon Day.',
 } as const;
 
 export type NlErrorCode = keyof typeof NL_ERROR_MESSAGES;

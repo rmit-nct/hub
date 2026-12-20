@@ -8,6 +8,7 @@ const TONE: Record<TeamStatus, string> = {
   withdrawn: 'bg-secondary text-muted-foreground',
   not_participating: 'bg-secondary text-muted-foreground',
   disqualified: 'bg-destructive/10 text-destructive',
+  no_show: 'bg-destructive/10 text-destructive',
 };
 
 export function TeamStatusBadge({

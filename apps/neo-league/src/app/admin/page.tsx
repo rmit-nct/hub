@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { AdminTeamActions } from '@/modules/attendance';
+import { AdminDashboard, getAdminDashboard } from '@/modules/event-control';
 import {
   getAdminIdentityData,
   getSettings,
@@ -15,25 +16,37 @@ import {
   registrationStatus,
 } from '@/modules/teams';
 import { formatEventTime } from '@/shared/clock';
-import { PageHeader } from '@/shared/ui';
+import { LiveRefresh, PageHeader } from '@/shared/ui';
 
 export const metadata: Metadata = { title: 'Admin console' };
 
 export default async function AdminPage() {
-  const [identity, settings, teams, status, matching] = await Promise.all([
-    getAdminIdentityData(),
-    getSettings(),
-    adminListTeams(),
-    registrationStatus(),
-    adminMatching(),
-  ]);
+  const [identity, settings, teams, status, matching, dashboard] =
+    await Promise.all([
+      getAdminIdentityData(),
+      getSettings(),
+      adminListTeams(),
+      registrationStatus(),
+      adminMatching(),
+      getAdminDashboard(),
+    ]);
   return (
     <div className="flex flex-col gap-10">
       <PageHeader
         title="Admin console"
         description="Every change here asks for a reason and is kept in the audit log."
-        aside={<RegistrationCounter status={status} />}
+        aside={
+          <span className="flex flex-col items-end gap-1">
+            <RegistrationCounter status={status} />
+            <LiveRefresh topics={['admin']} />
+          </span>
+        }
       />
+      {dashboard ? (
+        <Section title="At a glance" description="Updates by itself.">
+          <AdminDashboard data={dashboard} />
+        </Section>
+      ) : null}
       <Section
         title={`Teams (${teams.length})`}
         description="Open a team to change members, the captain or its status."

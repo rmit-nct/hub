@@ -6,6 +6,10 @@ import {
   type RubricCriterion,
 } from '../infrastructure/repository';
 
+export {
+  type Dashboard,
+  dashboard as getAdminDashboard,
+} from '../infrastructure/repository';
 export type { Checkpoint, RubricCriterion };
 export { getEventStatus };
 
