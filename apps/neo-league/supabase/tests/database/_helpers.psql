@@ -3,6 +3,11 @@
 
 create extension if not exists pgtap with schema extensions;
 
+-- Functions are private by default (20261220000050). The helpers below are
+-- called while acting as other roles, so let everyone run functions created
+-- in this test transaction (rolled back at the end).
+alter default privileges for role postgres grant execute on functions to public;
+
 -- A user in auth.users with the given, confirmed email; returns its id.
 create or replace function pg_temp.nl_user(p_email text)
 returns uuid language sql as $$
@@ -133,7 +138,7 @@ $$;
 create or replace function pg_temp.nl_clean()
 returns void language plpgsql as $$
 begin
-  truncate public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
+  truncate public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
     public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
     public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
   delete from auth.users;

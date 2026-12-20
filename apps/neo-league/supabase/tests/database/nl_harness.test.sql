@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(3);
+select plan(5);
 
 -- Every NEO League table must have Row Level Security enabled.
 select is_empty(
@@ -57,6 +57,38 @@ select is_empty(
       )
   $$,
   '[harness] every SECURITY DEFINER public.nl_* function sets search_path'
+);
+
+-- No function is callable by everyone by default: an RPC is reachable only
+-- when a migration grants it to a role explicitly (PUBLIC means anyone,
+-- including anonymous REST calls).
+select is_empty(
+  $$
+    select p.proname::text
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname like 'nl\_%'
+      and (p.proacl is null or exists (
+        select 1 from aclexplode(p.proacl) a
+        where a.grantee = 0 and a.privilege_type = 'EXECUTE'
+      ))
+  $$,
+  '[harness] no public.nl_* function is executable by PUBLIC'
+);
+
+-- Anonymous visitors may call only the functions listed here.
+select is_empty(
+  $$
+    select p.proname::text
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname like 'nl\_%'
+      and has_function_privilege('anon', p.oid, 'execute')
+      and p.proname not in ('nl_registration_status')
+  $$,
+  '[harness] anonymous visitors can call only the allow-listed public.nl_* functions'
 );
 
 select * from finish();
