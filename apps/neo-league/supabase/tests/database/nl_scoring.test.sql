@@ -4,7 +4,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(43);
+select plan(45);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -172,6 +172,26 @@ select is(
    ) ind on true
    where sp.place is not null and sp.place <> ind.place),
   0, '[R6.score.properties] the SQL view and the documented rule give the same places');
+delete from public.nl_scores;
+select pg_temp.score(t.name, s.checkpoint_key::text, (abs(hashtext(s.id::text)) % 20))
+from public.nl_submissions s join public.nl_teams t on t.id = s.team_id;
+create temp table rank_before as select team_name, rank from public.nl_v_leaderboard;
+create temp table versions_copy as select * from public.nl_submission_versions;
+update public.nl_submissions set current_version_id = null;
+delete from public.nl_submission_versions;
+insert into public.nl_submission_versions (id, submission_id, version_no, submitted_by, submitted_at, file_path, file_pages, file_size,
+  demo_url, url_check, ai_tools, description, flow_path, flow_size, speed_eligible)
+select id, submission_id, version_no, submitted_by, submitted_at, file_path, file_pages, file_size,
+  demo_url, url_check, ai_tools, description, flow_path, flow_size, speed_eligible
+from versions_copy order by md5(id::text);
+update public.nl_submissions s set current_version_id = (
+  select v.id from public.nl_submission_versions v where v.submission_id = s.id order by v.version_no desc limit 1);
+-- (the current-version change cleared the scores; put the same ones back)
+select pg_temp.score(t.name, s.checkpoint_key::text, (abs(hashtext(s.id::text)) % 20))
+from public.nl_submissions s join public.nl_teams t on t.id = s.team_id;
+select is((select count(*)::int from rank_before r join public.nl_v_leaderboard l using (team_name) where l.rank <> r.rank), 0,
+  '[R6.score.properties] the ranking is the same whatever order the rows were inserted in');
+select is((select count(*)::int from rank_before), 8, '[R6.score.properties] (all 8 teams compared)');
 create temp table before_revoke as select submission_id, points from public.nl_v_speed_points;
 update public.nl_submissions set speed_revoked_at = now() where id = (select submission_id from public.nl_v_speed_points where points > 0 limit 1);
 select is((select count(*)::int from public.nl_v_speed_points v join before_revoke b using (submission_id) where v.points > b.points), 0,

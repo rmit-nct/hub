@@ -111,6 +111,9 @@ export async function submitCheckpoint(
   if (!isKey(key)) return { status: 'error', message: 'Unknown checkpoint.' };
   const userId = await repo.viewerId();
   if (!userId) return { status: 'error', message: 'Please sign in first.' };
+  // Before any file read or outgoing request: may this team submit now?
+  const team = await repo.prepare(key);
+  if (!team.ok) return { status: 'error', message: team.error.message };
 
   // CP3 has no main file; CP1/CP2 have no flow file.
   const filePath = key === 'cp3' ? null : text(form, 'filePath') || null;

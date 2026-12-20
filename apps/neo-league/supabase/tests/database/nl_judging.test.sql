@@ -4,7 +4,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(42);
+select plan(45);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -161,6 +161,17 @@ select is((select (before -> 'deleted_score' ->> 'total')::int from public.nl_au
 select pg_temp.nl_as(pg_temp.nl_judge(1));
 select ok((select count(*) = 1 from public.nl_judge_queue() where submission_id = pg_temp.sub_of('T02', 'cp2')),
   '[R5.judge.reassign] the new judge sees it in their queue');
+
+-- ------------------------------------------------ R5.judge.score: reopen + resubmit
+select pg_temp.nl_as_postgres();
+select pg_temp.nl_version('T27', 'cp3', now());
+select is((select count(*)::int from public.nl_scores where submission_id = pg_temp.sub_of('T27', 'cp3')), 0,
+  '[R5.judge.score] a new last submission after a reopened checkpoint clears the earlier version''s score, so it is judged again');
+select pg_temp.nl_as(pg_temp.judge_of('T27', 'cp3'));
+select is(public.nl_can_read_submission_file(pg_temp.nl_team_id('T27') || '/cp3/f1.pdf'), false,
+  '[R5.judge.viewer] the judge opens only the files of the team''s last submission, not earlier versions');
+select is(public.nl_can_read_submission_file(pg_temp.nl_team_id('T27') || '/cp3/f2.pdf'), true,
+  '[R5.judge.viewer] the last submission''s file opens');
 
 select * from finish();
 rollback;

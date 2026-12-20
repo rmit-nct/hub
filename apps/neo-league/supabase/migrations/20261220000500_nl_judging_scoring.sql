@@ -96,7 +96,8 @@ begin
 end;
 $$;
 
--- The judge of a submission's panel, once its checkpoint has closed.
+-- The judge of a submission's panel, once its checkpoint has closed (and
+-- only while that person still has the judge role).
 create function public.nl_submission_judge(p_submission uuid)
 returns uuid
 language sql
@@ -109,7 +110,8 @@ as $$
   join public.nl_judge_panels p on p.panel_no = a.panel_no
   join public.nl_submissions s on s.id = a.submission_id
   join public.nl_checkpoints c on c.key = s.checkpoint_key
-  where a.submission_id = p_submission and clock_timestamp() >= c.closes_at;
+  where a.submission_id = p_submission and clock_timestamp() >= c.closes_at
+    and public.nl_is_judge(p.judge_id);
 $$;
 
 -- R4.submit.files-private + R5.judge.viewer: the assigned judge may open the
@@ -140,9 +142,12 @@ begin
   if public.nl_team_id_of(p_user) = v_team then
     return true;
   end if;
+  -- The judge sees only the files of the team's last submission.
   return exists (
     select 1 from public.nl_submissions s
+    join public.nl_submission_versions v on v.id = s.current_version_id
     where s.team_id = v_team and s.checkpoint_key::text = v_key
+      and p_path in (v.file_path, v.flow_path)
       and public.nl_submission_judge(s.id) = p_user
   );
 end;
@@ -191,10 +196,15 @@ begin
       left join public.nl_judge_assignments a on a.submission_id = s.id
       where s.checkpoint_key = p_key and a.submission_id is null
     loop
+      -- Least loaded panel, preferring one the team has not met before.
       insert into public.nl_judge_assignments (submission_id, panel_no)
       select v_sub, p.panel_no from public.nl_judge_panels p
-      order by (select count(*) from public.nl_judge_assignments a join public.nl_submissions s on s.id = a.submission_id
-                where s.checkpoint_key = p_key and a.panel_no = p.panel_no), p.panel_no
+      order by exists (
+          select 1 from public.nl_judge_assignments a2 join public.nl_submissions s2 on s2.id = a2.submission_id
+          where s2.team_id = (select team_id from public.nl_submissions where id = v_sub)
+            and s2.checkpoint_key <> p_key and a2.panel_no = p.panel_no),
+        (select count(*) from public.nl_judge_assignments a join public.nl_submissions s on s.id = a.submission_id
+         where s.checkpoint_key = p_key and a.panel_no = p.panel_no), p.panel_no
       limit 1;
       v_done := v_done + 1;
     end loop;
@@ -714,10 +724,17 @@ declare
   v_row public.nl_scores;
   v_note text := nullif(btrim(coalesce(p_note, '')), '');
 begin
+  -- Lock the assignment and its panel, so an admin's move or judge change
+  -- waits for this save (or this save sees the change and is refused).
+  perform 1 from public.nl_judge_assignments a
+    join public.nl_judge_panels p on p.panel_no = a.panel_no
+    where a.submission_id = p_submission_id
+    for update of a, p;
   if public.nl_submission_judge(p_submission_id) is distinct from v_uid then
     perform public.nl_raise('NL_NOT_ASSIGNED');
   end if;
   select s.checkpoint_key into v_key from public.nl_submissions s where s.id = p_submission_id;
+  perform 1 from public.nl_checkpoints c where c.key = v_key for share;
   perform public.nl_require_judging_open(v_key);
   for v_crit in select * from public.nl_rubric_criteria r where r.checkpoint_key = v_key order by r.position loop
     v_val := p_points ->> v_crit.id::text;
@@ -791,6 +808,34 @@ begin
 end;
 $$;
 
+-- R5.judge.score / D21: if an admin reopens a checkpoint and a team submits
+-- again, the score of the earlier version no longer applies: it is removed
+-- (audited) so the new last submission is judged.
+create function public.nl_clear_stale_score()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_old public.nl_scores;
+begin
+  if new.current_version_id is distinct from old.current_version_id then
+    delete from public.nl_scores where submission_id = new.id returning * into v_old;
+    delete from public.nl_score_overrides where submission_id = new.id;
+    if v_old.submission_id is not null then
+      perform public.nl_audit('score.cleared_by_resubmission', 'nl_submissions', new.id::text,
+        to_jsonb(v_old), null, null);
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger nl_submissions_clear_stale_score
+  after update of current_version_id on public.nl_submissions
+  for each row execute function public.nl_clear_stale_score();
+
 -- ---------------------------------------------------------------- RLS
 
 alter table public.nl_judge_panels enable row level security;
@@ -816,8 +861,8 @@ grant select on public.nl_judge_panels, public.nl_judge_assignments, public.nl_s
   public.nl_score_overrides to authenticated;
 revoke all on public.nl_v_speed_points, public.nl_v_checkpoint_results, public.nl_v_leaderboard
   from anon, authenticated;
-grant select on public.nl_v_speed_points, public.nl_v_checkpoint_results, public.nl_v_leaderboard
-  to authenticated;
+-- Read only through the SECURITY DEFINER functions above (admins, the
+-- team's own scores, the display); not granted to users directly.
 
 grant execute on function
   public.nl_admin_set_panel_judge(int, uuid, text, boolean),
