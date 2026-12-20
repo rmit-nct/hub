@@ -31,3 +31,35 @@ export async function adminTeamAction(
   if (r.ok) revalidatePath('/admin');
   return toFormState(r, 'Done.');
 }
+
+/** R3.checkin.scan: record the check-in for the code on the scanner page. */
+export async function checkInAction(
+  _prev: FormState,
+  form: FormData
+): Promise<FormState> {
+  const r = await repo.checkIn(field(form, 'code'));
+  if (!r.ok) return { status: 'error', message: r.error.message };
+  revalidatePath('/checkin');
+  return {
+    status: 'ok',
+    message: r.data?.already
+      ? 'Already checked in earlier; nothing changed.'
+      : 'Checked in.',
+  };
+}
+
+/** R3.checkin.undo: admins only, with a reason. */
+export async function undoCheckinAction(
+  _prev: FormState,
+  form: FormData
+): Promise<FormState> {
+  const r = await repo.adminUndoCheckin(
+    field(form, 'userId'),
+    field(form, 'reason')
+  );
+  if (r.ok) {
+    revalidatePath('/admin/hackathon');
+    revalidatePath('/checkin');
+  }
+  return toFormState(r, 'Check-in undone.');
+}

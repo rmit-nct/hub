@@ -288,3 +288,9 @@
   background: #cfe4ec;
   color: #14202e;
 }
+
+/* R5.judge.viewer: PDF.js pages scale to the viewer's width. */
+.nl-pdf-page canvas {
+  width: 100% !important;
+  height: auto !important;
+}

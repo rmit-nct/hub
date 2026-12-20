@@ -8,7 +8,7 @@ Module: `scoring`. Every official number comes from SQL views; the browser
 never computes a score.
 
 ## R6.score.judge-score — A checkpoint score is its judge's score
-status: draft
+status: approved
 
 Changed with the owner on 2026-12-20: one judge per submission (R5.judge.panels).
 
@@ -20,16 +20,16 @@ Then the checkpoint score is that judge's total, shown with one decimal like eve
 And a checkpoint the team did not submit scores 0
 
 ## R6.score.speed — First five valid submissions earn 5, 4, 3, 2, 1
-status: draft
+status: approved
 
 Given the valid submissions of one checkpoint ordered by server timestamp (D18)
 Then the 1st to 5th receive 5, 4, 3, 2 and 1 Speed Points, everyone else 0
-And Speed Points are ranked by each team's last valid submission and count immediately, before any judge scores; a team that submits again moves to its new time, so places can change until the checkpoint closes (D18)
+And Speed Points are ranked by each team's last submission, which must itself be valid, and count immediately, before any judge scores; a team that submits again moves to its new time (or loses its place if the new one is not valid), so places can change until the checkpoint closes (D18)
 And an unreachable CP3 demo is not valid for Speed Points and does not take a place (R4.submit.cp3)
 And a team can earn at most 15 Speed Points in total
 
 ## R6.score.revoke — Admin revokes Speed Points with a reason
-status: draft
+status: approved
 
 Given a submission that earned Speed Points
 When an admin revokes them with a written reason
@@ -38,7 +38,7 @@ And the board marks the revocation and the change is in the audit log
 And the admin can restore them with a reason, also audited
 
 ## R6.score.override — Admin overrides a score with a reason
-status: draft
+status: approved
 
 Given any checkpoint judge score
 When an admin sets a different value with a written reason
@@ -47,7 +47,7 @@ And the audit log keeps the old value, the new value, who and why
 And the judges' own scores stay unchanged
 
 ## R6.score.total — Total and ranking
-status: draft
+status: approved
 
 Given each team's checkpoint scores and Speed Points
 Then the total is CP1 + CP2 + CP3 judge scores + Speed Points, at most 100 (D22)
@@ -55,7 +55,7 @@ And teams are ranked by total; ties go to the higher CP3 score, then more Speed 
 And withdrawn, not-participating and disqualified teams are not ranked (D25)
 
 ## R6.score.properties — Ranking rules hold for any input
-status: draft
+status: approved
 
 Given random sets of teams, submission times, validity flags, revocations and judge scores (fast-check and pgTAP)
 Then Speed Points per checkpoint never exceed 5 + 4 + 3 + 2 + 1, no team gets more than 5 per checkpoint, and revoking never raises another team's points
@@ -63,7 +63,7 @@ And the ranking is the same whatever order the rows were inserted in
 And the SQL view and the documented rule give the same result
 
 ## R6.score.simulation — A full Hackathon Day runs end to end
-status: draft
+status: approved
 
 Given 27 registered teams, 5 judges in 5 panels and a fake clock for 17 Apr 2027
 When the simulation checks teams in, submits all three checkpoints (including resubmissions and late, invalid and unreachable cases), scores them and closes judging

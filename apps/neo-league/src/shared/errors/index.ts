@@ -53,6 +53,41 @@ export const NL_ERROR_MESSAGES = {
   NL_MATCH_INVALID: 'Every group needs 3–4 people and must fit the free slots.',
   NL_MATCH_ACCEPT_CLOSED: 'The time to accept closed on 7 April.',
   NL_ALREADY_RESPONDED: 'You have already answered.',
+  NL_CHECKPOINT_CLOSED: 'This checkpoint is not open for submissions.',
+  NL_CHECKPOINT_NOT_OPEN: 'This checkpoint is not open right now.',
+  NL_CHECKPOINT_STILL_OPEN:
+    'This checkpoint still takes submissions. Judging starts when it closes.',
+  NL_CHECKPOINT_OVERLAP:
+    'Two checkpoints would be open at the same time. Change the other one first.',
+  NL_JUDGING_CLOSED: 'Judging for this checkpoint is closed.',
+  NL_JUDGING_NOT_CLOSED: 'Judging for this checkpoint is still open.',
+  NL_RUBRIC_TOTAL:
+    'The sub-criteria must add up to the checkpoint maximum score.',
+  NL_RUBRIC_IN_USE:
+    'Judges have already scored this checkpoint, so its rubric cannot change.',
+  NL_NOT_CHECKIN_STAFF: 'Only check-in staff can use the scanner.',
+  NL_CHECKIN_CODE_UNKNOWN: 'This code does not belong to anyone.',
+  NL_CHECKIN_CLOSED: 'Check-in is open only on Hackathon Day.',
+  NL_TEAM_NOT_CHECKED_IN:
+    'Your team has not checked in yet. One member checking in at the desk is enough.',
+  NL_SUBMISSION_LIMIT:
+    'Your team has used all 3 submissions for this checkpoint.',
+  NL_FIELD_REQUIRED: 'This field is required.',
+  NL_NOT_A_PDF: 'This file is not a PDF. Export it as PDF and try again.',
+  NL_FILE_TOO_LARGE: 'The file is larger than 20 MB.',
+  NL_TOO_FEW_PAGES: 'The pitch deck needs at least 5 pages.',
+  NL_URL_NOT_ALLOWED:
+    'This address cannot be used. Give a public http or https link to your demo.',
+  NL_WORD_COUNT: 'The description needs 100 to 300 words.',
+  NL_PANEL_SIZE: 'Each panel needs exactly one judge.',
+  NL_JUDGE_IN_PANEL: 'This judge is already on another panel.',
+  NL_NOT_A_JUDGE: 'Only invited judges can do this.',
+  NL_SCORES_EXIST:
+    'This judge has already scored. Confirm that the score will be deleted.',
+  NL_NOT_ASSIGNED: 'This submission is not assigned to you.',
+  NL_SCORE_INVALID:
+    'Give every sub-criterion a whole number from 0 to its maximum.',
+  NL_INVALID_DISPLAY: 'Invalid display link.',
 } as const;
 
 export type NlErrorCode = keyof typeof NL_ERROR_MESSAGES;

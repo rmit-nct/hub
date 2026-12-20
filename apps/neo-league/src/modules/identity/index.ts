@@ -9,6 +9,8 @@ export {
   getViewer,
   homePath,
   requireAdmin,
+  requireCheckinStaff,
+  requireJudge,
   requireParticipant,
   requireStaff,
   requireViewer,

@@ -14,7 +14,14 @@ import { Button } from '@ncthub/ui/button';
 import { Label } from '@ncthub/ui/label';
 import { Textarea } from '@ncthub/ui/textarea';
 import type React from 'react';
-import { type ReactNode, useActionState, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  startTransition,
+  useActionState,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { type FormState, IDLE_FORM } from '@/shared/errors';
 
 export interface ConfirmCopy {
@@ -41,6 +48,10 @@ interface Props {
   variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost';
   size?: 'default' | 'sm';
   className?: string;
+  /** Keeps the submit button disabled (e.g. until a file passed its checks). */
+  disabled?: boolean;
+  /** Called after the server action answered ok. */
+  onDone?: () => void;
 }
 
 /** A form posting to a server action, with an optional confirmation dialog. */
@@ -53,8 +64,20 @@ export function ActionForm({
   variant,
   size,
   className,
+  disabled,
+  onDone,
 }: Props) {
-  const [state, formAction, pending] = useActionState(action, IDLE_FORM);
+  const [state, formAction, pending] = useActionState(
+    async (prev: FormState, form: FormData) => {
+      const next = await action(prev, form);
+      if (next.status === 'ok') {
+        formRef.current?.reset();
+        onDone?.();
+      }
+      return next;
+    },
+    IDLE_FORM
+  );
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
@@ -65,19 +88,28 @@ export function ActionForm({
     <form
       ref={formRef}
       id={formId}
-      action={formAction}
       className={className ?? 'flex flex-col gap-3'}
       onSubmit={(e) => {
+        // Dispatched by hand so a refused submission keeps what was typed
+        // (a form action would clear the fields); cleared only on success.
+        e.preventDefault();
         if (dialog && !confirmed.current) {
-          e.preventDefault();
           setOpen(true);
+          return;
         }
         confirmed.current = false;
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
       }}
     >
       {children}
       <div>
-        <Button type="submit" variant={variant} size={size} disabled={pending}>
+        <Button
+          type="submit"
+          variant={variant}
+          size={size}
+          disabled={pending || disabled}
+        >
           {pending ? 'Working…' : submitLabel}
         </Button>
       </div>

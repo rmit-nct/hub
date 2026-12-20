@@ -7,9 +7,10 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(13);
+select plan(17);
 
 create temp table saved_settings as select * from public.nl_event_settings;
+create temp table saved_checkpoints as select * from public.nl_checkpoints;
 
 create or replace function pg_temp.connect(p_name text) returns void language plpgsql as $$
 begin
@@ -67,12 +68,12 @@ select pg_temp.remote('setup', $s$
     registration_closed_processed_at = null where id = 1;
   insert into auth.users (id, email, aud, role)
   select gen_random_uuid(), 'conc-' || n || '@test.local', 'authenticated', 'authenticated'
-  from unnest(array['c1','c2','c3','x','y','k1','k2','k3','l1','l2','l3','t1','t2','u','r1','z']) n;
+  from unnest(array['c1','c2','c3','x','y','k1','k2','k3','l1','l2','l3','t1','t2','u','r1','z','s1','s2','s3','desk1','desk2']) n;
   insert into public.nl_profiles (user_id, email, full_name, university, student_id, background,
     is_adult_confirmed, is_undergrad_confirmed, consent_at, consent_version)
   select u.id, u.email, 'Conc ' || split_part(u.email, '@', 1), 'Concurrency University',
     upper(substr(replace(u.id::text, '-', ''), 1, 12)), 'tech', true, true, now(), '2027-1'
-  from auth.users u where u.email like 'conc-%@test.local';
+  from auth.users u where u.email like 'conc-%@test.local' and u.email not like 'conc-desk%';
 $s$);
 
 create or replace function pg_temp.cid(p text) returns uuid language sql as $$
@@ -208,6 +209,52 @@ select is((select count(*)::int from public.nl_team_members where user_id = pg_t
   '[R2.finder.request-to-join] the person is in the team exactly once');
 select pg_temp.remote('b', 'reset role;');
 
+-- ------------------------------------------------ R3.checkin.scan: two desks scan the same person
+select pg_temp.remote('setup', format($s$
+  update public.nl_event_settings set checkin_opens_at = now() - interval '1 hour',
+    checkin_closes_at = now() + interval '1 day' where id = 1;
+  insert into public.nl_staff (user_id, role) values (%1$L, 'checkin'), (%2$L, 'checkin');
+  with t as (insert into public.nl_teams (name, name_key, invite_code, created_by, status, registered_via, registered_at)
+    values ('Conc S', 'conc s', public.nl_new_invite_code(), %3$L, 'registered', 'commit', now()) returning id)
+  insert into public.nl_team_members (team_id, user_id, member_role, joined_via)
+  select t.id, u, case when u = %3$L then 'captain' else 'member' end::public.nl_member_role, 'code'
+  from t, unnest(array[%3$L, %4$L, %5$L]::uuid[]) u;
+  insert into public.nl_checkin_codes (user_id, code) values (%3$L, 'CNCQ2345');
+$s$, pg_temp.cid('desk1'), pg_temp.cid('desk2'), pg_temp.cid('s1'), pg_temp.cid('s2'), pg_temp.cid('s3')));
+select pg_temp.remote('a', pg_temp.as_user_sql(pg_temp.cid('desk1')) || ' begin;');
+select pg_temp.remote_call('a', 'select * from public.nl_check_in(''CNCQ2345'')');
+select pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('desk2')));
+select extensions.dblink_send_query('b', 'select 1 from public.nl_check_in(''CNCQ2345'')');
+select pg_temp.remote('a', 'commit; reset role;');
+select is(pg_temp.outcome('b'), 'ok',
+  '[R3.checkin.scan] two desks scan the same person at the same moment: the second waits and reports it was already done');
+select is((select count(*)::int from public.nl_checkins where user_id = pg_temp.cid('s1')), 1,
+  '[R3.checkin.scan] the person has exactly one check-in');
+select pg_temp.remote('b', 'reset role;');
+
+-- ------------------------------------------------ R4.submit.up-to-three: two phones take the last attempt
+select pg_temp.remote('setup', $s$
+  update public.nl_checkpoints set opens_at = now() - interval '1 hour', closes_at = now() + interval '1 day' where key = 'cp1';
+$s$);
+create or replace function pg_temp.sid() returns text language sql as $$
+  select id::text from public.nl_teams where name = 'Conc S' $$;
+create or replace function pg_temp.submit_sql(p_user text, p_file text) returns text language sql as $$
+  select format('select public.nl_submit_checkpoint(%L, %L, %L, 3, 100, null, null, null, null, null, null)',
+    pg_temp.cid(p_user), 'cp1', pg_temp.sid() || '/cp1/' || p_file) $$;
+select pg_temp.remote('setup', 'set role service_role; ' || pg_temp.submit_sql('s1', 'v1.pdf') || '; '
+  || pg_temp.submit_sql('s1', 'v2.pdf') || '; reset role;');
+select pg_temp.remote('a', 'set role service_role; begin;');
+select pg_temp.remote_call('a', pg_temp.submit_sql('s2', 'v3.pdf'));
+select pg_temp.remote('b', 'set role service_role;');
+select extensions.dblink_send_query('b', 'select 1 from (' || pg_temp.submit_sql('s3', 'v4.pdf') || ') x');
+select pg_temp.remote('a', 'commit; reset role;');
+select is(pg_temp.outcome('b'), 'NL_SUBMISSION_LIMIT',
+  '[R4.submit.up-to-three] two members press Submit for the last attempt at the same moment: the second is refused');
+select is((select count(*)::int from public.nl_submission_versions v join public.nl_submissions s on s.id = v.submission_id
+           join public.nl_teams t on t.id = s.team_id where t.name = 'Conc S'), 3,
+  '[R4.submit.up-to-three] the team has exactly three submissions');
+select pg_temp.remote('b', 'reset role;');
+
 -- Cleanup of committed data (audit rows need the append-only trigger off).
 select pg_temp.remote('setup', $s$
   set session_replication_role = replica;
@@ -216,6 +263,11 @@ select pg_temp.remote('setup', $s$
   delete from public.nl_teams where name like 'Conc %';
   delete from auth.users where email like 'conc-%@test.local';
 $s$);
+select pg_temp.remote('setup', format($s$
+  update public.nl_checkpoints set opens_at = %L, closes_at = %L where key = 'cp1';
+  update public.nl_event_settings set checkin_opens_at = %L, checkin_closes_at = %L where id = 1;
+$s$, (select opens_at from saved_checkpoints where key = 'cp1'), (select closes_at from saved_checkpoints where key = 'cp1'),
+     (select checkin_opens_at from saved_settings), (select checkin_closes_at from saved_settings)));
 select pg_temp.remote('setup', format($s$
   update public.nl_event_settings set registration_opens_at = %L, registration_closes_at = %L,
     finder_opens_at = %L, finder_closes_at = %L, withdraw_deadline_at = %L, max_teams = %s where id = 1

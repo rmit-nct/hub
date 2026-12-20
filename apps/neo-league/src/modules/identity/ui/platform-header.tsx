@@ -7,7 +7,16 @@ const PARTICIPANT_LINKS = [
   { href: '/team', label: 'My team' },
   { href: '/finder', label: 'Team Finder' },
   { href: '/match', label: 'Matching' },
+  { href: '/submissions', label: 'Submissions' },
+  { href: '/scores', label: 'Scores' },
   { href: '/profile', label: 'Profile' },
+];
+
+const ADMIN_LINKS = [
+  { href: '/admin', label: 'Admin console' },
+  { href: '/admin/hackathon', label: 'Hackathon Day' },
+  { href: '/admin/leaderboard', label: 'Leaderboard' },
+  { href: '/checkin', label: 'Check-in' },
 ];
 
 /** The NEO League wordmark: navy type with the club's amber spark. */
@@ -31,10 +40,12 @@ export function PlatformHeader({
   roles: string[];
 }) {
   const links = roles.includes('admin')
-    ? [{ href: '/admin', label: 'Admin console' }]
+    ? ADMIN_LINKS
     : roles.includes('judge')
       ? [{ href: '/judge', label: 'Judge' }]
-      : PARTICIPANT_LINKS;
+      : roles.includes('checkin')
+        ? [{ href: '/checkin', label: 'Check-in' }]
+        : PARTICIPANT_LINKS;
   return (
     <header className="border-b bg-card">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">

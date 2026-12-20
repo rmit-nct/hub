@@ -8,6 +8,7 @@ import {
   PROFILE_DB_FIELDS,
   type ProfileInput,
   profileSchema,
+  staffRoleFrom,
 } from '../domain';
 import * as repo from '../infrastructure/repository';
 
@@ -90,7 +91,7 @@ export async function inviteStaff(
   _prev: FormState,
   form: FormData
 ): Promise<FormState> {
-  const role = form.get('role') === 'admin' ? 'admin' : 'judge';
+  const role = staffRoleFrom(form.get('role'));
   const r = await repo.inviteStaff(
     String(form.get('email') ?? ''),
     role,

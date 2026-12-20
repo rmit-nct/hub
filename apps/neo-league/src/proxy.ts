@@ -20,6 +20,10 @@ export const config = {
     '/finder',
     '/match',
     '/admin/:path*',
-    '/judge',
+    '/judge/:path*',
+    '/checkin',
+    '/submissions',
+    '/scores',
+    '/files/:path*',
   ],
 };
