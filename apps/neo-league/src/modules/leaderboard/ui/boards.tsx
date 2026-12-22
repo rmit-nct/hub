@@ -214,7 +214,8 @@ export function BoardControls({
             <input type="hidden" name="fromStep" value={state.reveal_step} />
             <p className="text-sm">
               Step {state.reveal_step} of {state.reveal_steps}: one team per
-              step from last place; the last step shows the Top 5.
+              step from last place; teams tied at 5th wait for the last step,
+              which shows the Top 5.
             </p>
           </ActionForm>
         ) : null}

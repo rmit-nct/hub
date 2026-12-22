@@ -23,7 +23,8 @@ export function FailedEmails({ rows }: { rows: FailedEmail[] }) {
                 {e.to_email}
               </span>
               <span className="text-muted-foreground text-xs tabular-nums">
-                {formatEventTime(e.created_at)} · {e.attempts} tries
+                {formatEventTime(e.created_at)} ·{' '}
+                {e.attempts === 1 ? '1 try' : `${e.attempts} tries`}
               </span>
             </span>
             <span className="text-muted-foreground text-xs">
