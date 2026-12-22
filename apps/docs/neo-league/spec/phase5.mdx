@@ -49,7 +49,7 @@ bun dev
 | 4b | Independent review | Two admins changing the status of one team at the same moment could deadlock; people who declined or whose group fell apart were missing from "Left in the pool" | One lock order (settings, then team); the list drops declined and finished groups |
 | 5 | Security review | Pages could be shown inside a frame on another site (clickjacking on admin buttons) | `X-Frame-Options`, `frame-ancestors`, `nosniff` and `Referrer-Policy` on every page |
 | 6 | Security review | Supabase allows 30 sign-ins per 5 minutes and per IP address by default. Sign-in goes through our server and the hall shares one address, so 200 people arriving together would be refused | Owner setting, below |
-| 7 | Load test | Each page asked the Auth server 2–3 times. With 200 people its database connections ran out, and about 10% of page loads sent a signed-in person to the sign-in page | The token is verified on our server (`getClaims`), once per page; a busy service shows "try again" instead of signing people out |
+| 7 | Load test | Each page asked the Auth server 2–3 times. With 200 people its database connections ran out, and about 10% of page loads sent a signed-in person to the sign-in page | The token is verified on our server (`getClaims`), once per page; a busy service shows "try again" instead of signing people out; a refused session refresh (429) keeps the session |
 
 ## Local load test
 

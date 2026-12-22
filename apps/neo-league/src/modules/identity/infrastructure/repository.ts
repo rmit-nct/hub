@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { cache } from 'react';
 import {
   createServerSupabase,
   createServiceSupabase,
+  isAuthBusy,
   type Tables,
 } from '@/shared/db';
 import { type ActionResult, toNlError } from '@/shared/errors';
@@ -40,7 +40,7 @@ async function rpcResult<T>(
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.getClaims();
-  if (isAuthRetryableFetchError(error)) throw error;
+  if (isAuthBusy(error)) throw error;
   if (!data) return null;
   const { sub: userId, email } = data.claims;
   const [roles, profile] = await Promise.all([
@@ -52,7 +52,9 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
       .eq('user_id', userId)
       .maybeSingle(),
   ]);
-  const failed = roles.error ?? profile.error;
+  // A participant can hold a staff invite by mistake: no role, still welcome.
+  const refused = roles.error?.message === 'NL_STAFF_CANNOT_PARTICIPATE';
+  const failed = (refused ? null : roles.error) ?? profile.error;
   if (failed) throw new Error(`Cannot read the viewer: ${failed.message}`);
   return {
     userId,

@@ -1,5 +1,6 @@
-import { createServerClient } from '@supabase/ssr';
+import { type CookieMethodsServer, createServerClient } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
+import { isAuthBusy } from './busy';
 import type { Database } from './database.types';
 import { supabaseEnv } from './server';
 
@@ -7,25 +8,28 @@ import { supabaseEnv } from './server';
 export async function refreshSession(
   request: NextRequest
 ): Promise<NextResponse> {
-  let response = NextResponse.next({ request });
   const { url, anonKey } = supabaseEnv();
+  type Changes = Parameters<NonNullable<CookieMethodsServer['setAll']>>[0];
+  const changes: Changes = [];
   const supabase = createServerClient<Database>(url, anonKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet) {
-        for (const { name, value } of cookiesToSet) {
-          request.cookies.set(name, value);
-        }
-        response = NextResponse.next({ request });
-        for (const { name, value, options } of cookiesToSet) {
-          response.cookies.set(name, value, options);
-        }
+        changes.push(...cookiesToSet);
       },
     },
   });
   // Refreshes an expired session; otherwise no request leaves the server.
-  await supabase.auth.getClaims();
+  const { error } = await supabase.auth.getClaims();
+  // The library drops the session when a refresh is refused for being one too
+  // many (429); keep it, so the next page can try again.
+  if (isAuthBusy(error)) return NextResponse.next({ request });
+  for (const { name, value } of changes) request.cookies.set(name, value);
+  const response = NextResponse.next({ request });
+  for (const { name, value, options } of changes) {
+    response.cookies.set(name, value, options);
+  }
   return response;
 }

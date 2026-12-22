@@ -60,6 +60,19 @@ describe('[R1.auth.sign-in-options] who is signed in, on a busy day', () => {
       }),
     });
     await expect(getViewer()).rejects.toThrow();
+    session.auth.getClaims.mockResolvedValue({
+      data: null,
+      error: Object.assign(new Error('rate limit'), { status: 429 }),
+    });
+    await expect(getViewer()).rejects.toThrow();
+  });
+
+  it('[R1.staff.invite-by-email] a participant with a pending staff invite can still use the site', async () => {
+    session.rpc.mockResolvedValue({
+      data: null,
+      error: { message: 'NL_STAFF_CANNOT_PARTICIPATE' },
+    });
+    expect((await getViewer())?.roles).toEqual([]);
   });
 
   it('never treats a busy database as "no role" or "no profile"', async () => {

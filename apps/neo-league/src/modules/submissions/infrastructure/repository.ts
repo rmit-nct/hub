@@ -1,4 +1,8 @@
-import { createServerSupabase, createServiceSupabase } from '@/shared/db';
+import {
+  createServerSupabase,
+  createServiceSupabase,
+  isAuthBusy,
+} from '@/shared/db';
 import type { Database } from '@/shared/db/database.types';
 import { type ActionResult, toNlError } from '@/shared/errors';
 import type { CheckpointKey, UrlCheck } from '../domain';
@@ -17,10 +21,12 @@ function fail(error: NonNullable<DbError>): {
   return { ok: false, error: toNlError(error) };
 }
 
-export async function viewerId(): Promise<string | null> {
+/** The signed-in person's id, null when signed out. */
+export async function viewerId(): Promise<ActionResult<string | null>> {
   const supabase = await createServerSupabase();
-  const { data } = await supabase.auth.getClaims();
-  return data?.claims.sub ?? null;
+  const { data, error } = await supabase.auth.getClaims();
+  if (isAuthBusy(error)) return fail({ message: 'busy', details: '' });
+  return { ok: true, data: data?.claims.sub ?? null };
 }
 
 /** May the caller's team submit this checkpoint now? Its folder (team id). */
