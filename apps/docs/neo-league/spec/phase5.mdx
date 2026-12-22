@@ -60,12 +60,11 @@ when a checkpoint closes. Everything (site, database, k6) ran on one laptop.
 | | Before | After |
 |---|---|---|
 | Page loads that showed the right page | 89.5% | 100% |
-| Average / p95 response | 2.7 s / 8.3 s | 1.1 s / 4.2 s |
-| Reload when a checkpoint closes, p95 | 10.8 s | 5.2 s |
+| Average / p95 response | 2.7 s / 8.3 s | 0.9 s / 3.7 s |
+| Reload when a checkpoint closes, p95 | 10.8 s | 4.4 s |
 | Calls to the Auth server while browsing | about 2,400 | 0 |
 
-The peak still misses the targets (2 s, and 5 s for the reload) on this
-laptop. The figures that count need the deployed site (March).
+Team pages still miss their target on this laptop (p95 2.7 s, target 2 s). The figures that count need the deployed site (March).
 
 Checked with no finding: every table has row-level security and no write
 grant for participants; `anon` can only call the four functions of the public
