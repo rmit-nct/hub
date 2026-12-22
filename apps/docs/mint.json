@@ -103,7 +103,8 @@
             "neo-league/spec/team-lifecycle",
             "neo-league/spec/rls-matrix",
             "neo-league/spec/phase2",
-            "neo-league/spec/phase3"
+            "neo-league/spec/phase3",
+            "neo-league/spec/phase5"
           ]
         },
         {

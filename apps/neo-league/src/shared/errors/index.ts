@@ -91,6 +91,10 @@ export const NL_ERROR_MESSAGES = {
   NL_FINAL_LOCKED: 'The results are locked; nothing can change any more.',
   NL_JUDGING_OPEN:
     'Close judging for every checkpoint before locking the results.',
+  NL_LOCK_CHECKPOINT_OPEN:
+    '{detail} is taking submissions. Close it and finish its judging before locking the results.',
+  NL_LOCK_UNSCORED:
+    'Submissions without a score: {detail}. Reopen judging for the judge or use "Set score", then lock the results.',
   NL_NOT_LOCKED: 'Lock the results before starting the Reveal.',
   NL_CODE_INVALID: 'This code does not work. Ask an organiser for a new one.',
   NL_NOT_NO_SHOW:
@@ -117,7 +121,11 @@ export function toNlError(error: {
   const code = (error.message ?? '').trim();
   const field = error.details?.trim() || null;
   if (isNlErrorCode(code)) {
-    return { code, field, message: NL_ERROR_MESSAGES[code] };
+    return {
+      code,
+      field,
+      message: NL_ERROR_MESSAGES[code].replace('{detail}', field ?? ''),
+    };
   }
   return {
     code: 'NL_UNKNOWN',

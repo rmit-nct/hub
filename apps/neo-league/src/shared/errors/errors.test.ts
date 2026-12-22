@@ -12,6 +12,15 @@ describe('toNlError', () => {
     });
   });
 
+  it('[R8.control.final-lock] says which checkpoints still have unscored submissions', () => {
+    const e = toNlError({
+      message: 'NL_LOCK_UNSCORED',
+      details: 'CP1: 2, CP3: 1',
+    });
+    expect(e.message).toContain('CP1: 2, CP3: 1');
+    expect(e.message).not.toContain('{detail}');
+  });
+
   it('never leaks an unknown database message', () => {
     const e = toNlError({
       message: 'duplicate key value violates unique constraint "x"',

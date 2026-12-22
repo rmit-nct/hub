@@ -1,7 +1,7 @@
 ---
 title: 'Event control — checkpoints and rubric (R4, R8, Phase 2 part)'
 description: 'Hackathon Day settings, checkpoint windows, closing judging and the rubric'
-updated: '2026-12-19'
+updated: '2026-12-22'
 ---
 
 Module: `event-control`. Freeze, Reveal and the Final Lock are specified in
@@ -25,6 +25,8 @@ When they click Open now, Close now or change a closing time, and give a reason
 Then the checkpoint follows the new times at once and the change is in the audit log
 When the change would make two checkpoints open at the same time, or the reason is empty
 Then it is rejected (NL_CHECKPOINT_OVERLAP / NL_REASON_REQUIRED)
+When an admin gives a checkpoint whose judging is closed a new closing time that reopens it
+Then the judging of that checkpoint reopens too, and the change is in the audit log
 When a non-admin tries
 Then it is rejected (NL_NOT_ADMIN)
 
@@ -64,3 +66,5 @@ Then no score, override, Speed Points revocation, submission move or disqualific
 And the lock time is stored and audited, and a full snapshot is saved (R8.export.snapshots)
 When judging is still open for a checkpoint
 Then the Lock is refused (NL_JUDGING_OPEN)
+When a team on the leaderboard has a submission without a score (from a judge or entered by an admin), or a checkpoint is open again
+Then the Lock is refused and the message names each checkpoint and how many submissions are left (NL_LOCK_UNSCORED / NL_LOCK_CHECKPOINT_OPEN)

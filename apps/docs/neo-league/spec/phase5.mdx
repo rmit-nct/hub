@@ -1,0 +1,66 @@
+---
+title: 'Phase 5 Plan — Test (hand test, security, full-day simulation, load)'
+description: 'Plan, owner decisions, findings and evidence for the test phase before Hackathon Day'
+updated: '2026-12-22'
+---
+
+Status: **in progress**. Roadmap row "5. Test" (22 Mar – 13 Apr 2027). The parts
+that need no deployed site are done early, in December 2026.
+
+## Requirement approval
+
+| File | Requirements | Approved |
+|---|---|---|
+| [event-control](/neo-league/features/event-control) (`R8.control.adjust-window`, `R8.control.final-lock`) | 2 changed | ✅ 2026-12-22 (reopening a checkpoint reopens its judging; the Lock is refused while a ranked submission has no score) |
+
+## Scope
+
+| # | Part | How | When |
+|---|---|---|---|
+| 1 | Flow of each role | State charts checked by a model checker, then replayed on the real code; a numbered hand-test list for the owner | Now |
+| 2 | Full-day simulation | The hand-test list driven in real Chrome, from registration to the Reveal and the exports (all roles, one shared database) | Now |
+| 3 | Security review | Database permissions, row policies, server routes, file links, demo-link checker, sign-in, HTTP headers, dependencies | Now |
+| 4 | Load test | k6, 200 people on Hackathon Day pages. Local run to find slow queries; the real figures need the deployed site | Local now, deployed in March |
+| 5 | RMIT Wi-Fi test | Phones on the hall's Wi-Fi: sign-in, scan, upload, display | 22 Mar – 13 Apr, on site |
+
+## Hand testing
+
+`apps/neo-league/scripts/stage.ts` moves the **local** event to any moment
+(registration, matching, Hackathon Day, Freeze) and creates one account per
+role. It refuses to run against anything but the local database.
+
+```bash
+cd apps/neo-league
+bun sb:start
+bun scripts/stage.ts people
+bun dev
+```
+
+`bun scripts/stage.ts` lists the commands; `reset` removes all test accounts.
+
+## Findings
+
+| # | Found by | Finding | Fix |
+|---|---|---|---|
+| 1 | State chart | The Final Lock was accepted with unscored submissions; they counted as 0 without a warning | `nl_admin_final_lock` refuses and names each checkpoint and how many (`NL_LOCK_UNSCORED`) |
+| 2 | State chart | A checkpoint could be reopened after its judging closed: a resubmission lost its score and no judge could score it again | Reopening a checkpoint reopens its judging; the Lock is refused while one is open (`NL_LOCK_CHECKPOINT_OPEN`) |
+| 3 | Security review | A change by one admin running at the same moment as another admin's Lock could land after it | Changes and the Lock wait for each other on the settings row |
+| 4 | Simulation | A person moved out of the matching draft vanished from the admin page | "Left in the pool" is now everyone without a team or a group |
+| 5 | Security review | Pages could be shown inside a frame on another site (clickjacking on admin buttons) | `X-Frame-Options`, `frame-ancestors`, `nosniff` and `Referrer-Policy` on every page |
+| 6 | Security review | Supabase allows 30 sign-ins per 5 minutes and per IP address by default. Sign-in goes through our server and the hall shares one address, so 200 people arriving together would be refused | Owner setting, below |
+
+Checked with no finding: every table has row-level security and no write
+grant for participants; `anon` can only call the four functions of the public
+counter and the display; every admin function checks the role in the
+database; files open only through links that last 5 minutes; the demo-link
+checker refuses private addresses at every redirect and at connection time;
+CSV cells cannot run as formulas; no HTML is built from user text.
+
+## Owner settings before Hackathon Day
+
+In the Supabase dashboard, Authentication → Rate Limits
+([Supabase docs](https://supabase.com/docs/guides/auth/rate-limits)):
+
+- sign-ups and sign-ins: 30 → 600 per 5 minutes
+- token verifications: 30 → 600 per 5 minutes
+- token refreshes: 150 → 1800 per 5 minutes

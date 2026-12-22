@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   finderCardSchema,
+  leftInPool,
   lookingForSchema,
   needsCommitment,
   requestMessageSchema,
@@ -30,5 +31,21 @@ describe('matching domain', () => {
   it('[R2.match.accept-window] accepting needs the commitment tick; declining does not', () => {
     expect(needsCommitment(true)).toBe(true);
     expect(needsCommitment(false)).toBe(false);
+  });
+});
+
+describe('[R2.match.new-teams-balanced] people left for admins', () => {
+  const people = ['a', 'b', 'c', 'd'].map((user_id) => ({ user_id }));
+
+  it('[R2.match.new-teams-balanced] lists everyone without a team or a group', () => {
+    expect(leftInPool(people, ['a'], ['b']).map((p) => p.user_id)).toEqual([
+      'c',
+      'd',
+    ]);
+  });
+
+  it('[R2.match.preview] a person moved out of the draft is listed again', () => {
+    expect(leftInPool(people, ['a', 'b', 'c', 'd'], [])).toEqual([]);
+    expect(leftInPool(people, ['a', 'b', 'c'], [])).toEqual([{ user_id: 'd' }]);
   });
 });

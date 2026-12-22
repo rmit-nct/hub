@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(19);
+select plan(21);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 create temp table saved_checkpoints as select * from public.nl_checkpoints;
@@ -258,6 +258,24 @@ select is((select count(*)::int from public.nl_submission_versions v join public
            join public.nl_teams t on t.id = s.team_id where t.name = 'Conc S'), 3,
   '[R4.submit.up-to-three] the team has exactly three submissions');
 select pg_temp.remote('b', 'reset role;');
+
+-- ------------------------------------------------ R8.control.final-lock: a late change vs the Lock
+-- A change in progress holds the settings row FOR SHARE, so the Lock (FOR
+-- UPDATE) waits for it; nothing can land after the Lock.
+select pg_temp.remote('b', 'set lock_timeout = ''300ms''');
+select pg_temp.remote('a', $s$begin; update public.nl_submissions set speed_revoked_at = now()
+  where team_id in (select id from public.nl_teams where name like 'Conc %');$s$);
+select extensions.dblink_send_query('b', 'select 1 from public.nl_event_settings where id = 1 for update');
+select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
+  '[R8.control.final-lock] the Lock waits for a Speed Points or score change in progress');
+select pg_temp.remote('a', 'rollback;');
+select pg_temp.remote('a', $s$begin; update public.nl_teams set status = 'disqualified'
+  where id in (select team_id from public.nl_submissions) and name like 'Conc %';$s$);
+select extensions.dblink_send_query('b', 'select 1 from public.nl_event_settings where id = 1 for update');
+select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
+  '[R8.control.final-lock] the Lock waits for a disqualification in progress');
+select pg_temp.remote('a', 'rollback;');
+select pg_temp.remote('b', 'reset lock_timeout;');
 
 -- ------------------------------------------------ R3.checkin.one-time-code: two phones enter the same code
 select pg_temp.remote('setup', format($s$

@@ -1,5 +1,6 @@
 import { createServerSupabase } from '@/shared/db';
 import { type ActionResult, toNlError } from '@/shared/errors';
+import { leftInPool } from '../domain';
 
 async function rpc<T>(
   call: PromiseLike<{
@@ -117,7 +118,12 @@ export async function adminMatching() {
     .limit(1);
   const run = runs?.[0] ?? null;
   if (!run) return { run: null, proposals: [] };
-  const [{ data: proposals }, { data: profiles }] = await Promise.all([
+  const [
+    { data: proposals },
+    { data: profiles },
+    { data: members },
+    { data: staff },
+  ] = await Promise.all([
     supabase
       .from('nl_match_proposals')
       .select('*')
@@ -126,6 +132,8 @@ export async function adminMatching() {
     supabase
       .from('nl_profiles')
       .select('user_id, full_name, university, background'),
+    supabase.from('nl_team_members').select('user_id'),
+    supabase.from('nl_staff').select('user_id'),
   ]);
   const byId = new Map((profiles ?? []).map((p) => [p.user_id, p]));
   return {
@@ -134,9 +142,11 @@ export async function adminMatching() {
       ...x,
       profile: byId.get(x.user_id) ?? null,
     })),
-    leftover: ((run.summary as { leftover?: string[] })?.leftover ?? [])
-      .map((id) => byId.get(id))
-      .filter(Boolean),
+    leftover: leftInPool(
+      profiles ?? [],
+      (proposals ?? []).map((x) => x.user_id),
+      [...(members ?? []), ...(staff ?? [])].map((x) => x.user_id)
+    ),
   };
 }
 

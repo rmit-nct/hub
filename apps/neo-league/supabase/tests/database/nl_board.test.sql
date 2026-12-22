@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(45);
+select plan(53);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -120,6 +120,42 @@ select public.nl_admin_close_judging(k::public.nl_checkpoint_key) from unnest(ar
 select pg_temp.nl_as(pg_temp.member('T01'));
 select is(pg_temp.nl_err('select public.nl_admin_final_lock()'), 'NL_NOT_ADMIN', '[R8.control.final-lock] only admins lock');
 select pg_temp.nl_as(pg_temp.admin());
+-- A submission nobody scored blocks the Lock (owner, 2026-12-22).
+select pg_temp.nl_as_postgres();
+create temp table cp3_before as select opens_at, closes_at from public.nl_checkpoints where key = 'cp3';
+create temp table kept_scores as select * from public.nl_scores
+  where submission_id in (pg_temp.sub('T05', 'cp1'), pg_temp.sub('T05', 'cp3'), pg_temp.sub('T06', 'cp1'));
+delete from public.nl_scores where submission_id in (select submission_id from kept_scores);
+update public.nl_teams set status = 'disqualified' where name = 'T06';
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.nl_err('select public.nl_admin_final_lock()'), 'NL_LOCK_UNSCORED:CP1: 1, CP3: 1',
+  '[R8.control.final-lock] the Lock is refused while a ranked team has an unscored submission, naming each checkpoint and how many');
+select public.nl_admin_override_score(pg_temp.sub('T05', 'cp1'), 12, 'judge was ill');
+select is(pg_temp.nl_err('select public.nl_admin_final_lock()'), 'NL_LOCK_UNSCORED:CP3: 1',
+  '[R8.control.final-lock] a score entered by an admin counts as scored');
+select public.nl_admin_override_score(pg_temp.sub('T05', 'cp1'), null, 'undo');
+select pg_temp.nl_as_postgres();
+update public.nl_teams set status = 'registered' where name = 'T06';
+insert into public.nl_scores select * from kept_scores;
+
+-- Reopening a checkpoint reopens its judging (owner, 2026-12-22).
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.nl_err($$select public.nl_admin_adjust_checkpoint('cp3', 'set_times', null, now() - interval '1 second', 'fix the record')$$), 'ok',
+  '[R8.control.adjust-window] (setup: times of a checkpoint that stays closed)');
+select isnt((select judging_closed_at from public.nl_checkpoints where key = 'cp3'), null,
+  '[R8.control.adjust-window] judging stays closed when the checkpoint stays closed');
+select is(pg_temp.nl_err($$select public.nl_admin_adjust_checkpoint('cp3', 'set_times', null, now() + interval '1 hour', 'Wi-Fi outage')$$), 'ok',
+  '[R8.control.adjust-window] a checkpoint whose judging was closed can be reopened');
+select is((select judging_closed_at from public.nl_checkpoints where key = 'cp3'), null,
+  '[R8.control.adjust-window] reopening a checkpoint reopens its judging');
+select is((select count(*)::int from public.nl_audit_log where action = 'judging.reopen' and target_id = 'cp3' and reason = 'Wi-Fi outage'), 1,
+  '[R8.control.adjust-window] the reopened judging is in the audit log');
+select is(pg_temp.nl_err('select public.nl_admin_final_lock()'), 'NL_LOCK_CHECKPOINT_OPEN:CP3',
+  '[R8.control.final-lock] the Lock is refused while a checkpoint is open again, naming it');
+select pg_temp.nl_as_postgres();
+update public.nl_checkpoints set opens_at = b.opens_at, closes_at = b.closes_at from cp3_before b where key = 'cp3';
+select pg_temp.nl_as(pg_temp.admin());
+select count(*) from (select public.nl_admin_close_judging('cp3')) x;
 select is(pg_temp.nl_err('select public.nl_admin_final_lock()'), 'ok', '[R8.control.final-lock] an admin locks once judging is closed everywhere');
 select is(pg_temp.nl_err(format('select public.nl_admin_override_score(%L, 3, %L)', pg_temp.sub('T03', 'cp1'), 'late fix')), 'NL_FINAL_LOCKED',
   '[R8.control.final-lock] after the Lock no score can be overridden');

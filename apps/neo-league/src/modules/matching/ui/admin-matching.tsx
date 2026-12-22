@@ -72,33 +72,12 @@ export function AdminMatching({ data }: { data: Data }) {
                         </span>
                       </span>
                       {run.status === 'draft' ? (
-                        <ActionForm
-                          action={adminMatchingAction}
-                          submitLabel="Move"
-                          variant="outline"
-                          size="sm"
-                          className="flex items-center gap-2"
-                          reason={{
-                            title: `Move ${m.profile?.full_name ?? 'this person'}?`,
-                            confirmLabel: 'Move',
-                          }}
-                        >
-                          <input type="hidden" name="op" value="move" />
-                          <input type="hidden" name="runId" value={run.id} />
-                          <input
-                            type="hidden"
-                            name="userId"
-                            value={m.user_id}
-                          />
-                          <Input
-                            name="group"
-                            type="number"
-                            min={1}
-                            placeholder="Group"
-                            aria-label="Move to group (empty = out of the draft)"
-                            className="h-8 w-24"
-                          />
-                        </ActionForm>
+                        <MoveForm
+                          runId={run.id}
+                          userId={m.user_id}
+                          name={m.profile?.full_name ?? 'this person'}
+                          label="Move to group (empty = out of the draft)"
+                        />
                       ) : null}
                     </li>
                   ))}
@@ -107,12 +86,39 @@ export function AdminMatching({ data }: { data: Data }) {
             ))}
           </div>
           {'leftover' in data && data.leftover && data.leftover.length > 0 ? (
-            <p className="rounded-lg border border-dashed px-3 py-2 text-sm">
-              <span className="text-muted-foreground">
-                Left in the pool for admins:{' '}
-              </span>
-              {data.leftover.map((p) => p?.full_name).join(', ')}
-            </p>
+            <div
+              className="rounded-lg border border-dashed"
+              data-testid="match-leftover"
+            >
+              <p className="px-3 py-2 text-muted-foreground text-sm">
+                Left in the pool for admins
+              </p>
+              <ul className="flex flex-col divide-y border-t text-sm">
+                {data.leftover.map((p) => (
+                  <li
+                    key={p.user_id}
+                    className="flex flex-wrap items-center gap-2 px-3 py-2"
+                  >
+                    <Initials name={p.full_name} />
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium">{p.full_name}</span>
+                      <span className="block text-muted-foreground text-xs capitalize">
+                        {p.background}
+                      </span>
+                    </span>
+                    {run.status === 'draft' ? (
+                      <MoveForm
+                        runId={run.id}
+                        userId={p.user_id}
+                        name={p.full_name}
+                        label="Add to group"
+                        required
+                      />
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           {run.status === 'draft' ? (
             <div className="flex flex-wrap gap-2 border-t pt-4">
@@ -147,5 +153,44 @@ export function AdminMatching({ data }: { data: Data }) {
         </>
       ) : null}
     </div>
+  );
+}
+
+/** Puts one person in a group of the draft, or out of it (R2.match.preview). */
+function MoveForm({
+  runId,
+  userId,
+  name,
+  label,
+  required = false,
+}: {
+  runId: string;
+  userId: string;
+  name: string;
+  label: string;
+  required?: boolean;
+}) {
+  return (
+    <ActionForm
+      action={adminMatchingAction}
+      submitLabel="Move"
+      variant="outline"
+      size="sm"
+      className="flex items-center gap-2"
+      reason={{ title: `Move ${name}?`, confirmLabel: 'Move' }}
+    >
+      <input type="hidden" name="op" value="move" />
+      <input type="hidden" name="runId" value={runId} />
+      <input type="hidden" name="userId" value={userId} />
+      <Input
+        name="group"
+        type="number"
+        min={1}
+        placeholder="Group"
+        required={required}
+        aria-label={label}
+        className="h-8 w-24"
+      />
+    </ActionForm>
   );
 }
