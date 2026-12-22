@@ -138,7 +138,7 @@ $$;
 create or replace function pg_temp.nl_clean()
 returns void language plpgsql as $$
 begin
-  truncate public.nl_email_outbox, public.nl_login_codes, public.nl_login_code_attempts, public.nl_export_snapshots, public.nl_board_ranks, public.nl_board_events, public.nl_board_snapshots, public.nl_scores, public.nl_score_overrides, public.nl_judge_assignments, public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
+  truncate public.nl_email_outbox, public.nl_login_codes, public.nl_export_snapshots, public.nl_board_ranks, public.nl_board_events, public.nl_board_snapshots, public.nl_scores, public.nl_score_overrides, public.nl_judge_assignments, public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
     public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
     public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
   update public.nl_judge_panels set judge_id = null;

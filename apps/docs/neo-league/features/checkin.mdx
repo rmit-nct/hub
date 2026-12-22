@@ -76,5 +76,5 @@ When the code is wrong, used, expired or it is not Hackathon Day
 Then sign-in is refused with one message, without saying which
 And issuing and using a code are both in the audit log
 And if the code is accepted but signing in then fails, the code still works for another try
-When 10 wrong codes come from one network (IP address) within 5 minutes
-Then further codes from that network are refused for 5 minutes with "Too many wrong codes. Wait 5 minutes and try again." (NL_CODE_RATE_LIMITED)
+When many wrong codes are entered, from any network
+Then nobody is locked out: a right code still works at once

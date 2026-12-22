@@ -558,24 +558,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      nl_login_code_attempts: {
-        Row: {
-          at: string;
-          id: number;
-          ip: string;
-        };
-        Insert: {
-          at?: string;
-          id?: never;
-          ip: string;
-        };
-        Update: {
-          at?: string;
-          id?: never;
-          ip?: string;
-        };
-        Relationships: [];
-      };
       nl_login_codes: {
         Row: {
           code_hash: string;
@@ -2397,10 +2379,7 @@ export type Database = {
         Args: { p_code: string; p_detail?: string };
         Returns: undefined;
       };
-      nl_redeem_login_code: {
-        Args: { p_code: string; p_ip: string };
-        Returns: string;
-      };
+      nl_redeem_login_code: { Args: { p_code: string }; Returns: string };
       nl_regenerate_invite_code: { Args: never; Returns: string };
       nl_registered_count: { Args: never; Returns: number };
       nl_registration_status: {

@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(52);
+select plan(45);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -141,27 +141,27 @@ insert into codes select public.nl_admin_issue_login_code(upper(pg_temp.email(pg
 select matches((select code from codes), '^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$', '[R3.checkin.one-time-code] the admin sees an 8-character code once');
 select is(pg_temp.nl_err('select count(*) from public.nl_login_codes'), 'permission denied for table nl_login_codes',
   '[R3.checkin.one-time-code] nobody can read stored codes (they are kept hashed)');
-select is(pg_temp.nl_err(format('select public.nl_redeem_login_code(%L, ''203.0.113.1'')', (select code from codes))), 'permission denied for function nl_redeem_login_code',
+select is(pg_temp.nl_err(format('select public.nl_redeem_login_code(%L)', (select code from codes))), 'permission denied for function nl_redeem_login_code',
   '[R3.checkin.one-time-code] the browser cannot redeem a code directly');
 select pg_temp.nl_as_postgres();
 create temp table expected as select lower(email) email from auth.users where id = pg_temp.member('T03');
 grant select on expected to service_role;
 select pg_temp.nl_as_server();
-select is(public.nl_redeem_login_code(lower((select code from codes)), '203.0.113.1'), (select email from expected),
+select is(public.nl_redeem_login_code(lower((select code from codes))), (select email from expected),
   '[R3.checkin.one-time-code] the code signs the participant in to their own account');
-select is(public.nl_redeem_login_code((select code from codes), '203.0.113.1'), null,
+select is(public.nl_redeem_login_code((select code from codes)), null,
   '[R3.checkin.one-time-code] it works only once');
-select is(public.nl_redeem_login_code('ZZZZZZZZ', '203.0.113.1'), null,
+select is(public.nl_redeem_login_code('ZZZZZZZZ'), null,
   '[R3.checkin.one-time-code] a wrong code gets the same single answer');
 select is(pg_temp.nl_err(format('select public.nl_release_login_code(%L)', (select code from codes))), 'ok',
   '[R3.checkin.one-time-code] if signing in then fails, the server gives the code back');
-select is(public.nl_redeem_login_code((select code from codes), '203.0.113.1'), (select email from expected),
+select is(public.nl_redeem_login_code((select code from codes)), (select email from expected),
   '[R3.checkin.one-time-code] so the code still works for another try');
 select pg_temp.nl_as_postgres();
 update public.nl_login_codes set used_at = now() - interval '6 minutes' where user_id = pg_temp.member('T03');
 select pg_temp.nl_as_server();
 select public.nl_release_login_code((select code from codes));
-select is(public.nl_redeem_login_code((select code from codes), '203.0.113.1'), null,
+select is(public.nl_redeem_login_code((select code from codes)), null,
   '[R3.checkin.one-time-code] a code used minutes ago (a real sign-in) cannot be given back');
 select pg_temp.nl_as(pg_temp.member('T04'));
 select is(pg_temp.nl_err(format('select public.nl_release_login_code(%L)', (select code from codes))), 'permission denied for function nl_release_login_code',
@@ -174,55 +174,23 @@ insert into codes select public.nl_admin_issue_login_code(pg_temp.email(pg_temp.
 select pg_temp.nl_as_postgres();
 update public.nl_login_codes set expires_at = now() - interval '1 second' where user_id = pg_temp.member('T04');
 select pg_temp.nl_as_server();
-select is(public.nl_redeem_login_code((select code from codes), '203.0.113.1'), null,
+select is(public.nl_redeem_login_code((select code from codes)), null,
   '[R3.checkin.one-time-code] a code no longer works after 30 minutes');
--- 10 wrong codes from one network within 5 minutes lock that network out.
+-- Wrong codes never lock anyone out (the whole venue shares one address).
 select pg_temp.nl_as_postgres();
 update public.nl_login_codes set expires_at = now() + interval '10 minutes' where user_id = pg_temp.member('T04');
-select is((select count(*)::int from public.nl_login_code_attempts where ip = '203.0.113.1'), 1,
-  '[R3.checkin.one-time-code] only codes that do not exist count as wrong (a used or expired code typed again does not)');
-delete from public.nl_login_code_attempts;
 create temp table expected4 as select lower(email) email from auth.users where id = pg_temp.member('T04');
 grant select on expected4 to service_role;
 select pg_temp.nl_as_server();
-select count(public.nl_redeem_login_code('WRONG' || i, '198.51.100.7')) from generate_series(1, 9) i;
-select is(public.nl_redeem_login_code((select code from codes), '198.51.100.7'), (select email from expected4),
-  '[R3.checkin.one-time-code] fewer than 10 wrong codes do not block a network');
-select pg_temp.nl_as_postgres();
-update public.nl_login_codes set used_at = null where user_id = pg_temp.member('T04');
-select pg_temp.nl_as_server();
-select count(public.nl_redeem_login_code('WRONG' || i, '198.51.100.7')) from generate_series(10, 10) i;
-select is(pg_temp.nl_err(format('select public.nl_redeem_login_code(%L, ''198.51.100.7'')', (select code from codes))), 'NL_CODE_RATE_LIMITED',
-  '[R3.checkin.one-time-code] after 10 wrong codes in 5 minutes the network is refused, even with a right code');
-select pg_temp.nl_as_postgres();
-select is((select used_at from public.nl_login_codes where user_id = pg_temp.member('T04')), null,
-  '[R3.checkin.one-time-code] a refused try does not use the code up');
-select pg_temp.nl_as_server();
-select is(pg_temp.nl_err($$select public.nl_redeem_login_code('ZZZZZZZZ', '192.0.2.44')$$), 'ok',
-  '[R3.checkin.one-time-code] other networks are not blocked');
-select pg_temp.nl_as_postgres();
-insert into public.nl_login_code_attempts (ip, at) select '192.0.2.99', now() - i * interval '40 seconds' from generate_series(0, 9) i;
-select pg_temp.nl_as_server();
-select is(pg_temp.nl_err($$select public.nl_redeem_login_code('ZZZZZZZZ', '192.0.2.99')$$), 'ok',
-  '[R3.checkin.one-time-code] 10 wrong codes spread over more than 5 minutes do not block');
-select pg_temp.nl_as_postgres();
-update public.nl_login_code_attempts set at = at - interval '4 minutes' where ip = '198.51.100.7';
-select pg_temp.nl_as_server();
-select is(pg_temp.nl_err($$select public.nl_redeem_login_code('ZZZZZZZZ', '198.51.100.7')$$), 'NL_CODE_RATE_LIMITED',
-  '[R3.checkin.one-time-code] the network stays refused for 5 minutes');
-select pg_temp.nl_as_postgres();
-update public.nl_login_code_attempts set at = at - interval '61 seconds' where ip = '198.51.100.7';
-select pg_temp.nl_as_server();
-select is(public.nl_redeem_login_code((select code from codes), '198.51.100.7'), (select email from expected4),
-  '[R3.checkin.one-time-code] and works again after 5 minutes');
-select pg_temp.nl_as(pg_temp.admin());
-select is(pg_temp.nl_err('select count(*) from public.nl_login_code_attempts'), 'permission denied for table nl_login_code_attempts',
-  '[R3.checkin.one-time-code] nobody can read the failed tries');
+select is((select count(public.nl_redeem_login_code('WRONG' || i))::int from generate_series(1, 50) i), 0,
+  '[R3.checkin.one-time-code] 50 wrong codes in a row are each refused');
+select is(public.nl_redeem_login_code((select code from codes)), (select email from expected4),
+  '[R3.checkin.one-time-code] and a right code still works at once: nobody is locked out');
 select pg_temp.nl_as_postgres();
 update public.nl_login_codes set used_at = null, expires_at = now() + interval '10 minutes' where user_id = pg_temp.member('T04');
 update public.nl_event_settings set checkin_closes_at = now() - interval '1 second' where id = 1;
 select pg_temp.nl_as_server();
-select is(public.nl_redeem_login_code((select code from codes), '203.0.113.1'), null,
+select is(public.nl_redeem_login_code((select code from codes)), null,
   '[R3.checkin.one-time-code] nor once Hackathon Day is over');
 select pg_temp.nl_as_postgres();
 select is((select string_agg(action, ',' order by id) from public.nl_audit_log where action like 'login_code.%' and target_id = pg_temp.member('T03')::text), 'login_code.issue,login_code.use,login_code.release,login_code.use',

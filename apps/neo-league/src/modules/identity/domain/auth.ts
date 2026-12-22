@@ -13,7 +13,6 @@ export const AUTH_COPY = {
   resent:
     'If this address is waiting for confirmation, we sent the email again. Use the newest one.',
   codeInvalid: 'This code does not work. Ask an organiser for a new one.',
-  codeRateLimited: 'Too many wrong codes. Wait 5 minutes and try again.',
   passwordRule:
     'At least 8 characters, with at least one letter and one digit.',
 } as const;
@@ -128,34 +127,12 @@ export function canSetNewPassword(
   );
 }
 
-/**
- * Where a sign-in request came from; wrong one-time codes count per network.
- * Vercel sets these headers itself. An IPv6 address counts by its /64, the
- * block one device or home line usually gets.
- */
-export function clientIp(header: (name: string) => string | null): string {
-  const forwarded = header('x-forwarded-for')?.split(',')[0]?.trim();
-  const ip = (header('x-real-ip')?.trim() || forwarded || '').toLowerCase();
-  if (!ip) return 'unknown';
-  if (!ip.includes(':')) return ip;
-  if (ip.startsWith('::ffff:') && ip.includes('.')) return ip.slice(7);
-  const [head = '', tail = ''] = ip.split('::');
-  const left = head ? head.split(':') : [];
-  const right = tail ? tail.split(':') : [];
-  const groups = ip.includes('::')
-    ? [...left, ...Array(8 - left.length - right.length).fill('0'), ...right]
-    : left;
-  return `${groups.slice(0, 4).join(':')}::/64`;
-}
-
 /** 'retry': the code was accepted but no session started; it was given back. */
-export type CodeSignInOutcome = 'ok' | 'invalid' | 'rate_limited' | 'retry';
+export type CodeSignInOutcome = 'ok' | 'invalid' | 'retry';
 
 /** R3.checkin.one-time-code: one message for every bad code. */
 export function codeSignInMessage(
   outcome: Exclude<CodeSignInOutcome, 'ok'>
 ): string {
-  if (outcome === 'rate_limited') return AUTH_COPY.codeRateLimited;
-  if (outcome === 'retry') return AUTH_COPY.tryAgain;
-  return AUTH_COPY.codeInvalid;
+  return outcome === 'retry' ? AUTH_COPY.tryAgain : AUTH_COPY.codeInvalid;
 }

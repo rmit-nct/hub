@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   AUTH_COPY,
   canSetNewPassword,
-  clientIp,
   codeSignInMessage,
   confirmDestination,
   newPasswordSchema,
@@ -230,33 +229,7 @@ describe('account emails', () => {
 });
 
 describe('[R3.checkin.one-time-code] one-time code sign-in', () => {
-  const from = (values: Record<string, string>) => (name: string) =>
-    values[name] ?? null;
-
-  it('counts wrong codes against the network the request came from', () => {
-    expect(clientIp(from({ 'x-real-ip': '203.0.113.9' }))).toBe('203.0.113.9');
-    expect(
-      clientIp(from({ 'x-forwarded-for': ' 198.51.100.7 , 10.0.0.1' }))
-    ).toBe('198.51.100.7');
-    expect(clientIp(from({}))).toBe('unknown');
-  });
-
-  it('counts an IPv6 network by its /64 prefix, so one device cannot rotate addresses', () => {
-    expect(clientIp(from({ 'x-real-ip': '2001:db8:1:2:a:b:c:d' }))).toBe(
-      '2001:db8:1:2::/64'
-    );
-    expect(clientIp(from({ 'x-real-ip': '2001:DB8::1' }))).toBe(
-      '2001:db8:0:0::/64'
-    );
-    expect(clientIp(from({ 'x-real-ip': '::ffff:198.51.100.7' }))).toBe(
-      '198.51.100.7'
-    );
-  });
-
-  it('tells a locked-out network to wait, and everything else one message', () => {
-    expect(codeSignInMessage('rate_limited')).toBe(
-      'Too many wrong codes. Wait 5 minutes and try again.'
-    );
+  it('asks to try again when the code was given back, and says one thing for every bad code', () => {
     expect(codeSignInMessage('invalid')).toBe(AUTH_COPY.codeInvalid);
     expect(codeSignInMessage('retry')).toBe(AUTH_COPY.tryAgain);
   });

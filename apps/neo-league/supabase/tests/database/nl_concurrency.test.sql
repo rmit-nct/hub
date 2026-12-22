@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(18);
+select plan(17);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 create temp table saved_checkpoints as select * from public.nl_checkpoints;
@@ -257,22 +257,6 @@ select is((select count(*)::int from public.nl_submission_versions v join public
            join public.nl_teams t on t.id = s.team_id where t.name = 'Conc S'), 3,
   '[R4.submit.up-to-three] the team has exactly three submissions');
 select pg_temp.remote('b', 'reset role;');
-
--- R3.checkin.one-time-code: two wrong codes at once from a network that has
--- 9 already; the second waits for the first, sees 10 and is refused.
-select pg_temp.remote('setup', $s$
-  delete from public.nl_login_code_attempts where ip = '203.0.113.250';
-  insert into public.nl_login_code_attempts (ip) select '203.0.113.250' from generate_series(1, 9);
-$s$);
-select pg_temp.remote('a', 'set role service_role; begin;');
-select pg_temp.remote_call('a', $q$select public.nl_redeem_login_code('WRONG001', '203.0.113.250')$q$);
-select pg_temp.remote('b', 'set role service_role;');
-select extensions.dblink_send_query('b', $q$select 1 from (select public.nl_redeem_login_code('WRONG002', '203.0.113.250')) x$q$);
-select pg_temp.remote('a', 'commit; reset role;');
-select is(pg_temp.outcome('b'), 'NL_CODE_RATE_LIMITED',
-  '[R3.checkin.one-time-code] wrong codes sent at the same moment cannot slip past the limit of 10');
-select pg_temp.remote('b', 'reset role;');
-select pg_temp.remote('setup', $s$delete from public.nl_login_code_attempts where ip = '203.0.113.250'$s$);
 
 -- Cleanup of committed data (audit rows need the append-only trigger off).
 select pg_temp.remote('setup', $s$

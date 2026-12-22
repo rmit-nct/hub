@@ -259,15 +259,12 @@ export async function issueLoginCode(
  * makes a sign-in link for it, verified at once (it is never emailed).
  */
 export async function signInWithLoginCode(
-  code: string,
-  ip: string
+  code: string
 ): Promise<CodeSignInOutcome> {
   const service = createServiceSupabase();
   const { data: email, error } = await service.rpc('nl_redeem_login_code', {
     p_code: code,
-    p_ip: ip,
   });
-  if (error?.message === 'NL_CODE_RATE_LIMITED') return 'rate_limited';
   if (error || !email) return 'invalid';
   if (await startSession(service, email).catch(() => false)) return 'ok';
   // The code was accepted but no session started: give it back for a retry.

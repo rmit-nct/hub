@@ -30,10 +30,9 @@ describe('[R3.checkin.one-time-code] signing in with a one-time code', () => {
     service.rpc.mockResolvedValueOnce(accepted);
     service.auth.admin.generateLink.mockResolvedValue(link);
     session.auth.verifyOtp.mockResolvedValue({ error: null });
-    expect(await signInWithLoginCode('ABCD2345', '203.0.113.9')).toBe('ok');
+    expect(await signInWithLoginCode('ABCD2345')).toBe('ok');
     expect(service.rpc).toHaveBeenCalledWith('nl_redeem_login_code', {
       p_code: 'ABCD2345',
-      p_ip: '203.0.113.9',
     });
     expect(released()).toEqual([]);
   });
@@ -42,7 +41,7 @@ describe('[R3.checkin.one-time-code] signing in with a one-time code', () => {
     service.rpc.mockResolvedValueOnce(accepted);
     service.auth.admin.generateLink.mockResolvedValue(link);
     session.auth.verifyOtp.mockResolvedValue({ error: { message: 'x' } });
-    expect(await signInWithLoginCode('ABCD2345', 'ip')).toBe('retry');
+    expect(await signInWithLoginCode('ABCD2345')).toBe('retry');
     expect(released()).toEqual([
       ['nl_release_login_code', { p_code: 'ABCD2345' }],
     ]);
@@ -51,20 +50,12 @@ describe('[R3.checkin.one-time-code] signing in with a one-time code', () => {
   it('gives it back too when starting the session throws', async () => {
     service.rpc.mockResolvedValueOnce(accepted);
     service.auth.admin.generateLink.mockRejectedValue(new Error('network'));
-    expect(await signInWithLoginCode('ABCD2345', 'ip')).toBe('retry');
+    expect(await signInWithLoginCode('ABCD2345')).toBe('retry');
     expect(released()).toHaveLength(1);
   });
 
-  it('tells a network that is locked out to wait', async () => {
-    service.rpc.mockResolvedValueOnce({
-      data: null,
-      error: { message: 'NL_CODE_RATE_LIMITED' },
-    });
-    expect(await signInWithLoginCode('ABCD2345', 'ip')).toBe('rate_limited');
-  });
-
   it('refuses a code the database does not accept, without giving anything back', async () => {
-    expect(await signInWithLoginCode('ZZZZZZZZ', 'ip')).toBe('invalid');
+    expect(await signInWithLoginCode('ZZZZZZZZ')).toBe('invalid');
     expect(released()).toEqual([]);
   });
 });
