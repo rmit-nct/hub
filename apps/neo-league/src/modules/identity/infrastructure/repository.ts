@@ -5,7 +5,7 @@ import {
   type Tables,
 } from '@/shared/db';
 import { type ActionResult, toNlError } from '@/shared/errors';
-import type { AuthMethod, ProfileValues } from '../domain';
+import type { AuthMethod, CodeSignInOutcome, ProfileValues } from '../domain';
 
 export type Profile = Tables<'nl_profiles'>;
 export type EventSettings = Tables<'nl_event_settings'>;
@@ -258,12 +258,27 @@ export async function issueLoginCode(
  * marks the code used and returns the account's email; the service role
  * makes a sign-in link for it, verified at once (it is never emailed).
  */
-export async function signInWithLoginCode(code: string): Promise<boolean> {
+export async function signInWithLoginCode(
+  code: string,
+  ip: string
+): Promise<CodeSignInOutcome> {
   const service = createServiceSupabase();
   const { data: email, error } = await service.rpc('nl_redeem_login_code', {
     p_code: code,
+    p_ip: ip,
   });
-  if (error || !email) return false;
+  if (error?.message === 'NL_CODE_RATE_LIMITED') return 'rate_limited';
+  if (error || !email) return 'invalid';
+  if (await startSession(service, email)) return 'ok';
+  // The code was accepted but no session started: give it back for a retry.
+  await service.rpc('nl_release_login_code', { p_code: code });
+  return 'invalid';
+}
+
+async function startSession(
+  service: ReturnType<typeof createServiceSupabase>,
+  email: string
+): Promise<boolean> {
   const { data: link, error: linkError } =
     await service.auth.admin.generateLink({ type: 'magiclink', email });
   if (linkError || !link.properties?.hashed_token) return false;

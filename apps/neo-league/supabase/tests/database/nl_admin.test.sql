@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(34);
+select plan(36);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -133,6 +133,21 @@ select public.nl_snapshot_tick();
 select pg_temp.nl_as(pg_temp.admin());
 select ok((select count(*) = 1 from public.nl_admin_snapshots() where label = 'final-lock'),
   '[R8.export.snapshots] and one when the results are locked');
+select pg_temp.nl_as_postgres();
+create temp table first_cp3 as select data from public.nl_export_snapshots where label = 'cp3-closed';
+update public.nl_event_settings set final_locked_at = null where id = 1;
+update public.nl_checkpoints set closes_at = closes_at + interval '1 second' where key = 'cp3';
+select public.nl_snapshot_tick();
+update public.nl_event_settings set final_locked_at = now() - interval '3 seconds' where id = 1;
+select public.nl_snapshot_tick();
+select public.nl_snapshot_tick();
+select pg_temp.nl_as(pg_temp.admin());
+select is((select string_agg(label, ',' order by label) from public.nl_admin_snapshots()),
+  'cp1-closed,cp2-closed,cp3-closed,cp3-closed-2,final-lock,final-lock-2',
+  '[R8.export.snapshots] a reopened checkpoint and a re-set Lock each get a new snapshot, once');
+select pg_temp.nl_as_postgres();
+select is((select data from public.nl_export_snapshots where label = 'cp3-closed'), (select data from first_cp3),
+  '[R8.export.snapshots] the earlier snapshot is kept as it was');
 select pg_temp.nl_as(pg_temp.uid('judge-x@gmail.com'));
 select is(pg_temp.nl_err('select count(*) from public.nl_admin_snapshots()'), 'NL_NOT_ADMIN', '[R8.export.snapshots] staff who are not admins cannot list them');
 select is(pg_temp.nl_err('select public.nl_admin_snapshot_export(1, ''guest_list'')'), 'NL_NOT_ADMIN', '[R8.export.snapshots] or download them');

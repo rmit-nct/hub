@@ -421,21 +421,27 @@ export type Database = {
       };
       nl_export_snapshots: {
         Row: {
+          base: string;
           data: Json;
           id: number;
           label: string;
+          source_at: string;
           taken_at: string;
         };
         Insert: {
+          base: string;
           data: Json;
           id?: never;
           label: string;
+          source_at: string;
           taken_at?: string;
         };
         Update: {
+          base?: string;
           data?: Json;
           id?: never;
           label?: string;
+          source_at?: string;
           taken_at?: string;
         };
         Relationships: [];
@@ -549,6 +555,24 @@ export type Database = {
           at?: string;
           id?: never;
           topic?: string;
+        };
+        Relationships: [];
+      };
+      nl_login_code_attempts: {
+        Row: {
+          at: string;
+          id: number;
+          ip: string;
+        };
+        Insert: {
+          at?: string;
+          id?: never;
+          ip: string;
+        };
+        Update: {
+          at?: string;
+          id?: never;
+          ip?: string;
         };
         Relationships: [];
       };
@@ -2373,7 +2397,10 @@ export type Database = {
         Args: { p_code: string; p_detail?: string };
         Returns: undefined;
       };
-      nl_redeem_login_code: { Args: { p_code: string }; Returns: string };
+      nl_redeem_login_code: {
+        Args: { p_code: string; p_ip: string };
+        Returns: string;
+      };
       nl_regenerate_invite_code: { Args: never; Returns: string };
       nl_registered_count: { Args: never; Returns: number };
       nl_registration_status: {
@@ -2386,6 +2413,7 @@ export type Database = {
           state: string;
         }[];
       };
+      nl_release_login_code: { Args: { p_code: string }; Returns: undefined };
       nl_remove_member: { Args: { p_user_id: string }; Returns: undefined };
       nl_require_admin: { Args: never; Returns: string };
       nl_require_checkin_staff: { Args: never; Returns: string };
@@ -2628,7 +2656,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      nl_take_snapshot: { Args: { p_label: string }; Returns: undefined };
+      nl_take_snapshot: {
+        Args: { p_base: string; p_source_at: string };
+        Returns: undefined;
+      };
       nl_team_id_of: { Args: { p_user: string }; Returns: string };
       nl_team_is_checked_in: { Args: { p_team: string }; Returns: boolean };
       nl_team_name_key: { Args: { p_name: string }; Returns: string };

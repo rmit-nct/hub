@@ -1,5 +1,6 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ZodError } from 'zod';
 import { now } from '@/shared/clock';
@@ -7,6 +8,8 @@ import {
   AUTH_COPY,
   AUTH_REPLY_MS,
   canSetNewPassword,
+  clientIp,
+  codeSignInMessage,
   newPasswordSchema,
   resetRequestSchema,
   signInOutcome,
@@ -186,14 +189,23 @@ export async function setNewPassword(
 
 /**
  * R3.checkin.one-time-code: sign in with a code from an organiser on
- * Hackathon Day. Wrong, used, expired or out-of-day codes get one message.
+ * Hackathon Day. Wrong, used, expired or out-of-day codes get one message;
+ * a network with too many wrong codes is told to wait.
  */
 export async function signInWithCode(
   _prev: AuthFormState,
   form: FormData
 ): Promise<AuthFormState> {
   const code = text(form, 'code').trim();
-  const ok = code ? await evenly(repo.signInWithLoginCode(code)) : false;
-  if (!ok) return failed(AUTH_COPY.codeInvalid, '');
+  const h = await headers();
+  const outcome = code
+    ? await evenly(
+        repo.signInWithLoginCode(
+          code,
+          clientIp((n) => h.get(n))
+        )
+      )
+    : 'invalid';
+  if (outcome !== 'ok') return failed(codeSignInMessage(outcome), '');
   redirect('/team');
 }

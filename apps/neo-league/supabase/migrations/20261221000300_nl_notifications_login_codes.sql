@@ -411,9 +411,19 @@ begin
 end;
 $$;
 
+-- Wrong codes by network, so guessing is cut off (10 per 5 minutes).
+create table public.nl_login_code_attempts (
+  id bigint generated always as identity primary key,
+  ip text not null,
+  at timestamptz not null default now()
+);
+create index nl_login_code_attempts_ip_at on public.nl_login_code_attempts (ip, at desc);
+
 -- Called only by the app server (service role) when someone types a code:
--- the account's email, or one error whatever went wrong.
-create function public.nl_redeem_login_code(p_code text)
+-- the account's email, or null whatever went wrong (null rather than an
+-- error, so the failed try is kept). A network with 10 wrong codes within 5
+-- minutes is refused for 5 minutes after the last one, right code or not.
+create function public.nl_redeem_login_code(p_code text, p_ip text)
 returns text
 language plpgsql
 security definer
@@ -422,14 +432,26 @@ as $$
 declare
   v_row public.nl_login_codes;
   v_s public.nl_event_settings;
+  v_first timestamptz;
+  v_last timestamptz;
+  v_n int;
 begin
+  select count(*), min(a.at), max(a.at) into v_n, v_first, v_last
+  from (select at from public.nl_login_code_attempts
+        where ip = p_ip and at > now() - interval '10 minutes'
+        order by at desc limit 10) a;
+  if v_n = 10 and v_last - v_first <= interval '5 minutes' and now() < v_last + interval '5 minutes' then
+    perform public.nl_raise('NL_CODE_RATE_LIMITED');
+  end if;
   select * into v_s from public.nl_event_settings where id = 1;
   select * into v_row from public.nl_login_codes
     where code_hash = encode(extensions.digest(public.nl_normalise_checkin_code(p_code), 'sha256'), 'hex')
     for update;
   if v_row.id is null or v_row.used_at is not null or now() > v_row.expires_at
      or now() < v_s.checkin_opens_at or now() > v_s.checkin_closes_at then
-    perform public.nl_raise('NL_CODE_INVALID');
+    delete from public.nl_login_code_attempts where at < now() - interval '1 day';
+    insert into public.nl_login_code_attempts (ip) values (p_ip);
+    return null;
   end if;
   update public.nl_login_codes set used_at = now() where id = v_row.id;
   insert into public.nl_audit_log (actor_id, action, target_table, target_id)
@@ -438,18 +460,41 @@ begin
 end;
 $$;
 
+-- The app server gives a code back when signing in failed right after the
+-- code was accepted; a code used more than a few minutes ago stays used.
+create function public.nl_release_login_code(p_code text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid;
+begin
+  update public.nl_login_codes set used_at = null
+    where code_hash = encode(extensions.digest(public.nl_normalise_checkin_code(p_code), 'sha256'), 'hex')
+      and used_at > now() - interval '5 minutes'
+    returning user_id into v_user;
+  if v_user is not null then
+    insert into public.nl_audit_log (actor_id, action, target_table, target_id)
+      values (v_user, 'login_code.release', 'nl_login_codes', v_user::text);
+  end if;
+end;
+$$;
+
 -- ---------------------------------------------------------------- RLS
 
 alter table public.nl_email_outbox enable row level security;
 alter table public.nl_login_codes enable row level security;
-revoke all on public.nl_email_outbox, public.nl_login_codes from anon, authenticated;
+alter table public.nl_login_code_attempts enable row level security;
+revoke all on public.nl_email_outbox, public.nl_login_codes, public.nl_login_code_attempts from anon, authenticated;
 
 grant execute on function
   public.nl_admin_failed_emails(),
   public.nl_admin_retry_emails(),
   public.nl_admin_issue_login_code(text, text)
   to authenticated;
-grant execute on function public.nl_redeem_login_code(text) to service_role;
+grant execute on function public.nl_redeem_login_code(text, text), public.nl_release_login_code(text) to service_role;
 
 select cron.schedule('nl-email-reminders', '* * * * *', 'select public.nl_enqueue_reminders()');
 select cron.schedule('nl-email-send', '1 seconds', 'select public.nl_send_due_emails()');

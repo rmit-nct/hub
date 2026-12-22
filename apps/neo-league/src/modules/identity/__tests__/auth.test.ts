@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import {
   AUTH_COPY,
   canSetNewPassword,
+  clientIp,
+  codeSignInMessage,
   confirmDestination,
   newPasswordSchema,
   resetRequestSchema,
@@ -224,5 +226,25 @@ describe('account emails', () => {
     );
     expect(section('local_smtp')).toMatch(/enabled = true/);
     expect(config).not.toMatch(/^\[auth\.email\.smtp\]/m);
+  });
+});
+
+describe('[R3.checkin.one-time-code] one-time code sign-in', () => {
+  const from = (values: Record<string, string>) => (name: string) =>
+    values[name] ?? null;
+
+  it('counts wrong codes against the network the request came from', () => {
+    expect(clientIp(from({ 'x-real-ip': '203.0.113.9' }))).toBe('203.0.113.9');
+    expect(
+      clientIp(from({ 'x-forwarded-for': ' 198.51.100.7 , 10.0.0.1' }))
+    ).toBe('198.51.100.7');
+    expect(clientIp(from({}))).toBe('unknown');
+  });
+
+  it('tells a locked-out network to wait, and everything else one message', () => {
+    expect(codeSignInMessage('rate_limited')).toBe(
+      'Too many wrong codes. Wait 5 minutes and try again.'
+    );
+    expect(codeSignInMessage('invalid')).toBe(AUTH_COPY.codeInvalid);
   });
 });

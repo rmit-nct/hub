@@ -13,6 +13,7 @@ export const AUTH_COPY = {
   resent:
     'If this address is waiting for confirmation, we sent the email again. Use the newest one.',
   codeInvalid: 'This code does not work. Ask an organiser for a new one.',
+  codeRateLimited: 'Too many wrong codes. Wait 5 minutes and try again.',
   passwordRule:
     'At least 8 characters, with at least one letter and one digit.',
 } as const;
@@ -125,4 +126,21 @@ export function canSetNewPassword(
       m.method === 'otp' &&
       nowSeconds - m.timestamp <= EMAIL_LINK_SECONDS
   );
+}
+
+/** Where a sign-in request came from; wrong one-time codes count per network. */
+export function clientIp(header: (name: string) => string | null): string {
+  const forwarded = header('x-forwarded-for')?.split(',')[0]?.trim();
+  return header('x-real-ip')?.trim() || forwarded || 'unknown';
+}
+
+export type CodeSignInOutcome = 'ok' | 'invalid' | 'rate_limited';
+
+/** R3.checkin.one-time-code: one message for every bad code, another when locked out. */
+export function codeSignInMessage(
+  outcome: Exclude<CodeSignInOutcome, 'ok'>
+): string {
+  return outcome === 'rate_limited'
+    ? AUTH_COPY.codeRateLimited
+    : AUTH_COPY.codeInvalid;
 }

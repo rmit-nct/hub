@@ -275,23 +275,33 @@ $$;
 create table public.nl_export_snapshots (
   id bigint generated always as identity primary key,
   label text not null unique,
+  -- what the snapshot is of ('cp1-closed', 'final-lock') and the moment it
+  -- marks (the checkpoint's close, the Lock); a new moment gets a new one
+  base text not null,
+  source_at timestamptz not null,
   taken_at timestamptz not null default now(),
   data jsonb not null
 );
 
--- Built only when the label is new, so the job costs nothing once taken.
-create function public.nl_take_snapshot(p_label text)
+-- Built only for a new moment, so the job costs nothing once taken. A
+-- reopened checkpoint or re-set Lock is saved again as '<base>-2', '-3'…
+create function public.nl_take_snapshot(p_base text, p_source_at timestamptz)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_n int;
 begin
-  if exists (select 1 from public.nl_export_snapshots s where s.label = p_label) then
+  if exists (select 1 from public.nl_export_snapshots s
+             where s.base = p_base and s.source_at = p_source_at) then
     return;
   end if;
-  insert into public.nl_export_snapshots (label, data)
-  select p_label, jsonb_object_agg(k, public.nl_export_data(k))
+  select count(*) into v_n from public.nl_export_snapshots s where s.base = p_base;
+  insert into public.nl_export_snapshots (label, base, source_at, data)
+  select p_base || case when v_n = 0 then '' else '-' || (v_n + 1) end, p_base, p_source_at,
+    jsonb_object_agg(k, public.nl_export_data(k))
   from unnest(array['registrations', 'guest_list', 'checkins', 'submissions', 'judge_scores', 'leaderboard']) k
   on conflict (label) do nothing;
 end;
@@ -315,10 +325,10 @@ begin
   end if;
   for v_cp in select * from public.nl_checkpoints where closes_at <= now()
                 and closes_at >= v_s.checkin_opens_at order by key loop
-    perform public.nl_take_snapshot(v_cp.key::text || '-closed');
+    perform public.nl_take_snapshot(v_cp.key::text || '-closed', v_cp.closes_at);
   end loop;
   if v_s.final_locked_at is not null then
-    perform public.nl_take_snapshot('final-lock');
+    perform public.nl_take_snapshot('final-lock', v_s.final_locked_at);
   end if;
 end;
 $$;
