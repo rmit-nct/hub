@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Notice } from '@/shared/ui';
 import { signInWithGoogle } from '../application/actions';
 import { AUTH_COPY, SIGN_IN_COPY } from '../domain';
-import { EmailSignInForm } from './email-auth-forms';
+import { EmailSignInForm, LoginCodeForm } from './email-auth-forms';
 import { Wordmark } from './platform-header';
 
 /** The card every sign-in, sign-up and password page sits in. */
@@ -59,6 +59,9 @@ export function SignInCard({
         <span className="h-px flex-1 bg-border" />
       </div>
       <EmailSignInForm />
+      <div className="mt-6 border-t pt-4">
+        <LoginCodeForm />
+      </div>
       {opensAt ? (
         <p className="mt-6 rounded-lg bg-secondary px-3 py-2 text-sm">
           Participant registration opens <strong>{opensAt}</strong>.

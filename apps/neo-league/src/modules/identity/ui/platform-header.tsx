@@ -16,6 +16,7 @@ const ADMIN_LINKS = [
   { href: '/admin', label: 'Admin console' },
   { href: '/admin/hackathon', label: 'Hackathon Day' },
   { href: '/admin/leaderboard', label: 'Leaderboard' },
+  { href: '/admin/exports', label: 'Exports' },
   { href: '/checkin', label: 'Check-in' },
 ];
 

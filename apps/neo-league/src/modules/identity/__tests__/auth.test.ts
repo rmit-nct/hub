@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AUTH_COPY,
   canSetNewPassword,
+  codeSignInMessage,
   confirmDestination,
   newPasswordSchema,
   resetRequestSchema,
@@ -224,5 +225,12 @@ describe('account emails', () => {
     );
     expect(section('local_smtp')).toMatch(/enabled = true/);
     expect(config).not.toMatch(/^\[auth\.email\.smtp\]/m);
+  });
+});
+
+describe('[R3.checkin.one-time-code] one-time code sign-in', () => {
+  it('asks to try again when the code was given back, and says one thing for every bad code', () => {
+    expect(codeSignInMessage('invalid')).toBe(AUTH_COPY.codeInvalid);
+    expect(codeSignInMessage('retry')).toBe(AUTH_COPY.tryAgain);
   });
 });

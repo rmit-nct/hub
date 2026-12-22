@@ -37,6 +37,16 @@ export async function adminReinstate(teamId: string, reason: string) {
   );
 }
 
+export async function adminMarkNoShow(teamId: string, reason: string) {
+  const supabase = await createServerSupabase();
+  return rpc(
+    supabase.rpc('nl_admin_mark_no_show', {
+      p_team_id: teamId,
+      p_reason: reason,
+    })
+  );
+}
+
 export async function adminDisqualify(teamId: string, reason: string) {
   const supabase = await createServerSupabase();
   return rpc(

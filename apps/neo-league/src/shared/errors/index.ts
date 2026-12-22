@@ -88,6 +88,13 @@ export const NL_ERROR_MESSAGES = {
   NL_SCORE_INVALID:
     'Give every sub-criterion a whole number from 0 to its maximum.',
   NL_INVALID_DISPLAY: 'Invalid display link.',
+  NL_FINAL_LOCKED: 'The results are locked; nothing can change any more.',
+  NL_JUDGING_OPEN:
+    'Close judging for every checkpoint before locking the results.',
+  NL_NOT_LOCKED: 'Lock the results before starting the Reveal.',
+  NL_CODE_INVALID: 'This code does not work. Ask an organiser for a new one.',
+  NL_NOT_NO_SHOW:
+    'Only a registered team that never checked in can be marked as no-show, after Hackathon Day.',
 } as const;
 
 export type NlErrorCode = keyof typeof NL_ERROR_MESSAGES;

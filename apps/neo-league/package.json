@@ -12,6 +12,7 @@
     "type-check": "tsc --build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e": "bash scripts/e2e.sh",
     "check:arch": "bunx --bun depcruise src --config .dependency-cruiser.cjs",
     "gates": "bun scripts/gates.ts",
     "gates:selftest": "bun scripts/gates-selftest.ts",
@@ -47,6 +48,7 @@
   "devDependencies": {
     "@ncthub/ui": "workspace:^",
     "@ncthub/utils": "workspace:^",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4.3.2",
     "@types/node": "^26.1.0",
     "@types/react": "^19.2.17",

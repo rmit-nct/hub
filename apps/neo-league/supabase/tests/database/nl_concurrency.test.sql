@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(17);
+select plan(19);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 create temp table saved_checkpoints as select * from public.nl_checkpoints;
@@ -56,6 +56,7 @@ select pg_temp.connect('b');
 select pg_temp.remote('setup', $s$
   set session_replication_role = replica;
   delete from public.nl_audit_log where target_id in (select id::text from public.nl_teams where name like 'Conc %');
+  delete from public.nl_audit_log where target_id in (select id::text from auth.users where email like 'conc-%@test.local');
   set session_replication_role = origin;
   delete from public.nl_teams where name like 'Conc %';
   delete from auth.users where email like 'conc-%@test.local';
@@ -234,6 +235,9 @@ select pg_temp.remote('b', 'reset role;');
 
 -- ------------------------------------------------ R4.submit.up-to-three: two phones take the last attempt
 select pg_temp.remote('setup', $s$
+  -- Later checkpoints out of the way first, whatever a local run left behind.
+  update public.nl_checkpoints set opens_at = '2100-01-01'::timestamptz + (case key when 'cp2' then 2 else 4 end) * interval '1 day',
+    closes_at = '2100-01-01'::timestamptz + (case key when 'cp2' then 3 else 5 end) * interval '1 day' where key <> 'cp1';
   update public.nl_checkpoints set opens_at = now() - interval '1 hour', closes_at = now() + interval '1 day' where key = 'cp1';
 $s$);
 create or replace function pg_temp.sid() returns text language sql as $$
@@ -255,10 +259,28 @@ select is((select count(*)::int from public.nl_submission_versions v join public
   '[R4.submit.up-to-three] the team has exactly three submissions');
 select pg_temp.remote('b', 'reset role;');
 
+-- ------------------------------------------------ R3.checkin.one-time-code: two phones enter the same code
+select pg_temp.remote('setup', format($s$
+  insert into public.nl_login_codes (user_id, code_hash, issued_by, expires_at)
+  values (%L, encode(extensions.digest(public.nl_normalise_checkin_code('CNCR2345'), 'sha256'), 'hex'), %L, now() + interval '30 minutes');
+$s$, pg_temp.cid('s2'), pg_temp.cid('desk1')));
+select pg_temp.remote('a', 'set role service_role; begin;');
+select pg_temp.remote_call('a', 'select public.nl_redeem_login_code(''CNCR2345'')');
+select pg_temp.remote('b', 'set role service_role;');
+select extensions.dblink_send_query('b', 'select (public.nl_redeem_login_code(''CNCR2345'') is not null)::int');
+select pg_temp.remote('a', 'commit; reset role;');
+select is((select r from extensions.dblink_get_result('b') as t(r int)), 0,
+  '[R3.checkin.one-time-code] two phones enter the same code at the same moment: the second is refused');
+select is((select count(*)::int from public.nl_audit_log where action = 'login_code.use' and target_id = pg_temp.cid('s2')::text), 1,
+  '[R3.checkin.one-time-code] the code signs in one phone only');
+select count(*) from extensions.dblink_get_result('b') as t(r int);
+select pg_temp.remote('b', 'reset role;');
+
 -- Cleanup of committed data (audit rows need the append-only trigger off).
 select pg_temp.remote('setup', $s$
   set session_replication_role = replica;
   delete from public.nl_audit_log where target_id in (select id::text from public.nl_teams where name like 'Conc %');
+  delete from public.nl_audit_log where target_id in (select id::text from auth.users where email like 'conc-%@test.local');
   set session_replication_role = origin;
   delete from public.nl_teams where name like 'Conc %';
   delete from auth.users where email like 'conc-%@test.local';

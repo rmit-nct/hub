@@ -5,7 +5,8 @@ export type TeamStatus =
   | 'registered'
   | 'withdrawn'
   | 'disqualified'
-  | 'not_participating';
+  | 'not_participating'
+  | 'no_show';
 
 export const TEAM_STATUS_LABELS: Record<TeamStatus, string> = {
   forming: 'Forming',
@@ -13,6 +14,7 @@ export const TEAM_STATUS_LABELS: Record<TeamStatus, string> = {
   withdrawn: 'Withdrawn',
   disqualified: 'Disqualified',
   not_participating: 'Not participating',
+  no_show: 'No-show',
 };
 
 export const teamNameSchema = z

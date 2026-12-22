@@ -7,6 +7,7 @@ import {
   AUTH_COPY,
   AUTH_REPLY_MS,
   canSetNewPassword,
+  codeSignInMessage,
   newPasswordSchema,
   resetRequestSchema,
   signInOutcome,
@@ -181,5 +182,21 @@ export async function setNewPassword(
     };
   }
   if (code) return failed(AUTH_COPY.linkInvalid, '');
+  redirect('/team');
+}
+
+/**
+ * R3.checkin.one-time-code: sign in with a code from an organiser on
+ * Hackathon Day. Wrong, used, expired or out-of-day codes get one message.
+ */
+export async function signInWithCode(
+  _prev: AuthFormState,
+  form: FormData
+): Promise<AuthFormState> {
+  const code = text(form, 'code').trim();
+  const outcome = code
+    ? await evenly(repo.signInWithLoginCode(code))
+    : 'invalid';
+  if (outcome !== 'ok') return failed(codeSignInMessage(outcome), '');
   redirect('/team');
 }

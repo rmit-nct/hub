@@ -33,7 +33,7 @@ When the token is wrong, or an admin has rotated it
 Then the page shows nothing but "Invalid display link"
 
 ## R7.board.freeze — Scoreboard Freeze at 17:30
-status: draft
+status: approved
 
 Given the freeze time in the settings (default 17 Apr 2027 17:30 Vietnam time, D27)
 When the server clock reaches it
@@ -43,7 +43,7 @@ And once the Reveal has finished, every team sees its scores and rank again
 And admins always see the live board, marked "Live (display frozen)"
 
 ## R7.board.reveal — Reveal from last place to the Top 5
-status: draft
+status: approved
 
 Given the Final Lock is set (R8.control.final-lock)
 When an admin starts the Reveal and presses Next (D28)
@@ -53,7 +53,7 @@ When the Final Lock is not set
 Then the Reveal cannot start (NL_NOT_LOCKED)
 
 ## R7.board.movement — Movement arrows
-status: draft
+status: approved
 
 Given the live board or the display (before the Freeze)
 When a team's rank changes
@@ -61,7 +61,7 @@ Then its row shows an up or down arrow with the number of places for the next mi
 And a new team in the ranking shows "new"
 
 ## R7.board.feed — Live event feed
-status: draft
+status: approved
 
 Given the display or the admin board
 When a team submits, a checkpoint opens or closes, a score is published, or Speed Points are revoked
@@ -69,14 +69,14 @@ Then a feed line appears within seconds with the time and the team name, newest 
 And the feed never shows personal data or individual judge scores, and stops with the Freeze on the display
 
 ## R7.board.countdown — Countdown on the display
-status: draft
+status: approved
 
 Given Hackathon Day
 Then the display shows the open checkpoint and the time left, or the next opening, from server time (as R4.control.status-banner)
 And after the last checkpoint it counts down to the Reveal time
 
 ## R7.board.realtime — Live updates with a fallback
-status: draft
+status: approved
 
 Given the display, the admin board, a team's Scores page or a judge's queue
 When something they show changes

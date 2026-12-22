@@ -1,3 +1,7 @@
 # Sentry Auth Token
 .sentryclirc
 certificates
+
+# Playwright
+/playwright-report/
+/test-results/

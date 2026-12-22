@@ -2,7 +2,11 @@ import { Input } from '@ncthub/ui/input';
 import { Label } from '@ncthub/ui/label';
 import { Textarea } from '@ncthub/ui/textarea';
 import { ActionForm } from '@/shared/ui';
-import { inviteStaff, updateSettings } from '../application/actions';
+import {
+  inviteStaff,
+  issueLoginCodeAction,
+  updateSettings,
+} from '../application/actions';
 
 export function StaffInviteForm() {
   return (
@@ -50,9 +54,11 @@ export function StaffInviteForm() {
 export function SettingsForm({
   maxTeams,
   universities,
+  checkinPlace,
 }: {
   maxTeams: number;
   universities: string[];
+  checkinPlace: string;
 }) {
   return (
     <ActionForm action={updateSettings} submitLabel="Save settings">
@@ -76,8 +82,32 @@ export function SettingsForm({
         />
       </div>
       <div className="flex flex-col gap-1.5">
+        <Label htmlFor="checkin-place">Check-in place (reminder email)</Label>
+        <Input
+          id="checkin-place"
+          name="checkin_place"
+          defaultValue={checkinPlace}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor="settings-reason">Reason (audit log)</Label>
         <Input id="settings-reason" name="reason" required />
+      </div>
+    </ActionForm>
+  );
+}
+
+/** R3.checkin.one-time-code: for a participant who cannot sign in on the day. */
+export function LoginCodeIssueForm() {
+  return (
+    <ActionForm action={issueLoginCodeAction} submitLabel="Issue a code">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="code-email">Participant's account email</Label>
+        <Input id="code-email" name="email" type="email" required />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="code-reason">Reason (audit log)</Label>
+        <Input id="code-reason" name="reason" required />
       </div>
     </ActionForm>
   );

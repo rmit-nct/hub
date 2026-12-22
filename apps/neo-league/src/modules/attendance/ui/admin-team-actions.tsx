@@ -11,8 +11,12 @@ export function AdminTeamActions({
 }) {
   const ops: { op: string; label: string; destructive?: boolean }[] = [];
   if (status === 'registered') ops.push({ op: 'withdraw', label: 'Withdraw' });
+  // R8.admin.no-show: refused by the database until the day has ended.
+  if (status === 'registered')
+    ops.push({ op: 'no_show', label: 'Mark no-show' });
   if (status === 'withdrawn') ops.push({ op: 'reinstate', label: 'Reinstate' });
-  if (status !== 'disqualified')
+  // A no-show is final: it keeps its place on the locked board (D31).
+  if (status !== 'disqualified' && status !== 'no_show')
     ops.push({ op: 'disqualify', label: 'Disqualify', destructive: true });
   return (
     <div className="flex flex-wrap items-center gap-2 border-t pt-4">

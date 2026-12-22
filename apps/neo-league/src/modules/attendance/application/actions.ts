@@ -27,7 +27,9 @@ export async function adminTeamAction(
       ? await repo.adminReinstate(teamId, reason)
       : op === 'disqualify'
         ? await repo.adminDisqualify(teamId, reason)
-        : await repo.adminWithdraw(teamId, reason);
+        : op === 'no_show'
+          ? await repo.adminMarkNoShow(teamId, reason)
+          : await repo.adminWithdraw(teamId, reason);
   if (r.ok) revalidatePath('/admin');
   return toFormState(r, 'Done.');
 }
