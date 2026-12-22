@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(50);
+select plan(52);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -179,6 +179,8 @@ select is(public.nl_redeem_login_code((select code from codes), '203.0.113.1'), 
 -- 10 wrong codes from one network within 5 minutes lock that network out.
 select pg_temp.nl_as_postgres();
 update public.nl_login_codes set expires_at = now() + interval '10 minutes' where user_id = pg_temp.member('T04');
+select is((select count(*)::int from public.nl_login_code_attempts where ip = '203.0.113.1'), 1,
+  '[R3.checkin.one-time-code] only codes that do not exist count as wrong (a used or expired code typed again does not)');
 delete from public.nl_login_code_attempts;
 create temp table expected4 as select lower(email) email from auth.users where id = pg_temp.member('T04');
 grant select on expected4 to service_role;
@@ -198,6 +200,11 @@ select is((select used_at from public.nl_login_codes where user_id = pg_temp.mem
 select pg_temp.nl_as_server();
 select is(pg_temp.nl_err($$select public.nl_redeem_login_code('ZZZZZZZZ', '192.0.2.44')$$), 'ok',
   '[R3.checkin.one-time-code] other networks are not blocked');
+select pg_temp.nl_as_postgres();
+insert into public.nl_login_code_attempts (ip, at) select '192.0.2.99', now() - i * interval '40 seconds' from generate_series(0, 9) i;
+select pg_temp.nl_as_server();
+select is(pg_temp.nl_err($$select public.nl_redeem_login_code('ZZZZZZZZ', '192.0.2.99')$$), 'ok',
+  '[R3.checkin.one-time-code] 10 wrong codes spread over more than 5 minutes do not block');
 select pg_temp.nl_as_postgres();
 update public.nl_login_code_attempts set at = at - interval '4 minutes' where ip = '198.51.100.7';
 select pg_temp.nl_as_server();

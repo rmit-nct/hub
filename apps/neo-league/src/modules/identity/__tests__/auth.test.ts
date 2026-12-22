@@ -241,10 +241,23 @@ describe('[R3.checkin.one-time-code] one-time code sign-in', () => {
     expect(clientIp(from({}))).toBe('unknown');
   });
 
+  it('counts an IPv6 network by its /64 prefix, so one device cannot rotate addresses', () => {
+    expect(clientIp(from({ 'x-real-ip': '2001:db8:1:2:a:b:c:d' }))).toBe(
+      '2001:db8:1:2::/64'
+    );
+    expect(clientIp(from({ 'x-real-ip': '2001:DB8::1' }))).toBe(
+      '2001:db8:0:0::/64'
+    );
+    expect(clientIp(from({ 'x-real-ip': '::ffff:198.51.100.7' }))).toBe(
+      '198.51.100.7'
+    );
+  });
+
   it('tells a locked-out network to wait, and everything else one message', () => {
     expect(codeSignInMessage('rate_limited')).toBe(
       'Too many wrong codes. Wait 5 minutes and try again.'
     );
     expect(codeSignInMessage('invalid')).toBe(AUTH_COPY.codeInvalid);
+    expect(codeSignInMessage('retry')).toBe(AUTH_COPY.tryAgain);
   });
 });

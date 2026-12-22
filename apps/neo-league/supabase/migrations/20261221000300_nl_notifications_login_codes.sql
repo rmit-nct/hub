@@ -421,8 +421,9 @@ create index nl_login_code_attempts_ip_at on public.nl_login_code_attempts (ip, 
 
 -- Called only by the app server (service role) when someone types a code:
 -- the account's email, or null whatever went wrong (null rather than an
--- error, so the failed try is kept). A network with 10 wrong codes within 5
--- minutes is refused for 5 minutes after the last one, right code or not.
+-- error, so the failed try is kept). A network with 10 codes that do not
+-- exist within 5 minutes is refused for 5 minutes after the last one, right
+-- code or not.
 create function public.nl_redeem_login_code(p_code text, p_ip text)
 returns text
 language plpgsql
@@ -436,6 +437,8 @@ declare
   v_last timestamptz;
   v_n int;
 begin
+  -- one network at a time, so wrong codes sent together cannot slip past
+  perform pg_advisory_xact_lock(hashtext('nl_login_code:' || p_ip));
   select count(*), min(a.at), max(a.at) into v_n, v_first, v_last
   from (select at from public.nl_login_code_attempts
         where ip = p_ip and at > now() - interval '10 minutes'
@@ -447,10 +450,14 @@ begin
   select * into v_row from public.nl_login_codes
     where code_hash = encode(extensions.digest(public.nl_normalise_checkin_code(p_code), 'sha256'), 'hex')
     for update;
-  if v_row.id is null or v_row.used_at is not null or now() > v_row.expires_at
-     or now() < v_s.checkin_opens_at or now() > v_s.checkin_closes_at then
+  if v_row.id is null then
     delete from public.nl_login_code_attempts where at < now() - interval '1 day';
     insert into public.nl_login_code_attempts (ip) values (p_ip);
+    return null;
+  end if;
+  -- a real code typed again (used, expired, another day) is not a guess
+  if v_row.used_at is not null or now() > v_row.expires_at
+     or now() < v_s.checkin_opens_at or now() > v_s.checkin_closes_at then
     return null;
   end if;
   update public.nl_login_codes set used_at = now() where id = v_row.id;

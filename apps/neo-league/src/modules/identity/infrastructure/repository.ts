@@ -269,10 +269,13 @@ export async function signInWithLoginCode(
   });
   if (error?.message === 'NL_CODE_RATE_LIMITED') return 'rate_limited';
   if (error || !email) return 'invalid';
-  if (await startSession(service, email)) return 'ok';
+  if (await startSession(service, email).catch(() => false)) return 'ok';
   // The code was accepted but no session started: give it back for a retry.
-  await service.rpc('nl_release_login_code', { p_code: code });
-  return 'invalid';
+  const { error: releaseError } = await service.rpc('nl_release_login_code', {
+    p_code: code,
+  });
+  if (releaseError) console.error('one-time code not given back', releaseError);
+  return 'retry';
 }
 
 async function startSession(
