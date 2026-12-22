@@ -5,6 +5,7 @@ import {
   lookingForSchema,
   needsCommitment,
   requestMessageSchema,
+  stillGrouped,
 } from '../domain';
 
 describe('matching domain', () => {
@@ -47,5 +48,16 @@ describe('[R2.match.new-teams-balanced] people left for admins', () => {
   it('[R2.match.preview] a person moved out of the draft is listed again', () => {
     expect(leftInPool(people, ['a', 'b', 'c', 'd'], [])).toEqual([]);
     expect(leftInPool(people, ['a', 'b', 'c'], [])).toEqual([{ user_id: 'd' }]);
+  });
+
+  it('[R2.match.new-teams-balanced] someone who declined, or whose group fell apart, is listed', () => {
+    const proposals = [
+      { user_id: 'a', status: 'accepted' },
+      { user_id: 'b', status: 'proposed' },
+      { user_id: 'c', status: 'declined' },
+    ];
+    expect(stillGrouped(proposals, false)).toEqual(['a', 'b']);
+    // Once the accept window is over, only a real team counts.
+    expect(stillGrouped(proposals, true)).toEqual([]);
   });
 });

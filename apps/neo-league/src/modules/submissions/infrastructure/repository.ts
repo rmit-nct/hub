@@ -19,8 +19,8 @@ function fail(error: NonNullable<DbError>): {
 
 export async function viewerId(): Promise<string | null> {
   const supabase = await createServerSupabase();
-  const { data } = await supabase.auth.getUser();
-  return data.user?.id ?? null;
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims.sub ?? null;
 }
 
 /** May the caller's team submit this checkpoint now? Its folder (team id). */

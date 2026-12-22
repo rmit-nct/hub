@@ -6,13 +6,10 @@
  *   bun scripts/stage.ts people     # accounts (password below)
  *   bun scripts/stage.ts day        # Hackathon Day
  */
-import { account, PASSWORD, pdf, sql } from '../e2e/fixtures';
+import { account, PASSWORD, pdf, requireLocal, sql } from '../e2e/fixtures';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
-if (!/^http:\/\/(127\.0\.0\.1|localhost):81\d\d$/.test(url)) {
-  console.error('stage: refusing to run, this is not the local database.');
-  process.exit(1);
-}
+requireLocal();
 
 const DOMAIN = '@test.local';
 const JUDGES = [1, 2, 3, 4, 5].map((n) => `judge${n}`);

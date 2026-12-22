@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { cache } from 'react';
 import {
   createServerSupabase,
   createServiceSupabase,
@@ -29,26 +31,36 @@ async function rpcResult<T>(
   return { ok: true, data };
 }
 
-export async function getViewer(): Promise<Viewer | null> {
+/**
+ * The signed-in person, read once per page. The token's signature is checked
+ * here (getClaims), without asking the Auth server on every page: 200 people
+ * at once would use up its database connections. A failing service throws, so
+ * nobody is sent to the sign-in page or loses their role because it is busy.
+ */
+export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  // Apply pending staff invites for this email (R1.staff.invite-by-email).
-  const { data: roles } = await supabase.rpc('nl_claim_staff_invites');
-  const { data: profile } = await supabase
-    .from('nl_profiles')
-    .select('*')
-    .eq('user_id', user.id)
-    .maybeSingle();
+  const { data, error } = await supabase.auth.getClaims();
+  if (isAuthRetryableFetchError(error)) throw error;
+  if (!data) return null;
+  const { sub: userId, email } = data.claims;
+  const [roles, profile] = await Promise.all([
+    // Apply pending staff invites for this email (R1.staff.invite-by-email).
+    supabase.rpc('nl_claim_staff_invites'),
+    supabase
+      .from('nl_profiles')
+      .select('*')
+      .eq('user_id', userId)
+      .maybeSingle(),
+  ]);
+  const failed = roles.error ?? profile.error;
+  if (failed) throw new Error(`Cannot read the viewer: ${failed.message}`);
   return {
-    userId: user.id,
-    email: user.email ?? '',
-    profile: profile ?? null,
-    roles: (roles ?? []) as StaffRole[],
+    userId,
+    email: email ?? '',
+    profile: profile.data,
+    roles: (roles.data ?? []) as StaffRole[],
   };
-}
+});
 
 export async function getSettings(): Promise<EventSettings> {
   const supabase = await createServerSupabase();

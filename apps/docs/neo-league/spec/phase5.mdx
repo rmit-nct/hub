@@ -46,13 +46,32 @@ bun dev
 | 2 | State chart | A checkpoint could be reopened after its judging closed: a resubmission lost its score and no judge could score it again | Reopening a checkpoint reopens its judging; the Lock is refused while one is open (`NL_LOCK_CHECKPOINT_OPEN`) |
 | 3 | Security review | A change by one admin running at the same moment as another admin's Lock could land after it | Changes and the Lock wait for each other on the settings row |
 | 4 | Simulation | A person moved out of the matching draft vanished from the admin page | "Left in the pool" is now everyone without a team or a group |
+| 4b | Independent review | Two admins changing the status of one team at the same moment could deadlock; people who declined or whose group fell apart were missing from "Left in the pool" | One lock order (settings, then team); the list drops declined and finished groups |
 | 5 | Security review | Pages could be shown inside a frame on another site (clickjacking on admin buttons) | `X-Frame-Options`, `frame-ancestors`, `nosniff` and `Referrer-Policy` on every page |
 | 6 | Security review | Supabase allows 30 sign-ins per 5 minutes and per IP address by default. Sign-in goes through our server and the hall shares one address, so 200 people arriving together would be refused | Owner setting, below |
+| 7 | Load test | Each page asked the Auth server 2–3 times. With 200 people its database connections ran out, and about 10% of page loads sent a signed-in person to the sign-in page | The token is verified on our server (`getClaims`), once per page; a busy service shows "try again" instead of signing people out |
+
+## Local load test
+
+`bun scripts/load.ts`: 40 teams, 160 team members, 5 judges, 3 admins, 2 displays and
+30 visitors for 35 seconds, then all 160 members reload within a second, as
+when a checkpoint closes. Everything (site, database, k6) ran on one laptop.
+
+| | Before | After |
+|---|---|---|
+| Page loads that showed the right page | 89.5% | 100% |
+| Average / p95 response | 2.7 s / 8.3 s | 1.1 s / 4.2 s |
+| Reload when a checkpoint closes, p95 | 10.8 s | 5.2 s |
+| Calls to the Auth server while browsing | about 2,400 | 0 |
+
+The peak still misses the targets (2 s, and 5 s for the reload) on this
+laptop. The figures that count need the deployed site (March).
 
 Checked with no finding: every table has row-level security and no write
 grant for participants; `anon` can only call the four functions of the public
 counter and the display; every admin function checks the role in the
-database; files open only through links that last 5 minutes; the demo-link
+database; files open only for the team, the assigned judge and admins
+(row policy on Storage), and the site's own links last 5 minutes; the demo-link
 checker refuses private addresses at every redirect and at connection time;
 CSV cells cannot run as formulas; no HTML is built from user text.
 

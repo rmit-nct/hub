@@ -5,7 +5,10 @@
 --   2. giving a checkpoint a new closing time that reopens it also reopens its
 --      judging, because a resubmission clears the old score;
 --   3. a change in progress and the Lock now wait for each other, so nothing
---      can land after the Lock.
+--      can land after the Lock;
+--   4. every function that may change a team's status locks the settings row
+--      before the team, like the closing job and reinstatement do, so two
+--      admins working on the same team cannot deadlock.
 
 CREATE OR REPLACE FUNCTION public.nl_refuse_when_locked()
  RETURNS trigger
@@ -147,3 +150,191 @@ end;
 $function$
 ;
 
+
+CREATE OR REPLACE FUNCTION public.nl_admin_disqualify_team(p_team_id uuid, p_reason text)
+ RETURNS nl_teams
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_admin uuid := public.nl_require_admin();
+  v_reason text := public.nl_require_reason(p_reason);
+  v_before public.nl_teams;
+  v_team public.nl_teams;
+begin
+  -- Settings first, then the team: one lock order everywhere.
+  perform 1 from public.nl_event_settings where id = 1 for share;
+  select * into v_before from public.nl_teams where id = p_team_id for update;
+  if v_before.id is null then
+    perform public.nl_raise('NL_NOT_FOUND');
+  end if;
+  update public.nl_teams set status = 'disqualified', open_to_members = false, updated_at = now()
+  where id = p_team_id
+  returning * into v_team;
+  perform public.nl_audit('team.disqualify', 'nl_teams', p_team_id::text,
+    jsonb_build_object('status', v_before.status), jsonb_build_object('status', 'disqualified'), v_reason);
+  return v_team;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.nl_admin_mark_no_show(p_team_id uuid, p_reason text)
+ RETURNS nl_teams
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_admin uuid := public.nl_require_admin();
+  v_reason text := public.nl_require_reason(p_reason);
+  v_team public.nl_teams;
+begin
+  -- Settings first, then the team: one lock order everywhere.
+  perform 1 from public.nl_event_settings where id = 1 for share;
+  select * into v_team from public.nl_teams where id = p_team_id for update;
+  if v_team.id is null then
+    perform public.nl_raise('NL_NOT_FOUND');
+  end if;
+  if now() <= (select checkin_closes_at from public.nl_event_settings where id = 1)
+     or v_team.status <> 'registered'
+     or exists (select 1 from public.nl_checkins c where c.team_id = p_team_id and c.undone_at is null)
+     or exists (select 1 from public.nl_submissions s where s.team_id = p_team_id and s.current_version_id is not null) then
+    perform public.nl_raise('NL_NOT_NO_SHOW');
+  end if;
+  update public.nl_teams set status = 'no_show', no_show_at = now(), no_show_by = v_admin,
+    no_show_reason = v_reason, updated_at = now()
+  where id = p_team_id returning * into v_team;
+  perform public.nl_audit('team.no_show', 'nl_teams', p_team_id::text,
+    jsonb_build_object('status', 'registered'), jsonb_build_object('status', 'no_show'), v_reason);
+  return v_team;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.nl_admin_withdraw_team(p_team_id uuid, p_reason text)
+ RETURNS nl_teams
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_admin uuid := public.nl_require_admin();
+  v_reason text := public.nl_require_reason(p_reason);
+  v_team public.nl_teams;
+begin
+  -- Settings first, then the team: one lock order everywhere.
+  perform 1 from public.nl_event_settings where id = 1 for share;
+  select * into v_team from public.nl_teams where id = p_team_id for update;
+  if v_team.id is null then
+    perform public.nl_raise('NL_NOT_FOUND');
+  end if;
+  if v_team.status <> 'registered' then
+    perform public.nl_raise('NL_TEAM_NOT_REGISTERED');
+  end if;
+  update public.nl_teams set
+    status = 'withdrawn', withdrawn_at = now(), withdrawn_by = v_admin,
+    withdraw_reason = v_reason, open_to_members = false, updated_at = now()
+  where id = v_team.id
+  returning * into v_team;
+  update public.nl_team_requests set status = 'cancelled', responded_at = now()
+    where team_id = v_team.id and status = 'pending';
+  perform public.nl_audit('team.withdraw', 'nl_teams', v_team.id::text,
+    jsonb_build_object('status', 'registered'), jsonb_build_object('status', 'withdrawn'), v_reason);
+  return v_team;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.nl_withdraw_team(p_reason text)
+ RETURNS nl_teams
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid uuid := public.nl_require_participant();
+  v_team public.nl_teams;
+begin
+  -- Settings first, then the team: one lock order everywhere.
+  perform 1 from public.nl_event_settings where id = 1 for share;
+  if now() > (select s.withdraw_deadline_at from public.nl_event_settings s where s.id = 1) then
+    perform public.nl_raise('NL_WITHDRAW_CLOSED');
+  end if;
+  v_team := public.nl_lock_own_team_as_captain();
+  if v_team.status <> 'registered' then
+    perform public.nl_raise('NL_TEAM_NOT_REGISTERED');
+  end if;
+  update public.nl_teams set
+    status = 'withdrawn', withdrawn_at = now(), withdrawn_by = v_uid,
+    withdraw_reason = nullif(btrim(coalesce(p_reason, '')), ''),
+    open_to_members = false, updated_at = now()
+  where id = v_team.id
+  returning * into v_team;
+  update public.nl_team_requests set status = 'cancelled', responded_at = now()
+    where team_id = v_team.id and status = 'pending';
+  perform public.nl_audit('team.withdraw', 'nl_teams', v_team.id::text,
+    jsonb_build_object('status', 'registered'), jsonb_build_object('status', 'withdrawn'), v_team.withdraw_reason);
+  return v_team;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.nl_admin_remove_member(p_team_id uuid, p_user_id uuid, p_reason text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_admin uuid := public.nl_require_admin();
+  v_reason text := public.nl_require_reason(p_reason);
+  v_role public.nl_member_role;
+begin
+  -- Settings first, then the team: one lock order everywhere.
+  perform 1 from public.nl_event_settings where id = 1 for share;
+  perform 1 from public.nl_teams where id = p_team_id for update;
+  select m.member_role into v_role from public.nl_team_members m
+  where m.team_id = p_team_id and m.user_id = p_user_id;
+  if v_role is null then
+    perform public.nl_raise('NL_NOT_A_MEMBER');
+  end if;
+  if v_role = 'captain' then
+    perform public.nl_raise('NL_CANNOT_REMOVE_CAPTAIN');
+  end if;
+  delete from public.nl_team_members where team_id = p_team_id and user_id = p_user_id;
+  if now() <= (select s.registration_closes_at from public.nl_event_settings s where s.id = 1) then
+    perform public.nl_after_member_left(p_team_id);
+  end if;
+  perform public.nl_audit('team.member.remove', 'nl_teams', p_team_id::text,
+    jsonb_build_object('user_id', p_user_id), null, v_reason);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.nl_admin_move_member(p_user_id uuid, p_to_team_id uuid, p_reason text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_admin uuid := public.nl_require_admin();
+  v_reason text := public.nl_require_reason(p_reason);
+  v_from uuid := public.nl_team_id_of(p_user_id);
+begin
+  -- Settings first, then the team: one lock order everywhere.
+  perform 1 from public.nl_event_settings where id = 1 for share;
+  if v_from is null then
+    perform public.nl_raise('NL_NOT_A_MEMBER');
+  end if;
+  if exists (select 1 from public.nl_team_members m
+             where m.user_id = p_user_id and m.member_role = 'captain') then
+    perform public.nl_raise('NL_CANNOT_REMOVE_CAPTAIN');
+  end if;
+  -- Lock both teams in id order to avoid deadlocks between two moves.
+  perform 1 from public.nl_teams where id in (v_from, p_to_team_id) order by id for update;
+  delete from public.nl_team_members where team_id = v_from and user_id = p_user_id;
+  perform public.nl_add_member(p_to_team_id, p_user_id, 'admin');
+  if now() <= (select s.registration_closes_at from public.nl_event_settings s where s.id = 1) then
+    perform public.nl_after_member_left(v_from);
+  end if;
+  perform public.nl_audit('team.member.move', 'nl_team_members', p_user_id::text,
+    jsonb_build_object('team_id', v_from), jsonb_build_object('team_id', p_to_team_id), v_reason);
+end;
+$function$;

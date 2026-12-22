@@ -1,6 +1,6 @@
 import { createServerSupabase } from '@/shared/db';
 import { type ActionResult, toNlError } from '@/shared/errors';
-import { leftInPool } from '../domain';
+import { leftInPool, stillGrouped } from '../domain';
 
 async function rpc<T>(
   call: PromiseLike<{
@@ -144,7 +144,7 @@ export async function adminMatching() {
     })),
     leftover: leftInPool(
       profiles ?? [],
-      (proposals ?? []).map((x) => x.user_id),
+      stillGrouped(proposals ?? [], run.finalized_at !== null),
       [...(members ?? []), ...(staff ?? [])].map((x) => x.user_id)
     ),
   };

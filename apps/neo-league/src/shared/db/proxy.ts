@@ -25,6 +25,7 @@ export async function refreshSession(
       },
     },
   });
-  await supabase.auth.getUser();
+  // Refreshes an expired session; otherwise no request leaves the server.
+  await supabase.auth.getClaims();
   return response;
 }

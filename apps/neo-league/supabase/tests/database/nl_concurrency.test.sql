@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(21);
+select plan(25);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 create temp table saved_checkpoints as select * from public.nl_checkpoints;
@@ -262,20 +262,59 @@ select pg_temp.remote('b', 'reset role;');
 -- ------------------------------------------------ R8.control.final-lock: a late change vs the Lock
 -- A change in progress holds the settings row FOR SHARE, so the Lock (FOR
 -- UPDATE) waits for it; nothing can land after the Lock.
-select pg_temp.remote('b', 'set lock_timeout = ''300ms''');
+select pg_temp.remote('setup', format('insert into public.nl_staff (user_id, role) values (%L, ''admin'')', pg_temp.cid('u')));
+select pg_temp.remote('b', 'set lock_timeout = ''300ms''; ' || pg_temp.as_user_sql(pg_temp.cid('u')));
 select pg_temp.remote('a', $s$begin; update public.nl_submissions set speed_revoked_at = now()
   where team_id in (select id from public.nl_teams where name like 'Conc %');$s$);
-select extensions.dblink_send_query('b', 'select 1 from public.nl_event_settings where id = 1 for update');
+select extensions.dblink_send_query('b', 'select 1 from public.nl_admin_final_lock()');
 select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
   '[R8.control.final-lock] the Lock waits for a Speed Points or score change in progress');
 select pg_temp.remote('a', 'rollback;');
 select pg_temp.remote('a', $s$begin; update public.nl_teams set status = 'disqualified'
   where id in (select team_id from public.nl_submissions) and name like 'Conc %';$s$);
-select extensions.dblink_send_query('b', 'select 1 from public.nl_event_settings where id = 1 for update');
+select extensions.dblink_send_query('b', 'select 1 from public.nl_admin_final_lock()');
 select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
   '[R8.control.final-lock] the Lock waits for a disqualification in progress');
 select pg_temp.remote('a', 'rollback;');
-select pg_temp.remote('b', 'reset lock_timeout;');
+select pg_temp.remote('b', 'reset role; reset lock_timeout;');
+-- The other way round: the Lock is being set while a score changes.
+select pg_temp.remote('a', 'begin; set local session_replication_role = replica;
+  update public.nl_event_settings set final_locked_at = now() where id = 1;');
+select extensions.dblink_send_query('b', $s$update public.nl_submissions set speed_revoked_at = now()
+  where team_id in (select id from public.nl_teams where name = 'Conc S') returning 1$s$);
+select pg_temp.remote('a', 'commit;');
+select is(pg_temp.outcome('b'), 'NL_FINAL_LOCKED',
+  '[R8.control.final-lock] a change that starts while the Lock is being set waits, then is refused');
+select pg_temp.remote('setup', 'set session_replication_role = replica;
+  update public.nl_event_settings set final_locked_at = null where id = 1; set session_replication_role = origin;');
+-- One lock order (settings, then team): a reinstatement holds the settings row,
+-- so a status change waits without holding the team, and neither can deadlock.
+create or replace function pg_temp.waits_without_team(p_call text) returns text language plpgsql as $$
+declare
+  v_team text;
+begin
+  perform pg_temp.remote('a', 'begin;');
+  perform pg_temp.remote_call('a', 'select 1 from public.nl_event_settings where id = 1 for update');
+  perform pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('u')) || ' begin; set local lock_timeout = ''5s'';');
+  perform extensions.dblink_send_query('b', p_call);
+  perform pg_sleep(0.3);
+  begin
+    perform pg_temp.remote_call('a', format('select 1 from public.nl_teams where id = %L for update nowait', pg_temp.sid()));
+    v_team := 'free';
+  exception when others then
+    v_team := sqlerrm;
+  end;
+  perform pg_temp.remote('a', 'rollback;');
+  perform pg_temp.outcome('b');
+  perform pg_temp.remote('b', 'rollback; reset role;');
+  return v_team;
+end $$;
+select is(pg_temp.waits_without_team(format('select 1 from public.nl_admin_disqualify_team(%L, ''race'')', pg_temp.sid())), 'free',
+  '[R8.control.final-lock] disqualifying never deadlocks with a reinstatement of the same team');
+select is(pg_temp.waits_without_team(format('select 1 from public.nl_admin_withdraw_team(%L, ''race'')', pg_temp.sid())), 'free',
+  '[R3.withdraw.captain] withdrawing never deadlocks with a reinstatement of the same team');
+select is(pg_temp.waits_without_team(format('select 1 from public.nl_admin_remove_member(%L, %L, ''race'') x', pg_temp.sid(), pg_temp.cid('s3'))), 'free',
+  '[R1.team.drop-below-3] removing a member never deadlocks with a reinstatement of the same team');
 
 -- ------------------------------------------------ R3.checkin.one-time-code: two phones enter the same code
 select pg_temp.remote('setup', format($s$
