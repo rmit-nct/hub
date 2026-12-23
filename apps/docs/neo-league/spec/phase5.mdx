@@ -58,6 +58,7 @@ bun dev
 | 10 | Security review | Supabase counts sign-ins per address and sees only our server's, so everyone shares one limit | On the site, wrong passwords are also counted per email. See "Known gaps in sign-in" |
 | 11 | Dependency audit | Next.js 16.2.10 had critical advisories, among them code execution through the image optimiser, which the landing page uses | Next.js 16.5.3 for every app in the repository |
 | 12 | Attack test | Scripts on a page could read the session cookie | `HttpOnly`, and `Secure` on the deployed site |
+| 13 | Operator guide review | On a page left open, the countdown moved on at the first checkpoint change only; at the next one it stayed at 0:00 | Every new target starts a new countdown; a browser test covers two changes in a row |
 
 ## Attack test (2026-12-23)
 
