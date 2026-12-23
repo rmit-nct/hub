@@ -45,38 +45,33 @@ now ends after about 18:30, read the next section too.
 
 1. Move the checkpoints, starting with the **last** one: CP3, then CP2, then
    CP1.
-2. **Owner:** move the Freeze and the Reveal. The site has no button for this.
-   See [Change the Freeze and Reveal times](/neo-league/operator-guide#change-the-freeze-and-reveal-times).
-   This must happen **before 17:30**. Afterwards only the Reveal can move;
-   moving the Freeze would show the live scores to everyone.
-3. Check the new times on **Leaderboard**.
+2. **Leaderboard → Change times**: set the new **Freeze** and **Reveal**, write
+   a reason and press **Save times**. Do this **before 17:30**. Once the board
+   is frozen only the Reveal can move, because moving the Freeze would show the
+   live scores to everyone.
+3. Check the new times at the top of **Leaderboard**. The hallway display follows
+   by itself.
 
 Only the Freeze happens by itself. The Reveal time is just the countdown; an
 admin starts the Reveal, so a delay of a few minutes needs no change.
 
 ## A judge leaves or does not come
 
-**The judge has not scored anything yet.** Go to **Judges and panels**, choose
-the spare judge for that panel, write a reason and press **Save**. The new
-judge receives all submissions of the panel.
+1. The spare judge must have signed in once, or they are not in the list.
+2. **Hackathon Day → Judges and panels**: choose the spare judge for that panel,
+   write a reason and press **Save**.
 
-**The judge has already scored something.** Do **not** replace them on the
-panel.
+**Every score already given stays and counts**, also in checkpoints whose judging
+is closed. The new judge receives the panel's submissions without a score, and
+the panel's next checkpoints. Submissions that already have a score say "Scored
+by the previous judge"; the new judge cannot change them. If such a score is
+wrong, use **Set score**.
 
-<Warning>
-  Replacing a judge deletes **all** their scores, including those of
-  checkpoints whose judging is already closed. The site asks you to tick
-  "delete their scores" first. Leave that box empty.
-</Warning>
+The old judge can no longer open the panel's submissions.
 
-The spare judge cannot take over this panel without that loss, so the other
-four judges share the work:
-
-1. **Hackathon Day → Judging**: find their submissions that say **pending**.
-2. Choose another panel next to each one and press **Move**. Spread them over
-   the other panels.
-3. Do the same after the next checkpoint closes, because the empty panel still
-   receives submissions.
+**There is no spare judge.** The other four share the work. In **Judging**, find
+the submissions that say **pending**, choose another panel next to each one and
+press **Move**. Do the same after the next checkpoint closes.
 
 If a panel had no judge when a checkpoint closed, the dashboard says so. Put a
 judge on that panel and the submissions appear in their list.
@@ -100,7 +95,7 @@ is when the server receives the submission.
 
 ## A score is wrong
 
-Reload **Hackathon Day** first; the page may show an old score.
+**Hackathon Day → Judging** shows the score and who gave it.
 
 - **Judging is still open:** the judge opens the submission and presses **Save
   changes**.

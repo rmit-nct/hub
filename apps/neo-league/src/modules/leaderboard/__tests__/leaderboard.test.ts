@@ -72,3 +72,14 @@ describe('live board', () => {
     expect(steps([1, 2, 3, 4, 5, 5, 7, 7])).toBe(3);
   });
 });
+
+describe('changing the Freeze and Reveal times', () => {
+  it('[R7.board.change-times] says which time was refused', async () => {
+    const { timesProblem } = await import('../domain');
+    const bad = (field: string) =>
+      timesProblem({ code: 'NL_INVALID_FIELD', field });
+    expect(bad('freeze_at')).toMatch(/Freeze must be in the future/);
+    expect(bad('reveal_at')).toMatch(/after the Freeze/);
+    expect(timesProblem({ code: 'NL_FREEZE_STARTED', field: null })).toBeNull();
+  });
+});

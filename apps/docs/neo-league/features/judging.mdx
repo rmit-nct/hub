@@ -31,19 +31,19 @@ And admins see the split before judging starts
 When a panel has no judge
 Then its submissions are stored and appear to admins as "unassigned"
 
-## R5.judge.reassign — Admin moves a submission or replaces a judge
+## R5.judge.reassign — Admin moves a submission
 status: approved
 
 Given an assigned submission
-When an admin moves it to another panel, or replaces a panel's judge, with a reason
+When an admin moves it to another panel, with a reason
 Then the new judge sees it in their queue and the old one no longer does, and the change is audited
 When the judge being removed has already scored it
 Then the move is rejected unless the admin also confirms that score will be deleted (audited with the old score)
 
 ## R5.judge.replace — Replacing a judge keeps the scores already given
-status: draft
+status: approved
 
-Replaces the part of R5.judge.reassign about replacing a panel's judge; moving one submission stays as it is.
+Before 2026-12-23 this was part of R5.judge.reassign and deleted the scores; moving one submission stayed as it was.
 
 Given a panel whose judge has scored some of its submissions
 When an admin puts another judge on the panel, with a reason

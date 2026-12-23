@@ -20,6 +20,7 @@ export function ScoreActions({
     <>
       {speedRevoked || hasSpeed ? (
         <ActionForm
+          key={speedRevoked ? 'restore' : 'revoke'}
           action={speedAction}
           submitLabel={speedRevoked ? 'Restore Speed' : 'Revoke Speed'}
           variant={speedRevoked ? 'outline' : 'destructive'}

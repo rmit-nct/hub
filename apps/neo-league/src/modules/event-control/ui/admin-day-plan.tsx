@@ -1,13 +1,7 @@
 import { Input } from '@ncthub/ui/input';
 import { Label } from '@ncthub/ui/label';
-import {
-  formatEventClock,
-  formatEventTime,
-  nowMs,
-  toEventLocalInput,
-  toMs,
-} from '@/shared/clock';
-import { ActionForm } from '@/shared/ui';
+import { formatEventClock, formatEventTime, nowMs, toMs } from '@/shared/clock';
+import { ActionForm, TimeInput } from '@/shared/ui';
 import {
   adjustCheckpoint,
   judgingAction,
@@ -33,7 +27,11 @@ const STATE_LABEL: Record<CheckpointState, string> = {
   closed: 'Closed',
 };
 
-/** R8.control.adjust-window, R8.control.close-judging, R5.control.rubric-config */
+/**
+ * The buttons have keys because the page updates itself: without them an open
+ * "Open now?" dialog would turn into "Close now?" when the checkpoint opens.
+ * R8.control.adjust-window, R8.control.close-judging, R5.control.rubric-config
+ */
 export function AdminDayPlan({
   plan,
 }: {
@@ -84,6 +82,7 @@ export function AdminDayPlan({
             <div className="flex flex-wrap gap-2">
               {state === 'upcoming' ? (
                 <ActionForm
+                  key="open"
                   action={adjustCheckpoint}
                   submitLabel="Open now"
                   variant="outline"
@@ -99,6 +98,7 @@ export function AdminDayPlan({
                 </ActionForm>
               ) : state === 'open' ? (
                 <ActionForm
+                  key="close"
                   action={adjustCheckpoint}
                   submitLabel="Close now"
                   variant="destructive"
@@ -120,6 +120,7 @@ export function AdminDayPlan({
               {state === 'closed' ? (
                 cp.judging_closed_at ? (
                   <ActionForm
+                    key="reopen"
                     action={judgingAction}
                     submitLabel="Reopen judging"
                     variant="outline"
@@ -135,6 +136,7 @@ export function AdminDayPlan({
                   </ActionForm>
                 ) : (
                   <ActionForm
+                    key="close-judging"
                     action={judgingAction}
                     submitLabel="Close judging"
                     variant="outline"
@@ -169,24 +171,20 @@ export function AdminDayPlan({
                     <Label htmlFor={`${cp.key}-opens`}>
                       Opens (Vietnam time)
                     </Label>
-                    <Input
+                    <TimeInput
                       id={`${cp.key}-opens`}
                       name="opensAt"
-                      type="datetime-local"
-                      step={1}
-                      defaultValue={toEventLocalInput(cp.opens_at)}
+                      value={cp.opens_at}
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor={`${cp.key}-closes`}>
                       Closes (Vietnam time)
                     </Label>
-                    <Input
+                    <TimeInput
                       id={`${cp.key}-closes`}
                       name="closesAt"
-                      type="datetime-local"
-                      step={1}
-                      defaultValue={toEventLocalInput(cp.closes_at)}
+                      value={cp.closes_at}
                     />
                   </div>
                 </div>
@@ -287,13 +285,7 @@ export function DaySettingsForm({
         {fields.map((f) => (
           <div key={f.name} className="flex flex-col gap-1.5">
             <Label htmlFor={f.name}>{f.label}</Label>
-            <Input
-              id={f.name}
-              name={f.name}
-              type="datetime-local"
-              step={1}
-              defaultValue={toEventLocalInput(f.value)}
-            />
+            <TimeInput id={f.name} name={f.name} value={f.value} />
           </div>
         ))}
       </div>

@@ -29,12 +29,17 @@ export interface OverviewRow {
   speed_points: number;
   speed_place: number | null;
   speed_revoked: boolean;
+  scored_by: string | null;
 }
 
 const selectClass =
   'h-9 rounded-md border bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring';
 
-/** R5.judge.panels: one judge per panel, with a reason (and score deletion when replacing). */
+/**
+ * R5.judge.panels + R5.judge.replace: one judge per panel, with a reason. The
+ * current judge is text and the select always starts empty, so a live update
+ * (R8.admin.hackathon-live) neither changes a choice nor shows an old judge.
+ */
 export function AdminPanels({
   panels,
   judges,
@@ -44,45 +49,63 @@ export function AdminPanels({
 }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {panels.map((p) => (
-        <li
-          key={p.panel_no}
-          className="rounded-xl border bg-card p-4 shadow-sm"
-        >
-          <ActionForm action={setPanelJudgeAction} submitLabel="Save" size="sm">
-            <input type="hidden" name="panel" value={p.panel_no} />
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`panel-${p.panel_no}`}>Panel {p.panel_no}</Label>
-              <select
-                id={`panel-${p.panel_no}`}
-                name="judgeId"
-                defaultValue={p.judge_id ?? ''}
-                className={selectClass}
-                required
-              >
-                <option value="" disabled>
-                  Choose a judge
-                </option>
-                {judges.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.email}
+      {panels.map((p) => {
+        const current = judges.find((j) => j.id === p.judge_id)?.email;
+        return (
+          <li
+            key={p.panel_no}
+            className="rounded-xl border bg-card p-4 shadow-sm"
+          >
+            <ActionForm
+              action={setPanelJudgeAction}
+              submitLabel="Save"
+              size="sm"
+            >
+              <input type="hidden" name="panel" value={p.panel_no} />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`panel-${p.panel_no}`}>
+                  Panel {p.panel_no}
+                </Label>
+                <p
+                  className={
+                    p.judge_id
+                      ? 'break-all text-sm'
+                      : 'text-destructive text-sm'
+                  }
+                >
+                  {p.judge_id
+                    ? (current ?? 'Judge without an invite')
+                    : 'No judge'}
+                </p>
+                <select
+                  id={`panel-${p.panel_no}`}
+                  name="judgeId"
+                  defaultValue=""
+                  className={selectClass}
+                  required
+                >
+                  <option value="" disabled>
+                    {p.judge_id ? 'Replace with…' : 'Choose a judge'}
                   </option>
-                ))}
-              </select>
-            </div>
-            <Input
-              name="reason"
-              placeholder="Reason (audit log)"
-              required
-              aria-label={`Reason for panel ${p.panel_no}`}
-            />
-            <label className="flex items-center gap-2 text-muted-foreground text-xs">
-              <input type="checkbox" name="deleteScores" className="size-4" />
-              If replacing a judge who already scored: delete their scores
-            </label>
-          </ActionForm>
-        </li>
-      ))}
+                  {judges
+                    .filter((j) => j.id !== p.judge_id)
+                    .map((j) => (
+                      <option key={j.id} value={j.id}>
+                        {j.email}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <Input
+                name="reason"
+                placeholder="Reason (audit log)"
+                required
+                aria-label={`Reason for panel ${p.panel_no}`}
+              />
+            </ActionForm>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -164,6 +187,11 @@ export function AdminSplit({
                             </span>
                           ))
                         )}
+                        {r.scored_by ? (
+                          <span className="block text-muted-foreground text-xs">
+                            by {r.scored_by}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 tabular-nums">
                         {r.speed_revoked ? (
@@ -204,15 +232,21 @@ export function AdminSplit({
                             />
                             <select
                               name="panel"
-                              defaultValue={r.panel_no ?? 1}
+                              defaultValue=""
+                              required
                               aria-label={`New panel for ${r.team_name}`}
                               className={selectClass}
                             >
-                              {[1, 2, 3, 4, 5].map((n) => (
-                                <option key={n} value={n}>
-                                  Panel {n}
-                                </option>
-                              ))}
+                              <option value="" disabled>
+                                Panel…
+                              </option>
+                              {[1, 2, 3, 4, 5]
+                                .filter((n) => n !== r.panel_no)
+                                .map((n) => (
+                                  <option key={n} value={n}>
+                                    Panel {n}
+                                  </option>
+                                ))}
                             </select>
                             {r.judge_total !== null ? (
                               <label className="flex items-center gap-1 text-xs">

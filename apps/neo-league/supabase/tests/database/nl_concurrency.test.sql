@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(27);
+select plan(28);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 create temp table saved_checkpoints as select * from public.nl_checkpoints;
@@ -360,6 +360,20 @@ select pg_temp.remote('setup', $s$
   set session_replication_role = origin;
   delete from public.nl_sign_in_tries where email_hash = encode(extensions.digest('conc-limit@test.local', 'sha256'), 'hex');
 $s$);
+
+-- ------------------------------------------------ R7.board.change-times: the Freeze arrives while it is being moved
+create temp table frozen_before as select 1 from public.nl_board_snapshots where kind = 'freeze';
+select pg_temp.remote('setup', $s$ update public.nl_event_settings set freeze_at = clock_timestamp() + interval '1 second' where id = 1; $s$);
+select pg_temp.remote('a', $s$ begin; update public.nl_event_settings set freeze_at = clock_timestamp() + interval '1 hour' where id = 1; $s$);
+select pg_sleep(1.2);
+select extensions.dblink_send_query('b', 'select public.nl_freeze_tick()::int');
+select pg_sleep(0.2);
+select pg_temp.remote('a', 'commit;');
+select is((select r from extensions.dblink_get_result('b') as t(r int)), 0,
+  '[R7.board.change-times] the old Freeze time passes while an admin moves it: nothing is frozen too early');
+select count(*) from extensions.dblink_get_result('b') as t(r int);
+select pg_temp.remote('setup', format('update public.nl_event_settings set freeze_at = %L where id = 1', (select freeze_at from saved_settings)));
+select pg_temp.remote('setup', 'delete from public.nl_board_snapshots where kind = ''freeze''') where not exists (select 1 from frozen_before);
 
 -- Cleanup of committed data (audit rows need the append-only trigger off).
 select pg_temp.remote('setup', $s$

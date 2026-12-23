@@ -29,7 +29,7 @@ export async function saveScoreAction(
   return toFormState(r, 'Score saved. You can change it until judging closes.');
 }
 
-/** R5.judge.panels / R5.judge.reassign */
+/** R5.judge.panels / R5.judge.replace */
 export async function setPanelJudgeAction(
   _prev: FormState,
   form: FormData
@@ -37,8 +37,7 @@ export async function setPanelJudgeAction(
   const r = await repo.setPanelJudge(
     Number(field(form, 'panel')),
     field(form, 'judgeId'),
-    field(form, 'reason'),
-    form.get('deleteScores') === 'on'
+    field(form, 'reason')
   );
   if (r.ok) revalidatePath('/admin/hackathon');
   return toFormState(r, 'Panel saved.');

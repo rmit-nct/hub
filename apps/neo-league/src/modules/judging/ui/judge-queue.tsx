@@ -11,6 +11,7 @@ interface Row {
   scored: boolean;
   total: number | null;
   judging_closed: boolean;
+  scored_by_other: boolean;
 }
 
 const FILTERS: { value: QueueFilter; label: string }[] = [
@@ -98,7 +99,11 @@ export function JudgeQueue({
                           : 'shrink-0 rounded-full bg-[var(--nl-warn-bg)] px-2 py-0.5 text-[var(--nl-warn)] text-xs'
                       }
                     >
-                      {r.scored ? `Scored ${r.total}` : 'To score'}
+                      {r.scored_by_other
+                        ? 'Scored by the previous judge'
+                        : r.scored
+                          ? `Scored ${r.total}`
+                          : 'To score'}
                     </span>
                   </Link>
                 </li>

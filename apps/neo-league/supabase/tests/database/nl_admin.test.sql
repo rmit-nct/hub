@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(36);
+select plan(48);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -30,7 +30,7 @@ select is(pg_temp.nl_err('select public.nl_admin_dashboard()'), 'NL_NOT_ADMIN', 
 
 -- ------------------------------------------------ R8.admin.capacity-alerts
 select pg_temp.nl_as(pg_temp.admin());
-select is((select count(*)::int from jsonb_array_elements(pg_temp.dash() -> 'alerts')), 0, '[R8.admin.capacity-alerts] no alert while nothing needs attention');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.dash() -> 'alerts') a where a ->> 'kind' not like 'email%'), 0, '[R8.admin.capacity-alerts] no alert while nothing needs attention');
 select pg_temp.nl_as_postgres();
 select pg_temp.nl_day_teams_more(13, 37);
 select pg_temp.nl_as(pg_temp.admin());
@@ -157,6 +157,58 @@ select is(pg_temp.nl_err($$update public.nl_teams set status = 'disqualified' wh
 select pg_temp.nl_as(pg_temp.member('T01'));
 select is(pg_temp.nl_err('select count(*) from public.nl_export_snapshots'), 'permission denied for table nl_export_snapshots',
   '[R8.export.snapshots] nobody else can read the snapshots');
+
+-- ------------------------------------------------ R9.notify.stuck-alert
+select pg_temp.nl_as_postgres();
+delete from vault.secrets where name = 'resend_api_key';
+delete from public.nl_email_outbox;
+create or replace function pg_temp.mail_alert() returns text language sql as $$
+  select string_agg(a ->> 'text', ' | ') from jsonb_array_elements(pg_temp.dash() -> 'alerts') a where a ->> 'kind' like 'email%' $$;
+select pg_temp.nl_as(pg_temp.admin());
+select ok(pg_temp.mail_alert() like 'No email can be sent%key is missing%',
+  '[R9.notify.stuck-alert] a missing key is reported even when no email is waiting');
+select pg_temp.nl_as_postgres();
+select vault.create_secret('re_test_secret_value', 'resend_api_key');
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.mail_alert(), null, '[R9.notify.stuck-alert] with the key set and nothing waiting there is no warning');
+select pg_temp.nl_as_postgres();
+insert into public.nl_email_outbox (dedupe_key, to_email, template, subject, body_html, created_at)
+  select 'stuck-' || i, 'a@gmail.com', 'checkin_reminder', 's', 'b', now() - i * interval '9 minutes' from generate_series(1, 3) i;
+select pg_temp.nl_as(pg_temp.admin());
+select ok(pg_temp.mail_alert() like '2 emails have been waiting since %',
+  '[R9.notify.stuck-alert] emails waiting for more than 10 minutes are counted, newer ones are not');
+select ok(position('re_test' in pg_temp.dash()::text) = 0, '[R9.notify.stuck-alert] the key is never shown');
+select pg_temp.nl_as_postgres();
+update public.nl_email_outbox set failed_at = now() where dedupe_key = 'stuck-3';
+select pg_temp.nl_as(pg_temp.admin());
+select ok(pg_temp.mail_alert() like '1 email has been waiting since %',
+  '[R9.notify.stuck-alert] emails that failed for good are in the failed list, not in this warning');
+select pg_temp.nl_as_postgres();
+update public.nl_email_outbox set sent_at = now(), failed_at = null;
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.mail_alert(), null, '[R9.notify.stuck-alert] the warning disappears when nothing is stuck');
+
+-- ------------------------------------------------ R8.admin.hackathon-live: what the page shows tells open pages
+select pg_temp.nl_as_postgres();
+update public.nl_event_settings set final_locked_at = null where id = 1;
+-- Runs a change; true when it changed a row and sent an 'admin' tick.
+create or replace function pg_temp.tells_admins(p_sql text) returns boolean language plpgsql as $$
+declare
+  v_last bigint := (select coalesce(max(id), 0) from public.nl_live_ticks);
+  v_rows int;
+begin
+  execute p_sql;
+  get diagnostics v_rows = row_count;
+  return v_rows > 0 and exists (select 1 from public.nl_live_ticks where topic = 'admin' and id > v_last);
+end $$;
+select ok(pg_temp.tells_admins($$insert into public.nl_scores (submission_id, judge_id, points, total)
+    select s.id, (select user_id from public.nl_staff limit 1), '{}', 1 from public.nl_submissions s
+    where not exists (select 1 from public.nl_scores x where x.submission_id = s.id) limit 1$$), '[R8.admin.hackathon-live] a new score');
+select ok(pg_temp.tells_admins($$update public.nl_scores set not_genuine = true, not_genuine_note = 'empty'$$), '[R8.admin.hackathon-live] a flag');
+select ok(pg_temp.tells_admins($$update public.nl_submissions set speed_revoked_at = now()$$), '[R8.admin.hackathon-live] a submission');
+select ok(pg_temp.tells_admins($$update public.nl_checkins set undone_at = now()$$), '[R8.admin.hackathon-live] a check-in');
+select ok(pg_temp.tells_admins($$update public.nl_judge_panels set updated_at = now() where panel_no = 1$$), '[R8.admin.hackathon-live] a judge on a panel');
+select ok(pg_temp.tells_admins($$update public.nl_checkpoints set closes_at = closes_at + interval '1 second' where key = 'cp3'$$), '[R8.admin.hackathon-live] a checkpoint time');
 
 select * from finish();
 rollback;

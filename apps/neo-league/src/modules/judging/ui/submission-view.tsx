@@ -22,6 +22,7 @@ interface Submission {
   not_genuine: boolean;
   not_genuine_note: string | null;
   judging_closed: boolean;
+  scored_by_other: boolean;
 }
 
 /**
@@ -121,21 +122,28 @@ export function SubmissionView({
       ) : null}
       <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
         <h2 className="font-semibold text-lg">Score</h2>
-        {s.judging_closed ? (
+        {s.scored_by_other ? (
+          <Notice role="status">
+            Scored by the previous judge. This score stays; only an admin can
+            change it.
+          </Notice>
+        ) : s.judging_closed ? (
           <Notice role="status">
             Judging for this checkpoint is closed; the score can no longer
             change.
           </Notice>
         ) : null}
-        <ScoreForm
-          submissionId={s.submission_id}
-          criteria={criteria}
-          initial={(s.points ?? null) as Record<string, number> | null}
-          initialFlag={s.not_genuine}
-          initialNote={s.not_genuine_note ?? ''}
-          maxScore={maxScore}
-          closed={s.judging_closed}
-        />
+        {s.scored_by_other ? null : (
+          <ScoreForm
+            submissionId={s.submission_id}
+            criteria={criteria}
+            initial={(s.points ?? null) as Record<string, number> | null}
+            initialFlag={s.not_genuine}
+            initialNote={s.not_genuine_note ?? ''}
+            maxScore={maxScore}
+            closed={s.judging_closed}
+          />
+        )}
       </section>
     </div>
   );

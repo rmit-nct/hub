@@ -41,7 +41,8 @@ export default async function AdminPage() {
         aside={
           <span className="flex flex-col items-end gap-1">
             <RegistrationCounter status={status} />
-            <LiveRefresh topics={['admin']} />
+            {/* A stuck email changes no row, so look every minute too. */}
+            <LiveRefresh topics={['admin']} alsoEverySeconds={60} />
           </span>
         }
       />
