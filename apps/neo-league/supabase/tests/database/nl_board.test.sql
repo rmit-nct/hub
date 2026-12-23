@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(66);
+select plan(67);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -90,6 +90,14 @@ select ok((select count(*) > 0 from public.nl_live_ticks where topic = 'board' a
   '[R7.board.change-times] open screens are told to reload');
 select is((select count(*)::int from public.nl_audit_log where action = 'settings.update' and reason = 'running late'), 1,
   '[R7.board.change-times] the change is audited');
+select pg_temp.nl_as(pg_temp.admin());
+select pg_temp.nl_as_postgres();
+insert into public.nl_board_snapshots (kind, rows) values ('freeze', '[]');
+select pg_temp.nl_as(pg_temp.admin());
+select count(pg_temp.times('3 hours', '4 hours')) as moved;
+select pg_temp.nl_as_postgres();
+select is((select count(*)::int from public.nl_board_snapshots where kind = 'freeze'), 0,
+  '[R7.board.change-times] a board kept from an earlier Freeze (a rehearsal) is not shown at the new one');
 select pg_temp.nl_as(pg_temp.admin());
 select is(pg_temp.times('-1 minute', null), 'NL_INVALID_FIELD:freeze_at', '[R7.board.change-times] a Freeze in the past is refused');
 select is(pg_temp.times('5 hours', null), 'NL_INVALID_FIELD:reveal_at', '[R7.board.change-times] the Reveal must be after the Freeze');

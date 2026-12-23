@@ -187,7 +187,6 @@ test('[R7.board.change-times] an admin moves the Freeze and Reveal, and the open
   await controls.getByLabel('Reason (audit log)').fill('Later still');
   await controls.getByRole('button', { name: 'Save times' }).click();
   await expect(controls).toContainText('Reveal 21:00');
-  sql(`delete from nl_board_snapshots where kind = 'freeze'`);
   await display.close();
 });
 

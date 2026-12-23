@@ -117,6 +117,7 @@ export function restore(): void {
   sql(`update nl_event_settings s set (${SETTINGS.join(', ')}) =
          (select ${SETTINGS.map((c) => `r.${c}`).join(', ')}
           from jsonb_populate_record(null::nl_event_settings, '${saved.settings}'::jsonb) r) where s.id = 1;
+       delete from nl_board_snapshots where kind = 'freeze' and now() < (select freeze_at from nl_event_settings);
        ${FAR_CHECKPOINTS};
        update nl_checkpoints c set opens_at = r.opens_at, closes_at = r.closes_at, judging_closed_at = r.judging_closed_at
          from jsonb_populate_recordset(null::nl_checkpoints, '${saved.checkpoints}'::jsonb) r where c.key = r.key`);

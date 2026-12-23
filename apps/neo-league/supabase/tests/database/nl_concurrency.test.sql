@@ -362,6 +362,8 @@ select pg_temp.remote('setup', $s$
 $s$);
 
 -- ------------------------------------------------ R7.board.change-times: the Freeze arrives while it is being moved
+-- A freeze snapshot left while the Freeze is still ahead is stale.
+select pg_temp.remote('setup', 'delete from public.nl_board_snapshots where now() < (select freeze_at from public.nl_event_settings)');
 create temp table frozen_before as select 1 from public.nl_board_snapshots where kind = 'freeze';
 select pg_temp.remote('setup', $s$ update public.nl_event_settings set freeze_at = clock_timestamp() + interval '1 second' where id = 1; $s$);
 select pg_temp.remote('a', $s$ begin; update public.nl_event_settings set freeze_at = clock_timestamp() + interval '1 hour' where id = 1; $s$);

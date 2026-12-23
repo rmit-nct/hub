@@ -54,6 +54,8 @@ begin
     if v_row.freeze_at <= clock_timestamp() then
       perform public.nl_raise('NL_INVALID_FIELD', 'freeze_at');
     end if;
+    -- Only a rehearsal can have left one before the Freeze.
+    delete from public.nl_board_snapshots where kind = 'freeze';
   end if;
   if v_row.reveal_at <= v_row.freeze_at then
     perform public.nl_raise('NL_INVALID_FIELD', 'reveal_at');
