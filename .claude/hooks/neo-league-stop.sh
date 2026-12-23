@@ -13,13 +13,17 @@ app=(apps/neo-league apps/docs/neo-league ':(exclude)apps/neo-league/.env.exampl
 [ -n "$(git status --porcelain -- "${app[@]}")" ] || exit 0
 
 # Fingerprint of the commit plus every uncommitted change the gates can see.
-inputs=("${app[@]}" packages package.json bun.lock biome.json .github)
+inputs=("${app[@]}" packages package.json bun.lock biome.json .gitignore .github)
 fingerprint() {
   {
     git rev-parse HEAD
     git diff HEAD --binary -- "${inputs[@]}"
     git ls-files -z --others --exclude-standard -- "${inputs[@]}" |
       xargs -0r sha256sum
+    # Ignored by git, but read by the gates: installed packages, route types.
+    stat -c '%n %Y' node_modules apps/neo-league/node_modules 2>/dev/null
+    find apps/neo-league/.next -path '*/types/*' -name '*.ts' -print0 2>/dev/null |
+      sort -z | xargs -0r sha256sum
   } | sha256sum
 }
 green="$(git rev-parse --absolute-git-dir)/neo-league-gates-green"
