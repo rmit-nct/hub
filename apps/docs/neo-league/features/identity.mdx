@@ -50,7 +50,7 @@ Then they are told to open the confirmation email and can resend it
 status: approved
 
 Given 10 wrong passwords for one email within 15 minutes
-When someone tries that email and a password again, right or wrong
+When someone tries that email and a password again on the site, right or wrong
 Then it is refused until the 15 minutes are over, with a hint to continue with Google or reset the password
 And signing in or setting a new password clears the count
 And other emails are not affected, because nothing is counted per network address

@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(25);
+select plan(27);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 create temp table saved_checkpoints as select * from public.nl_checkpoints;
@@ -332,6 +332,34 @@ select is((select count(*)::int from public.nl_audit_log where action = 'login_c
   '[R3.checkin.one-time-code] the code signs in one phone only');
 select count(*) from extensions.dblink_get_result('b') as t(r int);
 select pg_temp.remote('b', 'reset role;');
+
+-- ------------------------------------------------ limits: two requests at the same moment
+create function pg_temp.store_sql(p_from int, p_to int) returns text language sql as $$
+  select format('insert into storage.objects (bucket_id, name) select ''nl-submissions'', ''conc-limit/cp1/'' || n from generate_series(%s, %s) n', p_from, p_to);
+$$;
+select pg_temp.remote('setup', pg_temp.store_sql(1, 9));
+select pg_temp.remote('a', 'begin;');
+select pg_temp.remote('a', pg_temp.store_sql(10, 10));
+select extensions.dblink_send_query('b', pg_temp.store_sql(11, 11));
+select pg_sleep(0.2);
+select pg_temp.remote('a', 'commit;');
+select is(pg_temp.outcome('b'), 'NL_FILE_LIMIT',
+  '[R4.submit.file-limit] two members upload the 10th file at the same moment: one is refused');
+
+select pg_temp.remote('setup', $s$ do $d$ begin perform public.nl_sign_in_try('conc-limit@test.local') from generate_series(1, 9); end $d$ $s$);
+select pg_temp.remote('a', $s$ begin; do $d$ begin perform public.nl_sign_in_try('conc-limit@test.local'); end $d$ $s$);
+select extensions.dblink_send_query('b', $s$ select public.nl_sign_in_try('conc-limit@test.local')::int $s$);
+select pg_sleep(0.2);
+select pg_temp.remote('a', 'commit;');
+select is((select r from extensions.dblink_get_result('b') as t(r int)), 0,
+  '[R1.auth.sign-in-limit] two passwords sent at the same moment both count');
+select count(*) from extensions.dblink_get_result('b') as t(r int);
+select pg_temp.remote('setup', $s$
+  set session_replication_role = replica;
+  delete from storage.objects where name like 'conc-limit/%';
+  set session_replication_role = origin;
+  delete from public.nl_sign_in_tries where email_hash = encode(extensions.digest('conc-limit@test.local', 'sha256'), 'hex');
+$s$);
 
 -- Cleanup of committed data (audit rows need the append-only trigger off).
 select pg_temp.remote('setup', $s$

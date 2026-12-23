@@ -58,7 +58,7 @@ export function PdfUpload({
         status: 'error',
         message:
           put?.status === 400 || put?.status === 415
-            ? 'Only PDF files of at most 20 MB can be uploaded.'
+            ? 'The upload was refused. Choose a PDF of at most 20 MB and try again.'
             : 'The upload failed. Check your connection and try again.',
       });
       return;

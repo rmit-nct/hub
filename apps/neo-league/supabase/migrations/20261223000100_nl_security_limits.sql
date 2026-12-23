@@ -83,9 +83,6 @@ declare
   v_old constant timestamptz := now() - interval '15 minutes';
   v_tries int;
 begin
-  delete from public.nl_sign_in_tries where email_hash in (
-    select t.email_hash from public.nl_sign_in_tries t
-    where t.started_at <= v_old for update skip locked);
   insert into public.nl_sign_in_tries as t (email_hash, tries)
     values (encode(extensions.digest(lower(btrim(p_email)), 'sha256'), 'hex'), 1)
     on conflict (email_hash) do update set
@@ -114,6 +111,9 @@ begin
   end if;
 end;
 $$;
+
+select cron.schedule('nl-sign-in-tries-cleanup', '* * * * *',
+  $$delete from public.nl_sign_in_tries where started_at <= now() - interval '15 minutes'$$);
 
 grant execute on function public.nl_sign_in_try(text), public.nl_sign_in_settle(text, boolean)
   to service_role;

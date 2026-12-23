@@ -5,7 +5,7 @@ import {
 } from '@/shared/db';
 import type { Database } from '@/shared/db/database.types';
 import { type ActionResult, toNlError } from '@/shared/errors';
-import type { CheckpointKey, UrlCheck } from '../domain';
+import { type CheckpointKey, MAX_FILES, type UrlCheck } from '../domain';
 
 export const BUCKET = 'nl-submissions';
 
@@ -51,11 +51,43 @@ export async function createUploadUrl(path: string) {
   return data.signedUrl;
 }
 
-/** How many files the team has stored for a checkpoint. */
-export async function countFiles(folder: string): Promise<number> {
+/**
+ * R4.submit.file-limit: with 10 files stored, removes the team's oldest one
+ * that was never submitted, so files that failed the check or were replaced
+ * never stop a team from submitting. Call it only with the folder the
+ * database returned for this team (prepare).
+ */
+export async function makeRoom(
+  teamId: string,
+  key: CheckpointKey
+): Promise<void> {
+  // Read as the member (own team only); only the removal needs the server's key.
   const supabase = await createServerSupabase();
-  const { data } = await supabase.storage.from(BUCKET).list(folder);
-  return data?.length ?? 0;
+  const { data: stored } = await supabase.storage
+    .from(BUCKET)
+    .list(`${teamId}/${key}`, {
+      limit: 100,
+      sortBy: { column: 'created_at', order: 'asc' },
+    });
+  if (!stored || stored.length < MAX_FILES) return;
+  const { data: versions } = await supabase
+    .from('nl_submission_versions')
+    .select(
+      'file_path, flow_path, nl_submissions!nl_submission_versions_submission_id_fkey!inner(team_id)'
+    )
+    .eq('nl_submissions.team_id', teamId);
+  if (!versions) return;
+  const submitted = new Set(
+    versions.flatMap((v) => [v.file_path, v.flow_path])
+  );
+  const spare = stored
+    .map((f) => `${teamId}/${key}/${f.name}`)
+    .find((path) => !submitted.has(path));
+  if (!spare) return;
+  const { error } = await createServiceSupabase()
+    .storage.from(BUCKET)
+    .remove([spare]);
+  if (error) console.error('no room made for a new file', error);
 }
 
 /** The uploaded file's bytes, read as the signed-in member (RLS applies). */

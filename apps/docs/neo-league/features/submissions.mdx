@@ -73,9 +73,10 @@ Then the form shows the live word count, Submit is disabled, and the server refu
 ## R4.submit.file-limit — At most 10 files per checkpoint
 status: approved
 
-Given a team that has uploaded 10 files for a checkpoint
-When a member uploads another one, by any route
-Then it is refused with NL_FILE_LIMIT
+Given a team with 10 files stored for a checkpoint
+When a member uploads another one on the Submissions page
+Then the team's oldest file that was never submitted is removed to make room, so a team can always submit
+And an upload by any other route is refused with NL_FILE_LIMIT
 And each checkpoint has its own 10; the limit of three submissions is unchanged
 
 ## R4.submit.files-private — Submission files are private

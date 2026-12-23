@@ -208,7 +208,7 @@ select pg_temp.nl_as_postgres();
 select lives_ok($$ select pg_temp.store('cp2', 1, 10) $$,
   '[R4.submit.file-limit] a team stores 10 files for a checkpoint');
 select is(pg_temp.nl_err($$ select pg_temp.store('cp2', 11, 11) $$), 'NL_FILE_LIMIT',
-  '[R4.submit.file-limit] the 11th is refused, also through a signed link');
+  '[R4.submit.file-limit] the 11th is refused by the database itself, whoever stores it');
 select lives_ok($$ select pg_temp.store('cp3', 1, 1) $$,
   '[R4.submit.file-limit] the next checkpoint has its own 10');
 

@@ -161,7 +161,8 @@ begin
     for v_fn in
       select p.oid, p.proname from pg_proc p
       where p.pronamespace = 'public'::regnamespace
-        and (p.proname like 'nl\_admin\_%' or p.proname = 'nl_build_match_draft')
+        and has_function_privilege('authenticated', p.oid, 'execute')
+        and (p.proname like 'nl\_admin\_%' or p.prosrc like '%nl_require_admin%')
     loop
       select coalesce(string_agg('null::' || format_type(a.t, null), ', ' order by a.n), '')
         into v_args
