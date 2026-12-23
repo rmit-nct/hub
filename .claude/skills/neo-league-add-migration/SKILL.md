@@ -1,6 +1,7 @@
 ---
 name: neo-league-add-migration
 description: Use when adding or changing NEO League database objects (public.nl_* tables, views, functions, RLS policies) in apps/neo-league/supabase/migrations (NEO League's own Supabase project, never apps/db).
+effort: high
 ---
 
 # Add a NEO League migration
