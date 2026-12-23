@@ -52,6 +52,19 @@ And every screen on the display link, and a reloaded one, shows the same step
 When the Final Lock is not set
 Then the Reveal cannot start (NL_NOT_LOCKED)
 
+## R7.board.change-times — Admin changes the Freeze and Reveal times
+status: draft
+
+Given an admin on the Leaderboard page, before the Freeze
+When they save new Freeze and Reveal times (Vietnam time) with a reason
+Then the display, the teams' pages and the countdown follow the new times, and the change is audited
+When the display is already frozen
+Then only the Reveal time can change, and a new Freeze time is refused (NL_FREEZE_STARTED), because moving it would show the live scores
+And the Reveal time can still change after the Final Lock, until the Reveal has started (NL_REVEAL_STARTED)
+When a new time is in the past, or the Reveal is not after the Freeze
+Then it is refused (NL_INVALID_FIELD)
+And an admin still starts the Reveal by hand; its time only drives the countdown
+
 ## R7.board.movement — Movement arrows
 status: approved
 

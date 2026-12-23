@@ -40,6 +40,21 @@ Then the new judge sees it in their queue and the old one no longer does, and th
 When the judge being removed has already scored it
 Then the move is rejected unless the admin also confirms that score will be deleted (audited with the old score)
 
+## R5.judge.replace — Replacing a judge keeps the scores already given
+status: draft
+
+Replaces the part of R5.judge.reassign about replacing a panel's judge; moving one submission stays as it is.
+
+Given a panel whose judge has scored some of its submissions
+When an admin puts another judge on the panel, with a reason
+Then every score already given stays and counts, also in checkpoints whose judging is closed, and the change is audited
+And the new judge gets the panel's submissions that have no score, and the panel's later checkpoints
+And the new judge sees the already scored ones as "Scored by the previous judge" and cannot change them (NL_SCORED_BY_OTHER); an admin can, with Set score
+And the replaced judge can no longer open or score the panel's submissions
+And admins see who gave each score
+When a team submits again after a checkpoint is reopened, so its old score is gone
+Then the panel's current judge scores it
+
 ## R5.judge.queue — Judges see their queue update by itself
 status: approved
 
