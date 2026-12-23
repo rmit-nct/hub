@@ -50,7 +50,7 @@ export function NoTeamPanel() {
               id="team-code"
               name="code"
               required
-              placeholder="NEO-7KQ2"
+              placeholder="NEO-7KQ2M9XH"
               className="font-mono uppercase"
             />
           </div>

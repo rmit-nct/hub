@@ -17,10 +17,13 @@ describe('teams domain', () => {
   });
 
   it('[R1.team.join-by-code] codes are case-insensitive and never contain 0/O/1/I/L', () => {
-    expect(inviteCodeSchema.parse(' neo-7kq2 ')).toBe('NEO-7KQ2');
+    expect(inviteCodeSchema.parse(' neo-7kq2m9xh ')).toBe('NEO-7KQ2M9XH');
+    expect(inviteCodeSchema.safeParse('NEO-7KQ2').success).toBe(false);
     fc.assert(
       fc.property(fc.constantFrom('0', 'O', '1', 'I', 'L'), (bad) => {
-        expect(inviteCodeSchema.safeParse(`NEO-7K${bad}2`).success).toBe(false);
+        expect(inviteCodeSchema.safeParse(`NEO-7K${bad}2M9XH`).success).toBe(
+          false
+        );
       })
     );
   });

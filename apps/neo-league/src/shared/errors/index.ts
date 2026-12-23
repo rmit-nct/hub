@@ -70,6 +70,8 @@ export const NL_ERROR_MESSAGES = {
   NL_CHECKIN_CLOSED: 'Check-in is open only on Hackathon Day.',
   NL_TEAM_NOT_CHECKED_IN:
     'Your team has not checked in yet. One member checking in at the desk is enough.',
+  NL_FILE_LIMIT:
+    'Your team has uploaded 10 files for this checkpoint, the most allowed.',
   NL_SUBMISSION_LIMIT:
     'Your team has used all 3 submissions for this checkpoint.',
   NL_FIELD_REQUIRED: 'This field is required.',

@@ -70,6 +70,9 @@ export async function signInWithEmail(
   if (outcome === 'wrong-credentials') {
     return failed(AUTH_COPY.wrongCredentials, email);
   }
+  if (outcome === 'too-many-tries') {
+    return failed(AUTH_COPY.tooManyTries, email);
+  }
   if (outcome === 'not-confirmed') {
     return {
       status: 'not-confirmed',

@@ -51,6 +51,13 @@ export async function createUploadUrl(path: string) {
   return data.signedUrl;
 }
 
+/** How many files the team has stored for a checkpoint. */
+export async function countFiles(folder: string): Promise<number> {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.storage.from(BUCKET).list(folder);
+  return data?.length ?? 0;
+}
+
 /** The uploaded file's bytes, read as the signed-in member (RLS applies). */
 export async function downloadFile(path: string): Promise<Uint8Array | null> {
   const supabase = await createServerSupabase();

@@ -2,7 +2,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(35);
+select plan(41);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -173,6 +173,26 @@ select pg_temp.nl_as((select id from ids where name = 'bob'));
 select is(pg_temp.nl_err(format($$insert into public.nl_staff (user_id, role) values (%L, 'admin')$$, (select id from ids where name = 'bob'))),
   'permission denied for table nl_staff', '[R1.staff.first-admin] there is no self-service way to become admin');
 select pg_temp.nl_as_postgres();
+
+-- ------------------------------------------------ R1.auth.sign-in-limit
+select pg_temp.nl_as_postgres();
+select is((select string_agg(public.nl_sign_in_try('Limit@Test.local')::text, ',') from generate_series(1, 11)),
+  repeat('true,', 10) || 'false', '[R1.auth.sign-in-limit] the 11th try within 15 minutes is refused');
+select ok(public.nl_sign_in_try('other@test.local'),
+  '[R1.auth.sign-in-limit] another email is not affected');
+update public.nl_sign_in_tries set started_at = now() - interval '15 minutes';
+select ok(public.nl_sign_in_try('limit@test.local'),
+  '[R1.auth.sign-in-limit] after 15 minutes the person can try again');
+select public.nl_sign_in_try('limit@test.local') from generate_series(1, 10);
+select public.nl_sign_in_settle('limit@test.local', true);
+select ok(public.nl_sign_in_try('limit@test.local'),
+  '[R1.auth.sign-in-limit] a new password lets the person in at once');
+select public.nl_sign_in_settle('limit@test.local', false);
+select is((select min(tries) from public.nl_sign_in_tries), 0,
+  '[R1.auth.sign-in-limit] a try the sign-in service could not answer is given back');
+select ok(not has_function_privilege('anon', 'public.nl_sign_in_settle(text, boolean)', 'execute')
+    and not has_function_privilege('authenticated', 'public.nl_sign_in_settle(text, boolean)', 'execute'),
+  '[R1.auth.sign-in-limit] visitors cannot clear the count themselves');
 
 select * from finish();
 rollback;

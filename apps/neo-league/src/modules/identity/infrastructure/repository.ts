@@ -105,16 +105,49 @@ export async function createEmailAccount(
   return error ? (error.code ?? 'unknown') : undefined;
 }
 
+/**
+ * R1.auth.sign-in-limit. When the counter itself fails, people can still
+ * sign in: Supabase's own limit is behind it.
+ */
+async function signInAllowed(email: string): Promise<boolean> {
+  try {
+    const { data, error } = await createServiceSupabase().rpc(
+      'nl_sign_in_try',
+      { p_email: email }
+    );
+    if (error) throw error;
+    return data !== false;
+  } catch (e) {
+    console.error('sign-in tries not counted', e);
+    return true;
+  }
+}
+
+async function settleSignIn(email: string, signedIn: boolean): Promise<void> {
+  try {
+    const { error } = await createServiceSupabase().rpc('nl_sign_in_settle', {
+      p_email: email,
+      p_signed_in: signedIn,
+    });
+    if (error) throw error;
+  } catch (e) {
+    console.error('sign-in tries not settled', e);
+  }
+}
+
 export async function signInWithPassword(
   email: string,
   password: string
 ): Promise<string | undefined> {
+  if (!(await signInAllowed(email))) return 'nl_too_many_tries';
   const supabase = await createServerSupabase();
   const { error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
-  return error ? (error.code ?? 'unknown') : undefined;
+  const code = error ? (error.code ?? 'unknown') : undefined;
+  if (code !== 'invalid_credentials') await settleSignIn(email, !code);
+  return code;
 }
 
 export async function resendConfirmation(
@@ -157,7 +190,8 @@ export async function updatePassword(
   password: string
 ): Promise<string | undefined> {
   const supabase = await createServerSupabase();
-  const { error } = await supabase.auth.updateUser({ password });
+  const { data, error } = await supabase.auth.updateUser({ password });
+  if (!error && data.user.email) await settleSignIn(data.user.email, true);
   return error ? (error.code ?? 'unknown') : undefined;
 }
 

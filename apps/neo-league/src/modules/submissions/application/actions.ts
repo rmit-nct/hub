@@ -2,13 +2,14 @@
 
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
-import type { FormState } from '@/shared/errors';
+import { type FormState, NL_ERROR_MESSAGES } from '@/shared/errors';
 import {
   type CheckpointKey,
   checkPdf,
   descriptionProblem,
   type FileCheck,
   looksLikePdf,
+  MAX_FILES,
   type UrlCheck,
 } from '../domain';
 import { countPdfPages, demoUrlDeps } from '../infrastructure/outside';
@@ -35,6 +36,9 @@ export async function prepareUpload(
   const path = `${team.data}/${key}/${kind}-${randomUUID()}.pdf`;
   const uploadUrl = await repo.createUploadUrl(path);
   if (!uploadUrl) {
+    if ((await repo.countFiles(`${team.data}/${key}`)) >= MAX_FILES) {
+      return { ok: false, message: NL_ERROR_MESSAGES.NL_FILE_LIMIT };
+    }
     return { ok: false, message: 'The upload could not start. Try again.' };
   }
   return { ok: true, uploadUrl, path };

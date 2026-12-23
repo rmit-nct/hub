@@ -2,7 +2,7 @@ import { type CookieMethodsServer, createServerClient } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
 import { isAuthBusy } from './busy';
 import type { Database } from './database.types';
-import { supabaseEnv } from './server';
+import { SESSION_COOKIE, supabaseEnv } from './server';
 
 /** Refreshes the auth cookie on every request (see src/proxy.ts). */
 export async function refreshSession(
@@ -12,6 +12,7 @@ export async function refreshSession(
   type Changes = Parameters<NonNullable<CookieMethodsServer['setAll']>>[0];
   const changes: Changes = [];
   const supabase = createServerClient<Database>(url, anonKey, {
+    cookieOptions: SESSION_COOKIE,
     cookies: {
       getAll() {
         return request.cookies.getAll();

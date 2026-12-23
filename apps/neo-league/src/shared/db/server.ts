@@ -17,11 +17,21 @@ export function supabaseEnv(): { url: string; anonKey: string } {
   return { url, anonKey };
 }
 
+/**
+ * The session cookie: scripts on the page cannot read it, and on the
+ * deployed site it only travels over https (the local site has no https).
+ */
+export const SESSION_COOKIE = {
+  httpOnly: true,
+  secure: process.env.VERCEL === '1',
+};
+
 /** Supabase client acting as the signed-in visitor (RLS applies). */
 export async function createServerSupabase(): Promise<NlSupabase> {
   const { url, anonKey } = supabaseEnv();
   const cookieStore = await cookies();
   return createServerClient<Database>(url, anonKey, {
+    cookieOptions: SESSION_COOKIE,
     cookies: {
       getAll() {
         return cookieStore.getAll();
