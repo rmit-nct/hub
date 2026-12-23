@@ -31,7 +31,7 @@ phase with one short line to the user summarising what was done.
    Codex reads only and cannot reach the database, so check each finding
    against the code or the local database yourself; fix the confirmed ones and
    rerun step 4. Ask for a second review only when a fix changed a migration,
-   permissions or locking. Codex unavailable (exit 3, or its usage limit) →
+   permissions or locking. Any exit code but 0 →
    use the `neo-league-reviewer` agent and say so in the PR and in the Verify
    report; never skip silently.
 6. **PR** into `feat/neo-league-s3-platform` with the output of
