@@ -289,6 +289,7 @@ export type Database = {
           id: string;
           request_id: number | null;
           requested_at: string | null;
+          retried_at: string | null;
           sent_at: string | null;
           subject: string;
           template: string;
@@ -304,6 +305,7 @@ export type Database = {
           id?: string;
           request_id?: number | null;
           requested_at?: string | null;
+          retried_at?: string | null;
           sent_at?: string | null;
           subject: string;
           template: string;
@@ -319,6 +321,7 @@ export type Database = {
           id?: string;
           request_id?: number | null;
           requested_at?: string | null;
+          retried_at?: string | null;
           sent_at?: string | null;
           subject?: string;
           template?: string;
@@ -1598,6 +1601,7 @@ export type Database = {
           not_genuine_note: string;
           override_total: number;
           panel_no: number;
+          scored_by: string;
           speed_place: number;
           speed_points: number;
           speed_revoked: boolean;
@@ -1809,12 +1813,7 @@ export type Database = {
         Returns: undefined;
       };
       nl_admin_set_panel_judge: {
-        Args: {
-          p_delete_scores?: boolean;
-          p_judge_id: string;
-          p_panel_no: number;
-          p_reason: string;
-        };
+        Args: { p_judge_id: string; p_panel_no: number; p_reason: string };
         Returns: {
           judge_id: string | null;
           panel_no: number;
@@ -2268,6 +2267,7 @@ export type Database = {
           checkpoint_title: string;
           judging_closed: boolean;
           scored: boolean;
+          scored_by_other: boolean;
           submission_id: string;
           submitted_at: string;
           team_name: string;
@@ -2289,6 +2289,7 @@ export type Database = {
           not_genuine: boolean;
           not_genuine_note: string;
           points: Json;
+          scored_by_other: boolean;
           submission_id: string;
           submitted_at: string;
           team_name: string;

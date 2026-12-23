@@ -38,3 +38,14 @@ When the sending job runs, even twice at the same time or after a restart
 Then it is sent at most once and the send time or error is stored
 And admins see failed emails on the dashboard and can retry them
 And no email goes out from a local or test environment
+
+## R9.notify.stuck-alert — Admins are told when emails do not go out
+status: approved
+
+Given an admin opens the Admin Console
+When the email service key is missing
+Then "At a glance" warns that no reminder or team email can be sent, even when none is waiting
+When an email has been waiting for more than 10 minutes
+Then it warns how many are waiting and since when
+And the warning disappears by itself when the key is set and nothing is stuck
+And neither the key nor any part of it is ever shown

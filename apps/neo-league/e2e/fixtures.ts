@@ -91,6 +91,10 @@ const SETTINGS = [
   'checkin_opens_at',
   'checkin_closes_at',
   'final_locked_at',
+  'freeze_at',
+  'reveal_at',
+  'withdraw_reminder_at',
+  'checkin_reminder_at',
 ];
 const FAR_CHECKPOINTS = `update nl_checkpoints
   set opens_at = '2100-01-01'::timestamptz + (case key when 'cp1' then 0 when 'cp2' then 2 else 4 end) * interval '1 day',
@@ -101,6 +105,7 @@ let saved: { settings: string; checkpoints: string } | null = null;
 function removeTestData(): void {
   sql(`update nl_judge_panels set judge_id = null where judge_id in (select id from auth.users where email like '%@e2e.test');
        delete from nl_teams where name = 'E2E Tigers';
+       delete from nl_staff_invites where email like '%@e2e.test';
        delete from nl_staff where user_id in (select id from auth.users where email like '%@e2e.test');
        delete from auth.users where email like '%@e2e.test'`);
 }
@@ -112,6 +117,7 @@ export function restore(): void {
   sql(`update nl_event_settings s set (${SETTINGS.join(', ')}) =
          (select ${SETTINGS.map((c) => `r.${c}`).join(', ')}
           from jsonb_populate_record(null::nl_event_settings, '${saved.settings}'::jsonb) r) where s.id = 1;
+       delete from nl_board_snapshots where kind = 'freeze' and now() < (select freeze_at from nl_event_settings);
        ${FAR_CHECKPOINTS};
        update nl_checkpoints c set opens_at = r.opens_at, closes_at = r.closes_at, judging_closed_at = r.judging_closed_at
          from jsonb_populate_recordset(null::nl_checkpoints, '${saved.checkpoints}'::jsonb) r where c.key = r.key`);
@@ -146,6 +152,7 @@ export async function hackathonDay(): Promise<void> {
          finder_closes_at = now() - interval '12 days', withdraw_deadline_at = now() - interval '4 days',
          registration_closed_processed_at = now() - interval '12 days', qr_visible_from = now() - interval '3 days',
          checkin_opens_at = now() - interval '2 hours', checkin_closes_at = now() + interval '12 hours',
+         withdraw_reminder_at = now() - interval '6 days', checkin_reminder_at = now() - interval '1 day',
          final_locked_at = null where id = 1;
        ${FAR_CHECKPOINTS};
        update nl_checkpoints set opens_at = now() - interval '30 minutes', closes_at = now() + interval '2 hours' where key = 'cp1';

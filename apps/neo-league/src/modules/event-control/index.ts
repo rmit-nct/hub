@@ -11,6 +11,7 @@ export {
   type CheckpointKey,
   checkpointState,
   type EventStatus,
+  vnLocalToIso,
 } from './domain';
 export { AdminDayPlan, DaySettingsForm } from './ui/admin-day-plan';
 export { Countdown } from './ui/countdown';

@@ -78,6 +78,20 @@ export async function rotateDisplayToken(
   return { ok: true, data: null };
 }
 
+/** R7.board.change-times: only the times given change. */
+export async function changeTimes(
+  patch: { freeze_at?: string; reveal_at: string },
+  reason: string
+): Promise<ActionResult<null>> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc('nl_admin_update_settings', {
+    p_patch: patch,
+    p_reason: reason,
+  });
+  if (error) return { ok: false, error: toNlError(error) };
+  return { ok: true, data: null };
+}
+
 export async function revealNext(
   fromStep: number
 ): Promise<ActionResult<null>> {

@@ -16,10 +16,13 @@ import {
 export function LiveRefresh({
   topics,
   fallbackSeconds = 5,
+  alsoEverySeconds,
   showStatus = true,
 }: {
   topics: LiveTopic[];
   fallbackSeconds?: number;
+  /** Also reload this often while live, for what changes with time alone. */
+  alsoEverySeconds?: number;
   showStatus?: boolean;
 }) {
   const router = useRouter();
@@ -53,9 +56,13 @@ export function LiveRefresh({
         const slowIfStuck = setTimeout(() => {
           if (status === 'connecting') setStatus('slow');
         }, 8000);
+        const timed = alsoEverySeconds
+          ? setInterval(refresh, alsoEverySeconds * 1000)
+          : undefined;
         return () => {
           listeners.delete(listener);
           stop();
+          clearInterval(timed);
           clearInterval(poll);
           clearTimeout(slowIfStuck);
         };

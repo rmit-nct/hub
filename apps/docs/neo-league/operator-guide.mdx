@@ -33,16 +33,16 @@ delete from public.nl_staff s using auth.users u
 where u.id = s.user_id and u.email = lower('their.name@gmail.com') and s.role = 'judge';
 ```
 
-A judge stays on their panel after this. Put another judge on it first, and
-read [A judge leaves](/neo-league/guide/incidents#a-judge-leaves-or-does-not-come)
-if they have already scored.
+A judge stays on their panel after this. Put another judge on it first; the
+scores already given stay.
 
 ## Reminder emails
 
 The team emails (withdrawal and check-in reminders, team withdrawn or
 dissolved) are sent by the **database**, not by the website. They need the
 Resend key in Supabase Vault, in addition to the SMTP settings below. Without
-it nothing is sent and **no error appears** on the Admin console.
+it nothing is sent, and **At a glance** on the Admin console says so. It also
+warns when an email has waited for more than 10 minutes.
 
 Add it once in Supabase → Integrations → Vault as a secret named
 `resend_api_key`. Check it, and look for emails that are stuck:
@@ -54,31 +54,6 @@ select template, count(*) from public.nl_email_outbox where sent_at is null grou
 
 The first answer must be `true`. The second must be empty a few minutes after
 a reminder.
-
-## Change the Freeze and Reveal times
-
-The site shows these times on **Leaderboard** but cannot change them. Times are
-Vietnam time (`+07`), and the Reveal must be later than the Freeze. Run the
-block as a whole; it keeps the checks and the audit log.
-
-**Before the Freeze (17:30)**, both can move:
-
-```sql
-begin;
-select set_config('request.jwt.claims', json_build_object('sub',
-  (select user_id from public.nl_staff where role = 'admin' order by granted_at limit 1))::text, true);
-select freeze_at, reveal_at from public.nl_admin_update_settings(
-  '{"freeze_at": "2027-04-17T18:00:00+07:00", "reveal_at": "2027-04-17T20:10:00+07:00"}',
-  'The day runs 30 minutes late');
-commit;
-```
-
-**After the Freeze**, run the same block with `reveal_at` only:
-`'{"reveal_at": "2027-04-17T20:10:00+07:00"}'`. Never change `freeze_at` then:
-the display and the teams would see the live scores until the new time.
-
-After the Final Lock both are fixed. An admin can still start the Reveal at any
-moment.
 
 ## Undo the Final Lock
 

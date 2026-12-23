@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(53);
+select plan(67);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -72,6 +72,38 @@ select ok((select bool_and(e ->> 'line' !~ '\d+\.\d|points:|@') from jsonb_array
 select ok((select bool_or(e ->> 'line' like '%score in for%') from jsonb_array_elements(public.nl_admin_board_extras() -> 'feed') e),
   '[R7.board.feed] a published score appears as a line without its value');
 
+-- ------------------------------------------------ R7.board.change-times: before the Freeze
+create or replace function pg_temp.times(p_freeze interval, p_reveal interval) returns text language sql as $$
+  select pg_temp.nl_err(format('select public.nl_admin_update_settings(%L, %L)',
+    jsonb_strip_nulls(jsonb_build_object('freeze_at', now() + p_freeze, 'reveal_at', now() + p_reveal)), 'running late')) $$;
+select pg_temp.nl_as(pg_temp.admin());
+select pg_temp.nl_as_postgres();
+update public.nl_event_settings set withdraw_reminder_at = withdraw_deadline_at - interval '2 days',
+  checkin_reminder_at = checkin_opens_at - interval '1 day' where id = 1;
+create temp table tick_mark as select coalesce(max(id), 0) as last_id from public.nl_live_ticks;
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.times('2 hours', '4 hours'), 'ok', '[R7.board.change-times] before the Freeze an admin moves both times');
+select is((select (e ->> 'reveal_at')::timestamptz from public.nl_admin_board_extras() e), now() + interval '4 hours',
+  '[R7.board.change-times] the board and its countdown follow the new time');
+select pg_temp.nl_as_postgres();
+select ok((select count(*) > 0 from public.nl_live_ticks where topic = 'board' and id > (select last_id from tick_mark)),
+  '[R7.board.change-times] open screens are told to reload');
+select is((select count(*)::int from public.nl_audit_log where action = 'settings.update' and reason = 'running late'), 1,
+  '[R7.board.change-times] the change is audited');
+select pg_temp.nl_as(pg_temp.admin());
+select pg_temp.nl_as_postgres();
+insert into public.nl_board_snapshots (kind, rows) values ('freeze', '[]');
+select pg_temp.nl_as(pg_temp.admin());
+select count(pg_temp.times('3 hours', '4 hours')) as moved;
+select pg_temp.nl_as_postgres();
+select is((select count(*)::int from public.nl_board_snapshots where kind = 'freeze'), 0,
+  '[R7.board.change-times] a board kept from an earlier Freeze (a rehearsal) is not shown at the new one');
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.times('-1 minute', null), 'NL_INVALID_FIELD:freeze_at', '[R7.board.change-times] a Freeze in the past is refused');
+select is(pg_temp.times('5 hours', null), 'NL_INVALID_FIELD:reveal_at', '[R7.board.change-times] the Reveal must be after the Freeze');
+select pg_temp.nl_as(pg_temp.member('T02'));
+select is(pg_temp.times('3 hours', '5 hours'), 'NL_NOT_ADMIN', '[R7.board.change-times] only admins change the times');
+
 -- ------------------------------------------------ R7.board.freeze
 select pg_temp.nl_as_postgres();
 update public.nl_event_settings set freeze_at = now() - interval '1 second' where id = 1;
@@ -90,6 +122,12 @@ select pg_temp.nl_as(pg_temp.admin());
 select ok((select total from public.nl_admin_leaderboard() where team_name = 'T08') > (select total from frozen_board where team_name = 'T08'),
   '[R7.board.freeze] admins always see the live board');
 select ok((public.nl_admin_board_extras() ->> 'frozen')::boolean, '[R7.board.freeze] and it tells them the display is frozen');
+select is(pg_temp.times('1 hour', '4 hours'), 'NL_FREEZE_STARTED',
+  '[R7.board.change-times] once frozen, a new Freeze time is refused: it would show the live scores');
+select is(pg_temp.times(null, '5 hours'), 'ok', '[R7.board.change-times] the Reveal time can still move');
+select ok((public.nl_admin_board_extras() ->> 'frozen')::boolean and exists (select 1 from frozen_board),
+  '[R7.board.change-times] and the display stays frozen');
+select is(pg_temp.times(null, '-1 minute'), 'NL_INVALID_FIELD:reveal_at', '[R7.board.change-times] a Reveal in the past is refused');
 select pg_temp.nl_as(pg_temp.member('T02'));
 select is((select count(*)::int from public.nl_my_scores()), 0,
   '[R7.board.freeze] teams see neither their scores nor their rank during the Freeze (D27)');
@@ -169,8 +207,9 @@ select is(pg_temp.nl_err(format('select public.nl_admin_move_submission(%L, 2, %
   '[R8.control.final-lock] no submission can be moved');
 select is(pg_temp.nl_err($$select public.nl_admin_adjust_checkpoint('cp3', 'set_times', null, now() + interval '1 day', 'late')$$), 'NL_FINAL_LOCKED',
   '[R8.control.final-lock] no checkpoint can be reopened');
-select is(pg_temp.nl_err($$select public.nl_admin_update_settings('{"freeze_at":"2027-04-17T18:00:00+07:00"}', 'late')$$), 'NL_FINAL_LOCKED',
-  '[R8.control.final-lock] the Freeze and Reveal times cannot move');
+select is(pg_temp.nl_err($$select public.nl_admin_update_settings('{"freeze_at":"2027-04-17T18:00:00+07:00"}', 'late')$$), 'NL_FREEZE_STARTED',
+  '[R7.board.change-times] after the Final Lock the Freeze time still cannot move');
+select is(pg_temp.times(null, '6 hours'), 'ok', '[R7.board.change-times] the Reveal time can move after the Final Lock');
 select pg_temp.nl_as_postgres();
 select is(pg_temp.nl_err(format('insert into public.nl_submission_versions (submission_id, version_no, submitted_by, speed_eligible) select %L, 9, %L, true',
   pg_temp.sub('T04', 'cp1'), pg_temp.member('T04'))), 'NL_FINAL_LOCKED', '[R8.control.final-lock] no new submission gets in');
@@ -184,6 +223,7 @@ select public.nl_admin_reveal_next(0);
 select public.nl_admin_reveal_next(0);
 select is((select step from public.nl_admin_reveal_next(5)), 1,
   '[R7.board.reveal] a double press, or two admins pressing together, moves only one step');
+select is(pg_temp.times(null, '7 hours'), 'NL_REVEAL_STARTED', '[R7.board.change-times] once the Reveal has started its time is fixed');
 select pg_temp.nl_as_anon();
 select is((select string_agg(coalesce(team_name, '?'), ',' order by rank) from public.nl_display_board(pg_temp.token())),
   '?,?,?,?,?,?,?,' || pg_temp.last_team(),

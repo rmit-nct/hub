@@ -39,9 +39,8 @@ each. A judge appears in the list only after signing in once.
 
 ![Five panels, each with a judge, a reason and a Save button](/images/neo-league/admin-panels.png)
 
-Finish this **before CP1 closes**. Changing a judge later is risky: read
-[A judge leaves or does not come](/neo-league/guide/incidents#a-judge-leaves-or-does-not-come)
-first.
+Finish this **before CP1 closes**. You can still replace a judge later: see
+[A judge leaves or does not come](/neo-league/guide/incidents#a-judge-leaves-or-does-not-come).
 
 ### Check the rubric
 
@@ -82,14 +81,15 @@ with 3 or more acceptances becomes a registered team.
 
 ## During the day
 
-Keep **Admin console** open. **At a glance** updates by itself. It warns you
+Keep **Admin console** open. It and **Hackathon Day** update by themselves
+within about 2 seconds; what you are typing stays. **At a glance** warns you
 when a judge has more than 8 submissions, and when a checkpoint has closed and
 some of its submissions have no judge.
 
-<Warning>
-  The **Hackathon Day** page does **not** update by itself. Reload it every time
-  before you read it or press a button.
-</Warning>
+It also warns you about emails. Pass both messages on to the project owner:
+
+- "No email can be sent: the email service key is missing."
+- "3 emails have been waiting since 09:12", after more than 10 minutes.
 
 ![Numbers of teams, check-ins and submissions, and the scores done by each judge](/images/neo-league/admin-dashboard.png)
 
@@ -100,7 +100,8 @@ only when the schedule has changed.
 
 ### After each checkpoint closes
 
-1. Reload **Hackathon Day**. **Judging** shows which judge has which team.
+1. On **Hackathon Day**, **Judging** shows which judge has which team, and who
+   gave each score.
 2. Look for **pending** in the Score column, and call judges who are behind.
    (**Scored / assigned** under At a glance counts all checkpoints together.)
 3. Look for **Flagged** submissions. If you agree with the judge, press
@@ -153,6 +154,11 @@ teams see no scores until the Reveal has finished. Admins still see the live
 board, marked "Live (display frozen)".
 
 ![The hallway display with the Leaderboard frozen banner](/images/neo-league/display-frozen.png)
+
+To move the Freeze or the Reveal, open **Leaderboard → Change times**. After the
+Freeze only the Reveal can still move.
+
+![The Freeze and Reveal times with Change times open](/images/neo-league/admin-times.png)
 
 ### 19:15 Lock the results
 

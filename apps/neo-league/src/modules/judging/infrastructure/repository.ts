@@ -82,15 +82,13 @@ export async function judgingOverview() {
 export async function setPanelJudge(
   panel: number,
   judgeId: string,
-  reason: string,
-  deleteScores: boolean
+  reason: string
 ): Promise<ActionResult<null>> {
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc('nl_admin_set_panel_judge', {
     p_panel_no: panel,
     p_judge_id: judgeId,
     p_reason: reason,
-    p_delete_scores: deleteScores,
   });
   if (error) return fail(error);
   return { ok: true, data: null };

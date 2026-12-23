@@ -14,7 +14,7 @@ import {
 import { getSettings } from '@/modules/identity';
 import { AdminPanels, AdminSplit, getAdminJudging } from '@/modules/judging';
 import { ScoreActions } from '@/modules/scoring';
-import { PageHeader } from '@/shared/ui';
+import { LiveRefresh, PageHeader } from '@/shared/ui';
 
 export const metadata: Metadata = { title: 'Hackathon Day' };
 
@@ -32,6 +32,8 @@ export default async function HackathonAdminPage() {
       <PageHeader
         title="Hackathon Day"
         description="Checkpoint times, judging and the rubric. Every change asks for a reason and is kept in the audit log."
+        // Opening times and new judges send no signal, so look every minute too.
+        aside={<LiveRefresh topics={['admin']} alsoEverySeconds={60} />}
       />
       <Section
         title="Checkpoints"
@@ -41,7 +43,7 @@ export default async function HackathonAdminPage() {
       </Section>
       <Section
         title="Judges and panels"
-        description="Five panels, one judge each. When a checkpoint closes, its teams are split evenly in team-number order; extra teams go to the lowest panels."
+        description="Five panels, one judge each. When a checkpoint closes, its teams are split evenly in team-number order; extra teams go to the lowest panels. Replacing a judge keeps the scores already given."
       >
         <AdminPanels panels={judging.panels} judges={judging.judges} />
       </Section>

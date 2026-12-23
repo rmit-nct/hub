@@ -86,6 +86,7 @@ export const NL_ERROR_MESSAGES = {
   NL_NOT_A_JUDGE: 'Only invited judges can do this.',
   NL_SCORES_EXIST:
     'This judge has already scored. Confirm that the score will be deleted.',
+  NL_SAME_PANEL: 'This submission is already on that panel.',
   NL_NOT_ASSIGNED: 'This submission is not assigned to you.',
   NL_SCORE_INVALID:
     'Give every sub-criterion a whole number from 0 to its maximum.',
@@ -97,6 +98,11 @@ export const NL_ERROR_MESSAGES = {
     '{detail} is taking submissions. Close it and finish its judging before locking the results.',
   NL_LOCK_UNSCORED:
     'Submissions without a score: {detail}. Reopen judging for the judge or use "Set score", then lock the results.',
+  NL_FREEZE_STARTED:
+    'The board is already frozen, so the Freeze time cannot move: it would show the live scores.',
+  NL_REVEAL_STARTED: 'The Reveal has started, so its time cannot change.',
+  NL_SCORED_BY_OTHER:
+    'The previous judge already scored this submission. Only an admin can change that score.',
   NL_NOT_LOCKED: 'Lock the results before starting the Reveal.',
   NL_CODE_INVALID: 'This code does not work. Ask an organiser for a new one.',
   NL_NOT_NO_SHOW:

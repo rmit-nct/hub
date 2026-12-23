@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hackathonDay, pdf, restore, signIn, sql } from './fixtures';
+import { account, hackathonDay, pdf, restore, signIn, sql } from './fixtures';
 
 // One Hackathon Day, in order: sign in, submit, score, see the board.
 test.describe.configure({ mode: 'serial' });
@@ -70,6 +70,123 @@ test('[R7.board.admin] admins and the hallway display see the team on the board'
   const display = await browser.newPage();
   await display.goto(`/display/${token}`);
   await expect(display.getByText('E2E Tigers').first()).toBeVisible();
+  await display.close();
+});
+
+/** The panel that scores E2E Tigers' CP1. */
+const tigersPanel = () =>
+  sql(`select a.panel_no from nl_judge_assignments a join nl_submissions s on s.id = a.submission_id
+         join nl_teams t on t.id = s.team_id where t.name = 'E2E Tigers' and s.checkpoint_key = 'cp1'`);
+
+test('[R8.admin.hackathon-live] the Hackathon Day page follows changes and keeps what the admin types', async ({
+  page,
+}) => {
+  await signIn(page, 'admin@e2e.test');
+  // Reached by a link, so the page is rendered in the browser.
+  await page.goto('/admin');
+  await page.locator('a[href="/admin/hackathon"]').first().click();
+  await expect(page.getByTestId('live-status')).toHaveText('Live');
+
+  await page.getByLabel('Reason for panel 1').fill('Half-typed reason');
+  const cp3 = page.getByTestId('checkpoint-cp3');
+  await cp3.getByText('Change times').click();
+  await cp3.locator('#cp3-opens').fill('2027-04-17T15:15:15');
+  const before = await cp3.locator('#cp3-closes').inputValue();
+  const from = tigersPanel();
+  const target = from === '3' ? '2' : '3';
+  const move = page.getByLabel('New panel for E2E Tigers').first();
+  await move.selectOption(target);
+
+  sql(`update nl_checkpoints set closes_at = closes_at + interval '7 minutes' where key = 'cp3';
+       update nl_scores set not_genuine = true, not_genuine_note = 'Copied slides'
+       where submission_id = (select s.id from nl_submissions s join nl_teams t on t.id = s.team_id
+                              where t.name = 'E2E Tigers' and s.checkpoint_key = 'cp1')`);
+  await expect(page.getByText('Flagged: Copied slides')).toBeVisible();
+  await expect(cp3.locator('#cp3-closes')).not.toHaveValue(before);
+  await expect(cp3.locator('#cp3-opens')).toHaveValue('2027-04-17T15:15:15');
+  await expect(page.getByLabel('Reason for panel 1')).toHaveValue(
+    'Half-typed reason'
+  );
+  await expect(cp3.locator('#cp3-opens')).toBeVisible();
+
+  // Another admin makes the same move first: the choice must not jump.
+  sql(`update nl_judge_assignments set panel_no = ${target} where submission_id =
+         (select s.id from nl_submissions s join nl_teams t on t.id = s.team_id
+          where t.name = 'E2E Tigers' and s.checkpoint_key = 'cp1')`);
+  await expect(
+    page.locator('tr', { hasText: 'E2E Tigers' }).locator('td').first()
+  ).toContainText(`judge${target}@e2e.test`);
+  await expect(move).toHaveValue(target);
+  sql(`update nl_judge_assignments set panel_no = ${from} where submission_id =
+         (select s.id from nl_submissions s join nl_teams t on t.id = s.team_id
+          where t.name = 'E2E Tigers' and s.checkpoint_key = 'cp1')`);
+});
+
+test('[R5.judge.replace] an admin replaces a judge and the score stays', async ({
+  page,
+  browser,
+}) => {
+  const panel = tigersPanel();
+  const spare = await account('judge6@e2e.test');
+  sql(`insert into nl_staff (user_id, role) values ('${spare}', 'judge');
+       insert into nl_staff_invites (email, role, claimed_by, claimed_at)
+         values ('judge6@e2e.test', 'judge', '${spare}', now())`);
+  await signIn(page, 'admin@e2e.test');
+  await page.goto('/admin/hackathon');
+  await page.locator(`#panel-${panel}`).selectOption('judge6@e2e.test');
+  await page.getByLabel(`Reason for panel ${panel}`).fill('Judge went home');
+  const card = page.locator('li', { has: page.locator(`#panel-${panel}`) });
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByText('Panel saved.')).toBeVisible();
+  await expect(card.locator('p').first()).toHaveText('judge6@e2e.test');
+  await expect(page.getByText(`by judge${panel}@e2e.test`)).toBeVisible();
+
+  const judge = await browser.newPage();
+  await signIn(judge, 'judge6@e2e.test');
+  await judge.goto('/judge?show=all');
+  await expect(judge.getByText('Scored by the previous judge')).toBeVisible();
+  await judge.locator('a[href^="/judge/"]').first().click();
+  await expect(judge.getByText('only an admin can change it')).toBeVisible();
+  await expect(judge.getByRole('button', { name: /^Save/ })).toHaveCount(0);
+  await judge.close();
+});
+
+test('[R7.board.change-times] an admin moves the Freeze and Reveal, and the open display follows', async ({
+  page,
+  browser,
+}) => {
+  const display = await browser.newPage();
+  await display.goto(
+    `/display/${sql('select token from nl_display_tokens limit 1')}`
+  );
+  await signIn(page, 'admin@e2e.test');
+  await page.goto('/admin/leaderboard');
+  const controls = page.getByTestId('board-controls');
+  await controls.getByText('Change times').click();
+
+  await controls.getByLabel('Freeze (Vietnam time)').fill('2027-04-17T18:30');
+  await controls.getByLabel('Reveal (Vietnam time)').fill('2027-04-17T18:10');
+  await controls.getByLabel('Reason (audit log)').fill('Judging runs late');
+  await controls.getByRole('button', { name: 'Save times' }).click();
+  await expect(
+    controls.getByText('The Reveal must be in the future and after the Freeze.')
+  ).toBeVisible();
+
+  await controls.getByLabel('Reveal (Vietnam time)').fill('2027-04-17T20:15');
+  await controls.getByRole('button', { name: 'Save times' }).click();
+  await expect(controls.getByText('Saved. Every screen')).toBeVisible();
+  await expect(controls).toContainText('Freeze 18:30');
+  await expect(controls).toContainText('Reveal 20:15');
+
+  // Frozen: the display, left open, follows; only the Reveal can still move.
+  sql(`update nl_event_settings set freeze_at = now() - interval '1 second' where id = 1;
+       select nl_freeze_tick();`);
+  await expect(display.getByText(/frozen/i).first()).toBeVisible();
+  await expect(controls.getByLabel('Freeze (Vietnam time)')).toHaveCount(0);
+  await controls.getByLabel('Reveal (Vietnam time)').fill('2027-04-17T21:00');
+  await controls.getByLabel('Reason (audit log)').fill('Later still');
+  await controls.getByRole('button', { name: 'Save times' }).click();
+  await expect(controls).toContainText('Reveal 21:00');
   await display.close();
 });
 

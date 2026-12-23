@@ -162,6 +162,11 @@ await part(section(admin, 'Judges and panels'), 'admin-panels');
 await part(section(admin, 'CP1'), 'admin-judging');
 
 // The evening
+await admin.goto('/admin/leaderboard');
+await admin.getByText('Change times').click();
+await sees(admin, 'The Reveal time only drives the countdown');
+await part(admin.getByTestId('board-controls'), 'admin-times');
+await admin.goto('/admin/hackathon');
 stage('freeze');
 await sees(display, /Leaderboard frozen/);
 await shot(display, 'display-frozen');

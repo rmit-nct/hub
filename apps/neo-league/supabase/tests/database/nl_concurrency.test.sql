@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(27);
+select plan(29);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 create temp table saved_checkpoints as select * from public.nl_checkpoints;
@@ -360,6 +360,32 @@ select pg_temp.remote('setup', $s$
   set session_replication_role = origin;
   delete from public.nl_sign_in_tries where email_hash = encode(extensions.digest('conc-limit@test.local', 'sha256'), 'hex');
 $s$);
+
+-- ------------------------------------------------ R7.board.change-times: the Freeze arrives while it is being moved
+-- A freeze snapshot left while the Freeze is still ahead is stale.
+select pg_temp.remote('setup', 'delete from public.nl_board_snapshots where now() < (select freeze_at from public.nl_event_settings)');
+create temp table frozen_before as select 1 from public.nl_board_snapshots where kind = 'freeze';
+select pg_temp.remote('setup', $s$ update public.nl_event_settings set freeze_at = clock_timestamp() + interval '1 second' where id = 1; $s$);
+select pg_temp.remote('a', $s$ begin; update public.nl_event_settings set freeze_at = clock_timestamp() + interval '1 hour' where id = 1; $s$);
+select pg_sleep(1.2);
+select extensions.dblink_send_query('b', 'select public.nl_freeze_tick()::int');
+select pg_sleep(0.2);
+select pg_temp.remote('a', 'commit;');
+select is((select r from extensions.dblink_get_result('b') as t(r int)), 0,
+  '[R7.board.change-times] the old Freeze time passes while an admin moves it: nothing is frozen too early');
+select count(*) from extensions.dblink_get_result('b') as t(r int);
+select pg_temp.remote('setup', format('update public.nl_event_settings set freeze_at = %L where id = 1', (select freeze_at from saved_settings)));
+select pg_temp.remote('setup', 'delete from public.nl_board_snapshots where kind = ''freeze''') where not exists (select 1 from frozen_before);
+
+-- ------------------------------------------------ R7.board.change-times: the Reveal starts while its time is being moved
+-- Neither session commits its change.
+select pg_temp.remote('a', $s$ begin; update public.nl_reveal_state set started_at = now() where id = 1; $s$);
+select pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('u')) || ' begin; set local lock_timeout = ''300ms'';');
+select extensions.dblink_send_query('b', $s$ select 1 from public.nl_admin_update_settings('{"reveal_at":"2027-04-17T21:00:00+07:00"}', 'race') x $s$);
+select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
+  '[R7.board.change-times] a new Reveal time waits for a Reveal that is starting at the same moment');
+select pg_temp.remote('b', 'rollback; reset role;');
+select pg_temp.remote('a', 'rollback;');
 
 -- Cleanup of committed data (audit rows need the append-only trigger off).
 select pg_temp.remote('setup', $s$

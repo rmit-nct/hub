@@ -4,7 +4,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(45);
+select plan(60);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -172,6 +172,65 @@ select is(public.nl_can_read_submission_file(pg_temp.nl_team_id('T27') || '/cp3/
   '[R5.judge.viewer] the judge opens only the files of the team''s last submission, not earlier versions');
 select is(public.nl_can_read_submission_file(pg_temp.nl_team_id('T27') || '/cp3/f2.pdf'), true,
   '[R5.judge.viewer] the last submission''s file opens');
+
+-- ------------------------------------------------ R5.judge.replace
+select pg_temp.nl_as_postgres();
+update public.nl_checkpoints set judging_closed_at = null,
+  opens_at = now() - interval '30 days' + (case key when 'cp1' then 0 when 'cp2' then 2 else 4 end) * interval '1 hour',
+  closes_at = now() - interval '30 days' + (case key when 'cp1' then 1 when 'cp2' then 3 else 5 end) * interval '1 hour';
+delete from public.nl_scores;
+create temp table panel3 as
+  select a.submission_id, s.checkpoint_key::text as key, row_number() over (partition by s.checkpoint_key order by s.id) as n
+  from public.nl_judge_assignments a join public.nl_submissions s on s.id = a.submission_id where a.panel_no = 3;
+grant select on panel3 to public;
+create or replace function pg_temp.p3(p_key text, p_n int) returns uuid language sql security definer as $$
+  select submission_id from panel3 where key = p_key and n = p_n $$;
+insert into public.nl_scores (submission_id, judge_id, points, total)
+  values (pg_temp.p3('cp1', 1), pg_temp.nl_judge(3), pg_temp.points('cp1', array[1, 1, 1]), 3),
+         (pg_temp.p3('cp2', 1), pg_temp.nl_judge(3), pg_temp.points('cp2', array[1, 1, 1]), 3);
+update public.nl_checkpoints set judging_closed_at = now() where key = 'cp1';
+create temp table queue_mark as select coalesce(max(id), 0) as last_id from public.nl_live_ticks;
+create temp table old_panel6 as select judge_id from public.nl_judge_panels where judge_id = pg_temp.judge6();
+select is((select count(*)::int from old_panel6), 0, '[R5.judge.replace] the spare judge has no panel yet');
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.nl_err(format('select public.nl_admin_set_panel_judge(3, %L, %L)', pg_temp.judge6(), 'judge 3 went home')), 'ok',
+  '[R5.judge.replace] a judge who has scored can be replaced');
+select pg_temp.nl_as_postgres();
+select ok((select count(*) > 0 from public.nl_live_ticks where topic = 'queue' and id > (select last_id from queue_mark)),
+  '[R5.judge.replace] both judges'' open lists are told to reload');
+select pg_temp.nl_as(pg_temp.admin());
+select is((select sum(total)::int from public.nl_scores where judge_id = pg_temp.nl_judge(3)), 6,
+  '[R5.judge.replace] the scores already given stay, also in a checkpoint whose judging is closed');
+select is((select count(*)::int from public.nl_audit_log where action = 'panel.set_judge' and reason = 'judge 3 went home'), 1,
+  '[R5.judge.replace] the change is audited');
+select is((select scored_by from public.nl_admin_judging_overview() where submission_id = pg_temp.p3('cp2', 1)), 'judge3@gmail.com',
+  '[R5.judge.replace] admins see who gave each score');
+select pg_temp.nl_as(pg_temp.judge6());
+select is((select string_agg(distinct scored_by_other::text || ':' || coalesce(total::text, '-'), ',') from public.nl_judge_queue()
+           where submission_id in (pg_temp.p3('cp1', 1), pg_temp.p3('cp2', 1))), 'true:-',
+  '[R5.judge.replace] the new judge sees them as scored by the previous judge, without the points');
+select ok((select points is null and total is null and scored_by_other from public.nl_judge_submission(pg_temp.p3('cp2', 1))),
+  '[R5.judge.replace] opening one does not show the previous judge''s points either');
+select is(pg_temp.nl_err(format('select public.nl_save_score(%L, %L)', pg_temp.p3('cp2', 1), pg_temp.points('cp2', array[2, 2, 2]))), 'NL_SCORED_BY_OTHER',
+  '[R5.judge.replace] the new judge cannot change a score of the previous judge');
+select is(pg_temp.nl_err(format('select public.nl_save_score(%L, %L)', pg_temp.p3('cp2', 2), pg_temp.points('cp2', array[2, 2, 2]))), 'ok',
+  '[R5.judge.replace] the new judge scores the rest');
+select pg_temp.nl_as(pg_temp.nl_judge(3));
+select is(pg_temp.nl_err(format('select * from public.nl_judge_submission(%L)', pg_temp.p3('cp2', 1))), 'NL_NOT_ASSIGNED',
+  '[R5.judge.replace] the replaced judge can no longer open a submission');
+select is(pg_temp.nl_err(format('select public.nl_save_score(%L, %L)', pg_temp.p3('cp2', 1), pg_temp.points('cp2', array[2, 2, 2]))), 'NL_NOT_ASSIGNED',
+  '[R5.judge.replace] nor score it');
+select pg_temp.nl_as(pg_temp.admin());
+select is(pg_temp.nl_err(format('select public.nl_admin_override_score(%L, 5, %L)', pg_temp.p3('cp2', 1), 'checked again')), 'ok',
+  '[R5.judge.replace] an admin can still set that score');
+select is(pg_temp.nl_err(format('select public.nl_admin_move_submission(%L, 3, %L, true)', pg_temp.p3('cp2', 1), 'same panel'))
+    || (select ' ' || count(*) from public.nl_scores where submission_id = pg_temp.p3('cp2', 1)), 'NL_SAME_PANEL 1',
+  '[R5.judge.reassign] moving a submission to the panel it is on is refused and keeps its score');
+select pg_temp.nl_as_postgres();
+delete from public.nl_scores where submission_id = pg_temp.p3('cp2', 1);
+select pg_temp.nl_as(pg_temp.judge6());
+select is(pg_temp.nl_err(format('select public.nl_save_score(%L, %L)', pg_temp.p3('cp2', 1), pg_temp.points('cp2', array[2, 2, 2]))), 'ok',
+  '[R5.judge.replace] once the old score is gone (the team submitted again), the current judge scores it');
 
 select * from finish();
 rollback;

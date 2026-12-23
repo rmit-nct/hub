@@ -1,8 +1,14 @@
+import { Input } from '@ncthub/ui/input';
+import { Label } from '@ncthub/ui/label';
 import { Countdown, FinalLockButton } from '@/modules/event-control';
 import { formatScore, ordinal } from '@/modules/scoring';
 import { formatEventClock } from '@/shared/clock';
-import { ActionForm, CopyButton, Notice } from '@/shared/ui';
-import { revealNextAction, rotateDisplayAction } from '../application/actions';
+import { ActionForm, CopyButton, Notice, TimeInput } from '@/shared/ui';
+import {
+  changeTimesAction,
+  revealNextAction,
+  rotateDisplayAction,
+} from '../application/actions';
 import type {
   BoardRow,
   DisplayRow,
@@ -183,6 +189,50 @@ const PHASE_TEXT = {
   final: 'Reveal finished: everyone sees the final ranking.',
 } as const;
 
+/** R7.board.change-times: both times before the Freeze, then only the Reveal. */
+function ChangeTimes({ state }: { state: BoardState }) {
+  return (
+    <details className="rounded-lg border px-4 py-3 text-sm">
+      <summary className="cursor-pointer font-medium">Change times</summary>
+      <ActionForm
+        action={changeTimesAction}
+        submitLabel="Save times"
+        size="sm"
+        className="mt-3 flex flex-col gap-3"
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {state.frozen ? (
+            <p className="text-muted-foreground">
+              The board is frozen, so only the Reveal time can change.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="freeze-at">Freeze (Vietnam time)</Label>
+              <TimeInput
+                id="freeze-at"
+                name="freezeAt"
+                value={state.freeze_at}
+              />
+            </div>
+          )}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="reveal-at">Reveal (Vietnam time)</Label>
+            <TimeInput id="reveal-at" name="revealAt" value={state.reveal_at} />
+          </div>
+        </div>
+        <p className="text-muted-foreground">
+          The Reveal time only drives the countdown: you still start the Reveal
+          by hand.
+        </p>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="times-reason">Reason (audit log)</Label>
+          <Input id="times-reason" name="reason" required />
+        </div>
+      </ActionForm>
+    </details>
+  );
+}
+
 /** R7.board.freeze/reveal, R8.control.final-lock: the end-of-day controls and the feed. */
 export function BoardControls({
   state,
@@ -219,6 +269,7 @@ export function BoardControls({
             </p>
           </ActionForm>
         ) : null}
+        {state.reveal_started ? null : <ChangeTimes state={state} />}
       </section>
       <section className="flex flex-col gap-2 rounded-xl border bg-card p-5 shadow-sm">
         <h3 className="font-semibold text-sm">Latest events</h3>
