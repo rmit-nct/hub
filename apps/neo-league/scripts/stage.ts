@@ -92,6 +92,8 @@ async function people(): Promise<void> {
   for (const [i, who] of JUDGES.entries()) {
     const id = await account(`${who}${DOMAIN}`);
     sql(`insert into nl_staff (user_id, role) values ('${id}', 'judge');
+         insert into nl_staff_invites (email, role, claimed_at, claimed_by)
+           values ('${who}${DOMAIN}', 'judge', now(), '${id}');
          update nl_judge_panels set judge_id = '${id}' where panel_no = ${i + 1}`);
   }
   const staff = await account(`staff${DOMAIN}`);

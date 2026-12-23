@@ -109,3 +109,19 @@ test('[R3.checkin.one-time-code] an admin issues a one-time code and the partici
     again.getByText('This code does not work. Ask an organiser for a new one.')
   ).toBeVisible();
 });
+
+test('[R4.control.status-banner] a page left open follows every checkpoint change', async ({
+  page,
+}) => {
+  await signIn(page, 'captain@e2e.test');
+  // CP1 closes in 8 seconds and CP2 in 16; nobody reloads the page.
+  sql(`update nl_checkpoints set opens_at = opens_at + interval '10 years', closes_at = closes_at + interval '10 years';
+       update nl_checkpoints set
+         opens_at = now() + (case key when 'cp1' then -60 when 'cp2' then 8 else 16 end) * interval '1 second',
+         closes_at = now() + (case key when 'cp1' then 8 when 'cp2' then 16 else 3600 end) * interval '1 second'`);
+  await page.goto('/submissions');
+  const banner = page.getByTestId('status-banner');
+  await expect(banner).toContainText('CP1');
+  await expect(banner).toContainText('CP2', { timeout: 15_000 });
+  await expect(banner).toContainText('CP3', { timeout: 15_000 });
+});

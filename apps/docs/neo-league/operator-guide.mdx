@@ -1,7 +1,7 @@
 ---
-title: 'Operator guide'
-description: 'One-off tasks for the NEO League project owner'
-updated: '2026-12-19'
+title: 'Project owner tasks'
+description: 'Setup and database tasks that only the NEO League project owner can do'
+updated: '2026-12-23'
 ---
 
 ## Create the first admin (R1.staff.first-admin)
@@ -23,16 +23,92 @@ where email = lower('their.name@gmail.com') and email_confirmed_at is not null;
 
 Staff cannot also be participants: do this only for organisers.
 
+## Remove a staff member
+
+The site has no button for this. In the SQL Editor (role: `admin`, `judge` or
+`checkin`):
+
+```sql
+delete from public.nl_staff s using auth.users u
+where u.id = s.user_id and u.email = lower('their.name@gmail.com') and s.role = 'judge';
+```
+
+A judge stays on their panel after this. Put another judge on it first, and
+read [A judge leaves](/neo-league/guide/incidents#a-judge-leaves-or-does-not-come)
+if they have already scored.
+
+## Reminder emails
+
+The team emails (withdrawal and check-in reminders, team withdrawn or
+dissolved) are sent by the **database**, not by the website. They need the
+Resend key in Supabase Vault, in addition to the SMTP settings below. Without
+it nothing is sent and **no error appears** on the Admin console.
+
+Add it once in Supabase → Integrations → Vault as a secret named
+`resend_api_key`. Check it, and look for emails that are stuck:
+
+```sql
+select exists (select 1 from vault.secrets where name = 'resend_api_key') as key_is_set;
+select template, count(*) from public.nl_email_outbox where sent_at is null group by 1;
+```
+
+The first answer must be `true`. The second must be empty a few minutes after
+a reminder.
+
+## Change the Freeze and Reveal times
+
+The site shows these times on **Leaderboard** but cannot change them. Times are
+Vietnam time (`+07`), and the Reveal must be later than the Freeze. Run the
+block as a whole; it keeps the checks and the audit log.
+
+**Before the Freeze (17:30)**, both can move:
+
+```sql
+begin;
+select set_config('request.jwt.claims', json_build_object('sub',
+  (select user_id from public.nl_staff where role = 'admin' order by granted_at limit 1))::text, true);
+select freeze_at, reveal_at from public.nl_admin_update_settings(
+  '{"freeze_at": "2027-04-17T18:00:00+07:00", "reveal_at": "2027-04-17T20:10:00+07:00"}',
+  'The day runs 30 minutes late');
+commit;
+```
+
+**After the Freeze**, run the same block with `reveal_at` only:
+`'{"reveal_at": "2027-04-17T20:10:00+07:00"}'`. Never change `freeze_at` then:
+the display and the teams would see the live scores until the new time.
+
+After the Final Lock both are fixed. An admin can still start the Reveal at any
+moment.
+
+## Undo the Final Lock
+
+Only before the Reveal, and only when the organisers agree. Judging is still
+closed afterwards: an admin uses **Set score**, or **Reopen judging** for the
+judge and then **Close judging**. Then lock again.
+
+```sql
+update public.nl_reveal_state set step = 0, started_at = null, finished_at = null where id = 1;
+update public.nl_event_settings set final_locked_at = null where id = 1;
+```
+
+This is not in the audit log, so write down when and why. A second lock saves a
+second snapshot and keeps the first.
+
 ## Scheduled jobs
 
-Two `pg_cron` jobs run every minute and do nothing until their time:
+`pg_cron` runs these by itself (Supabase → Integrations → Cron). All are safe
+to run again.
 
-| Job | Function | When it acts |
+| Job | How often | What it does |
 |---|---|---|
-| `nl-close-registration` | `nl_close_registration()` | once, after `registration_closes_at` (4 Apr 23:59:59): auto-registers forming teams of 3–4 while slots remain, the rest become not participating |
-| `nl-matching-tick` | `nl_matching_tick()` | builds the matching draft at `match_draft_at` (5 Apr 00:00); finalises after `match_accept_until_at` (7 Apr 23:59:59) |
-
-Both are safe to run again. Admins can rebuild the draft from the Admin console.
+| `nl-close-registration` | every minute | once, after 4 Apr 23:59:59: registers forming teams of 3–4 while slots remain; the rest become not participating |
+| `nl-matching-tick` | every minute | builds the matching draft on 5 Apr 00:00; creates the teams after 7 Apr 23:59:59 |
+| `nl-assign-judging` | 5 seconds | gives the submissions of a closed checkpoint to the panels |
+| `nl-board-tick` | 5 seconds | the Freeze and the movement arrows |
+| `nl-export-snapshots` | every minute | saves a snapshot after each checkpoint and after the lock |
+| `nl-email-reminders` | every minute | queues the emails of 11 Apr 09:00 and 16 Apr 18:00 |
+| `nl-email-send` | every second | sends one waiting email through Resend |
+| `nl-live-ticks-cleanup`, `nl-sign-in-tries-cleanup` | every minute | delete old technical rows |
 
 ## University list (D9)
 
@@ -71,10 +147,9 @@ dashboard; local development reads them from `supabase/config.toml`.
 5. **Authentication → Rate Limits**: emails per hour at least 300 for the
    opening day (22 Feb); when it is reached, new people still see "Check your
    inbox" but get no email until they press "Resend email" later. Raise
-   *sign-ups and sign-ins* and *token verifications* to at least 300 per 5
-   minutes, and *token refreshes* to at least 1500 per 5 minutes: the app calls
-   Supabase from its server, so Supabase may count every participant as one
-   address. Check on opening day that email sign-in and "Continue" on an
+   *sign-ups and sign-ins* and *token verifications* to 600 per 5 minutes, and
+   *token refreshes* to 1800 per 5 minutes: the app calls Supabase from its
+   server, so Supabase counts every participant as one address. Check on opening day that email sign-in and "Continue" on an
    emailed link still work after a burst.
 
 Emailed links open a page with a "Continue" button; only that press uses the

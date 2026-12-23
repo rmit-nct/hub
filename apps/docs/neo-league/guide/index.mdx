@@ -1,0 +1,85 @@
+---
+title: 'Hackathon Day: plan and roles'
+description: 'Who does what, the timeline of 17 April 2027 and the checks before it'
+updated: '2026-12-23'
+---
+
+Hackathon Day is **Saturday 17 April 2027**. All times are Vietnam time, and
+the platform always uses the server's clock, not the clock on your device.
+
+| If you are… | Read | You work on |
+|---|---|---|
+| Check-in staff | [Check-in desk](/neo-league/guide/checkin) | Your phone |
+| A judge | [Judges](/neo-league/guide/judge) | Phone or laptop |
+| An admin | [Admins](/neo-league/guide/admin) and [When something goes wrong](/neo-league/guide/incidents) | Laptop |
+| The project owner | All of the above and [Project owner tasks](/neo-league/operator-guide) | Laptop, with access to Supabase |
+
+## People needed
+
+| Role | How many | Notes |
+|---|---|---|
+| Lead admin | 1 | The only person who presses buttons on **Hackathon Day** and **Leaderboard** |
+| Second admin | 1 | Watches the dashboard, answers teams, takes over if the lead's laptop fails |
+| Check-in staff | 2 or more | One phone each |
+| Judges | 5, plus 1 spare | One per panel. Invite the spare too, but leave them off the panels |
+| Project owner | 1, reachable by phone all day | Some fixes need the database |
+
+## Timeline
+
+The system does the steps marked **auto**. Everything else needs a person.
+
+| Time | What happens | Who |
+|---|---|---|
+| 07:30 | [Morning checks](/neo-league/guide/admin#morning-checks) | Lead admin |
+| 08:00 – 09:00 | Check-in. The desk stays open all day for late arrivals | Check-in staff |
+| 09:20 | The Challenge Question is released (not on the platform) | Host |
+| 09:30 | CP1 opens | **auto** |
+| 12:00 | CP1 closes, CP2 opens, CP1 submissions go to the judges | **auto** |
+| 12:00 – 12:30 | Score CP1 | Judges |
+| after scoring | Close judging for CP1 | Lead admin |
+| 15:30 | CP2 closes, CP3 opens, CP2 submissions go to the judges | **auto** |
+| 15:30 – 16:00 | Score CP2 | Judges |
+| after scoring | Close judging for CP2 | Lead admin |
+| 17:30 | Freeze: the hallway display stops changing and teams no longer see scores | **auto** |
+| 18:00 | CP3 closes, CP3 submissions go to the judges | **auto** |
+| 18:00 – 19:15 | Demos at the teams' tables, score CP3 | Judges |
+| 19:15 – 19:40 | Close judging for CP3, check the board, lock the results | Lead admin |
+| 19:40 | The Reveal. It starts only when an admin presses the button | Lead admin |
+| after the Reveal | Download the final exports | Second admin |
+| 18 April | Mark no-show teams | Any admin |
+
+## Before the day
+
+| When | Task | Who |
+|---|---|---|
+| By 9 April | [Invite](/neo-league/guide/admin#invite-staff) judges, the spare judge and check-in staff, and tell them yourself: the platform does **not** email an invitation | Lead admin |
+| By 9 April | Each person signs in once, so their invitation becomes **Claimed** | Everyone |
+| By 9 April | Put one judge on each of the five panels | Lead admin |
+| By 9 April | Check the rubric of each checkpoint. It cannot change after the first score | Lead admin |
+| By 9 April | Set the **Check-in place** under Event settings; the reminder email uses it | Lead admin |
+| By 9 April | [Check that emails really go out](/neo-league/operator-guide#reminder-emails) | Project owner |
+| By 9 April | Open the hallway display on the real screen and make [every team fit](/neo-league/guide/admin#hallway-display) | Lead admin |
+| 11 April, 09:00 | Teams get an email about the withdrawal deadline | **auto** |
+| 12 April, 23:59 | Last moment to withdraw or reinstate a team | Captains, admins |
+| 13 April | Personal QR codes appear on the team pages. Send the guest list to RMIT Security | **auto**, lead admin |
+| 14 – 15 April | [Dry run](#dry-run) at RMIT, on RMIT Wi-Fi, with every phone and laptop used on the day | Everyone |
+| 16 April, 18:00 | Teams get the check-in reminder email | **auto** |
+
+After each reminder, look at **Failed emails** on the Admin console and press
+the **Retry** button if there are any. An empty list is not proof that emails
+were sent, so also ask one participant whether theirs arrived.
+
+## Dry run
+
+The live site refuses check-in, one-time codes and submissions before 17 April,
+so only part of the day can be tried on it:
+
+- everyone signs in on the device they will use, on RMIT Wi-Fi;
+- check-in staff scan a real QR code and see the right person (without pressing
+  **Check in**);
+- the hallway display opens on the real screen.
+
+A full rehearsal with submissions, scores and the Reveal needs a **separate
+test copy** of the site. Do not enter test teams or scores on the live site:
+there is no button to remove them. The project owner prepares the copy before
+14 April.

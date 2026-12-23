@@ -94,7 +94,17 @@
       "group": "NEO League",
       "pages": [
         "neo-league/index",
-        "neo-league/operator-guide",
+        {
+          "group": "Operator guide",
+          "pages": [
+            "neo-league/guide/index",
+            "neo-league/guide/checkin",
+            "neo-league/guide/judge",
+            "neo-league/guide/admin",
+            "neo-league/guide/incidents",
+            "neo-league/operator-guide"
+          ]
+        },
         {
           "group": "Spec",
           "pages": [
