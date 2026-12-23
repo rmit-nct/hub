@@ -21,7 +21,8 @@ fingerprint() {
     git ls-files -z --others --exclude-standard -- "${inputs[@]}" |
       xargs -0r sha256sum
     # Ignored by git, but read by the gates: installed packages, route types.
-    stat -c '%n %Y' node_modules apps/neo-league/node_modules 2>/dev/null
+    find -L node_modules apps/neo-league/node_modules -mindepth 2 -maxdepth 3 \
+      -name package.json -printf '%p %i %T@\n' 2>/dev/null | sort
     find apps/neo-league/.next -path '*/types/*' -name '*.ts' -print0 2>/dev/null |
       sort -z | xargs -0r sha256sum
   } | sha256sum
