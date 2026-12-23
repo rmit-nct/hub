@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(28);
+select plan(29);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 create temp table saved_checkpoints as select * from public.nl_checkpoints;
@@ -374,6 +374,16 @@ select is((select r from extensions.dblink_get_result('b') as t(r int)), 0,
 select count(*) from extensions.dblink_get_result('b') as t(r int);
 select pg_temp.remote('setup', format('update public.nl_event_settings set freeze_at = %L where id = 1', (select freeze_at from saved_settings)));
 select pg_temp.remote('setup', 'delete from public.nl_board_snapshots where kind = ''freeze''') where not exists (select 1 from frozen_before);
+
+-- ------------------------------------------------ R7.board.change-times: the Reveal starts while its time is being moved
+-- Neither session commits its change.
+select pg_temp.remote('a', $s$ begin; update public.nl_reveal_state set started_at = now() where id = 1; $s$);
+select pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('u')) || ' begin; set local lock_timeout = ''300ms'';');
+select extensions.dblink_send_query('b', $s$ select 1 from public.nl_admin_update_settings('{"reveal_at":"2027-04-17T21:00:00+07:00"}', 'race') x $s$);
+select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
+  '[R7.board.change-times] a new Reveal time waits for a Reveal that is starting at the same moment');
+select pg_temp.remote('b', 'rollback; reset role;');
+select pg_temp.remote('a', 'rollback;');
 
 -- Cleanup of committed data (audit rows need the append-only trigger off).
 select pg_temp.remote('setup', $s$

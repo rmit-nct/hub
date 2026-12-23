@@ -39,6 +39,8 @@ const selectClass =
  * R5.judge.panels + R5.judge.replace: one judge per panel, with a reason. The
  * current judge is text and the select always starts empty, so a live update
  * (R8.admin.hackathon-live) neither changes a choice nor shows an old judge.
+ * The current one stays in the list: removing a chosen option would make the
+ * browser jump to another one.
  */
 export function AdminPanels({
   panels,
@@ -87,13 +89,12 @@ export function AdminPanels({
                   <option value="" disabled>
                     {p.judge_id ? 'Replace with…' : 'Choose a judge'}
                   </option>
-                  {judges
-                    .filter((j) => j.id !== p.judge_id)
-                    .map((j) => (
-                      <option key={j.id} value={j.id}>
-                        {j.email}
-                      </option>
-                    ))}
+                  {judges.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.email}
+                      {j.id === p.judge_id ? ' (current)' : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
               <Input
@@ -240,13 +241,12 @@ export function AdminSplit({
                               <option value="" disabled>
                                 Panel…
                               </option>
-                              {[1, 2, 3, 4, 5]
-                                .filter((n) => n !== r.panel_no)
-                                .map((n) => (
-                                  <option key={n} value={n}>
-                                    Panel {n}
-                                  </option>
-                                ))}
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <option key={n} value={n}>
+                                  Panel {n}
+                                  {n === r.panel_no ? ' (current)' : ''}
+                                </option>
+                              ))}
                             </select>
                             {r.judge_total !== null ? (
                               <label className="flex items-center gap-1 text-xs">

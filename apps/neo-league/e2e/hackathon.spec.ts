@@ -92,6 +92,10 @@ test('[R8.admin.hackathon-live] the Hackathon Day page follows changes and keeps
   await cp3.getByText('Change times').click();
   await cp3.locator('#cp3-opens').fill('2027-04-17T15:15:15');
   const before = await cp3.locator('#cp3-closes').inputValue();
+  const from = tigersPanel();
+  const target = from === '3' ? '2' : '3';
+  const move = page.getByLabel('New panel for E2E Tigers').first();
+  await move.selectOption(target);
 
   sql(`update nl_checkpoints set closes_at = closes_at + interval '7 minutes' where key = 'cp3';
        update nl_scores set not_genuine = true, not_genuine_note = 'Copied slides'
@@ -104,6 +108,18 @@ test('[R8.admin.hackathon-live] the Hackathon Day page follows changes and keeps
     'Half-typed reason'
   );
   await expect(cp3.locator('#cp3-opens')).toBeVisible();
+
+  // Another admin makes the same move first: the choice must not jump.
+  sql(`update nl_judge_assignments set panel_no = ${target} where submission_id =
+         (select s.id from nl_submissions s join nl_teams t on t.id = s.team_id
+          where t.name = 'E2E Tigers' and s.checkpoint_key = 'cp1')`);
+  await expect(
+    page.locator('tr', { hasText: 'E2E Tigers' }).locator('td').first()
+  ).toContainText(`judge${target}@e2e.test`);
+  await expect(move).toHaveValue(target);
+  sql(
+    `update nl_judge_assignments set panel_no = ${from} where panel_no = ${target}`
+  );
 });
 
 test('[R5.judge.replace] an admin replaces a judge and the score stays', async ({

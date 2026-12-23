@@ -4,7 +4,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(58);
+select plan(59);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -189,11 +189,16 @@ insert into public.nl_scores (submission_id, judge_id, points, total)
   values (pg_temp.p3('cp1', 1), pg_temp.nl_judge(3), pg_temp.points('cp1', array[1, 1, 1]), 3),
          (pg_temp.p3('cp2', 1), pg_temp.nl_judge(3), pg_temp.points('cp2', array[1, 1, 1]), 3);
 update public.nl_checkpoints set judging_closed_at = now() where key = 'cp1';
+create temp table queue_mark as select coalesce(max(id), 0) as last_id from public.nl_live_ticks;
 create temp table old_panel6 as select judge_id from public.nl_judge_panels where judge_id = pg_temp.judge6();
 select is((select count(*)::int from old_panel6), 0, '[R5.judge.replace] the spare judge has no panel yet');
 select pg_temp.nl_as(pg_temp.admin());
 select is(pg_temp.nl_err(format('select public.nl_admin_set_panel_judge(3, %L, %L)', pg_temp.judge6(), 'judge 3 went home')), 'ok',
   '[R5.judge.replace] a judge who has scored can be replaced');
+select pg_temp.nl_as_postgres();
+select ok((select count(*) > 0 from public.nl_live_ticks where topic = 'queue' and id > (select last_id from queue_mark)),
+  '[R5.judge.replace] both judges'' open lists are told to reload');
+select pg_temp.nl_as(pg_temp.admin());
 select is((select sum(total)::int from public.nl_scores where judge_id = pg_temp.nl_judge(3)), 6,
   '[R5.judge.replace] the scores already given stay, also in a checkpoint whose judging is closed');
 select is((select count(*)::int from public.nl_audit_log where action = 'panel.set_judge' and reason = 'judge 3 went home'), 1,

@@ -311,6 +311,27 @@ grant execute on function
   to authenticated;
 
 -- ------------------------------------------------ R9.notify.stuck-alert
+-- A retried email waits from the retry, not from when it was first queued.
+alter table public.nl_email_outbox add column retried_at timestamptz;
+
+create or replace function public.nl_admin_retry_emails()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+declare
+  v_admin uuid := public.nl_require_admin();
+  v_n int;
+begin
+  update public.nl_email_outbox set attempts = 0, error = null, failed_at = null, retried_at = now()
+    where sent_at is null and failed_at is not null and request_id is null;
+  get diagnostics v_n = row_count;
+  perform public.nl_audit('email.retry', 'nl_email_outbox', null, null, jsonb_build_object('emails', v_n), null);
+  return v_n;
+end;
+$$;
+
 create or replace function public.nl_admin_dashboard()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -360,9 +381,9 @@ begin
     v_alerts := v_alerts || jsonb_build_object('kind', 'email_key',
       'text', 'No email can be sent: the email service key is missing. The project owner adds it in Supabase Vault.');
   end if;
-  select count(*), min(o.created_at) into v_waiting, v_since
+  select count(*), min(coalesce(o.retried_at, o.created_at)) into v_waiting, v_since
     from public.nl_email_outbox o
-    where o.sent_at is null and o.failed_at is null and o.created_at < now() - interval '10 minutes';
+    where o.sent_at is null and o.failed_at is null and coalesce(o.retried_at, o.created_at) < now() - interval '10 minutes';
   if v_waiting > 0 then
     v_alerts := v_alerts || jsonb_build_object('kind', 'email_stuck',
       'text', format('%s waiting since %s (Vietnam time). Tell the project owner.',

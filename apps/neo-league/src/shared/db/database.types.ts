@@ -289,6 +289,7 @@ export type Database = {
           id: string;
           request_id: number | null;
           requested_at: string | null;
+          retried_at: string | null;
           sent_at: string | null;
           subject: string;
           template: string;
@@ -304,6 +305,7 @@ export type Database = {
           id?: string;
           request_id?: number | null;
           requested_at?: string | null;
+          retried_at?: string | null;
           sent_at?: string | null;
           subject: string;
           template: string;
@@ -319,6 +321,7 @@ export type Database = {
           id?: string;
           request_id?: number | null;
           requested_at?: string | null;
+          retried_at?: string | null;
           sent_at?: string | null;
           subject?: string;
           template?: string;

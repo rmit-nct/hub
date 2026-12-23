@@ -3,7 +3,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(48);
+select plan(49);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -183,6 +183,10 @@ update public.nl_email_outbox set failed_at = now() where dedupe_key = 'stuck-3'
 select pg_temp.nl_as(pg_temp.admin());
 select ok(pg_temp.mail_alert() like '1 email has been waiting since %',
   '[R9.notify.stuck-alert] emails that failed for good are in the failed list, not in this warning');
+select pg_temp.nl_as(pg_temp.admin());
+select public.nl_admin_retry_emails();
+select ok(pg_temp.mail_alert() like '1 email has been waiting since %',
+  '[R9.notify.stuck-alert] a failed email that is retried counts from the retry, not from hours ago');
 select pg_temp.nl_as_postgres();
 update public.nl_email_outbox set sent_at = now(), failed_at = null;
 select pg_temp.nl_as(pg_temp.admin());

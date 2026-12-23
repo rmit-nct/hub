@@ -32,7 +32,8 @@ export default async function HackathonAdminPage() {
       <PageHeader
         title="Hackathon Day"
         description="Checkpoint times, judging and the rubric. Every change asks for a reason and is kept in the audit log."
-        aside={<LiveRefresh topics={['admin']} />}
+        // Opening times and new judges send no signal, so look every minute too.
+        aside={<LiveRefresh topics={['admin']} alsoEverySeconds={60} />}
       />
       <Section
         title="Checkpoints"
