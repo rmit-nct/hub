@@ -33,7 +33,11 @@ function settings(times: Record<string, string | null>): void {
       ? `${column} = null`
       : `${column} = now() + interval '${offset}'`
   );
-  sql(`update nl_event_settings set ${set.join(', ')} where id = 1`);
+  // The reminders stay before their deadlines, or saving any time on the site
+  // is refused.
+  sql(`update nl_event_settings set ${set.join(', ')} where id = 1;
+       update nl_event_settings set withdraw_reminder_at = withdraw_deadline_at - interval '39 hours',
+         checkin_reminder_at = checkin_opens_at - interval '14 hours' where id = 1`);
 }
 
 /** Three back-to-back checkpoints. Parked on an unused century first, so they never overlap on the way. */

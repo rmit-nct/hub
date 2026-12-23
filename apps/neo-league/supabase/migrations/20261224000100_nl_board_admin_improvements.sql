@@ -208,6 +208,47 @@ begin
 end;
 $$;
 
+-- Refuses the panel the submission is already on: with "delete score" ticked it
+-- would lose the score and move nothing.
+create or replace function public.nl_admin_move_submission(p_submission_id uuid, p_panel_no integer, p_reason text, p_delete_score boolean DEFAULT false)
+ RETURNS nl_judge_assignments
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+declare
+  v_admin uuid := public.nl_require_admin();
+  v_reason text := public.nl_require_reason(p_reason);
+  v_before public.nl_judge_assignments;
+  v_row public.nl_judge_assignments;
+  v_old public.nl_scores;
+begin
+  select * into v_before from public.nl_judge_assignments where submission_id = p_submission_id for update;
+  if v_before.submission_id is null then
+    perform public.nl_raise('NL_NOT_FOUND');
+  end if;
+  if not exists (select 1 from public.nl_judge_panels where panel_no = p_panel_no) then
+    perform public.nl_raise('NL_INVALID_FIELD', 'panel');
+  end if;
+  if v_before.panel_no = p_panel_no then
+    perform public.nl_raise('NL_SAME_PANEL');
+  end if;
+  select * into v_old from public.nl_scores where submission_id = p_submission_id for update;
+  if v_old.submission_id is not null then
+    if not coalesce(p_delete_score, false) then
+      perform public.nl_raise('NL_SCORES_EXIST');
+    end if;
+    delete from public.nl_scores where submission_id = p_submission_id;
+  end if;
+  update public.nl_judge_assignments set panel_no = p_panel_no, assigned_at = now()
+    where submission_id = p_submission_id returning * into v_row;
+  perform public.nl_audit('assignment.move', 'nl_judge_assignments', p_submission_id::text,
+    jsonb_build_object('panel_no', v_before.panel_no, 'deleted_score', to_jsonb(v_old)),
+    jsonb_build_object('panel_no', p_panel_no), v_reason);
+  return v_row;
+end;
+$$;
+
 -- New columns need new functions.
 drop function public.nl_judge_queue();
 create or replace function public.nl_judge_queue()

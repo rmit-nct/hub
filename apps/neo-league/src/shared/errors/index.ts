@@ -86,6 +86,7 @@ export const NL_ERROR_MESSAGES = {
   NL_NOT_A_JUDGE: 'Only invited judges can do this.',
   NL_SCORES_EXIST:
     'This judge has already scored. Confirm that the score will be deleted.',
+  NL_SAME_PANEL: 'This submission is already on that panel.',
   NL_NOT_ASSIGNED: 'This submission is not assigned to you.',
   NL_SCORE_INVALID:
     'Give every sub-criterion a whole number from 0 to its maximum.',

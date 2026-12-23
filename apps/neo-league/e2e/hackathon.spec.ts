@@ -117,9 +117,9 @@ test('[R8.admin.hackathon-live] the Hackathon Day page follows changes and keeps
     page.locator('tr', { hasText: 'E2E Tigers' }).locator('td').first()
   ).toContainText(`judge${target}@e2e.test`);
   await expect(move).toHaveValue(target);
-  sql(
-    `update nl_judge_assignments set panel_no = ${from} where panel_no = ${target}`
-  );
+  sql(`update nl_judge_assignments set panel_no = ${from} where submission_id =
+         (select s.id from nl_submissions s join nl_teams t on t.id = s.team_id
+          where t.name = 'E2E Tigers' and s.checkpoint_key = 'cp1')`);
 });
 
 test('[R5.judge.replace] an admin replaces a judge and the score stays', async ({

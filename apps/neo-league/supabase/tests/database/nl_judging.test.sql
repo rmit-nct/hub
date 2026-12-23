@@ -4,7 +4,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(59);
+select plan(60);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -223,6 +223,9 @@ select is(pg_temp.nl_err(format('select public.nl_save_score(%L, %L)', pg_temp.p
 select pg_temp.nl_as(pg_temp.admin());
 select is(pg_temp.nl_err(format('select public.nl_admin_override_score(%L, 5, %L)', pg_temp.p3('cp2', 1), 'checked again')), 'ok',
   '[R5.judge.replace] an admin can still set that score');
+select is(pg_temp.nl_err(format('select public.nl_admin_move_submission(%L, 3, %L, true)', pg_temp.p3('cp2', 1), 'same panel'))
+    || (select ' ' || count(*) from public.nl_scores where submission_id = pg_temp.p3('cp2', 1)), 'NL_SAME_PANEL 1',
+  '[R5.judge.reassign] moving a submission to the panel it is on is refused and keeps its score');
 select pg_temp.nl_as_postgres();
 delete from public.nl_scores where submission_id = pg_temp.p3('cp2', 1);
 select pg_temp.nl_as(pg_temp.judge6());
