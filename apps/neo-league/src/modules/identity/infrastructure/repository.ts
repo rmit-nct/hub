@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
+import { cache } from 'react';
 import {
   createServerSupabase,
   createServiceSupabase,
+  isAuthBusy,
   type Tables,
 } from '@/shared/db';
 import { type ActionResult, toNlError } from '@/shared/errors';
@@ -29,26 +31,38 @@ async function rpcResult<T>(
   return { ok: true, data };
 }
 
-export async function getViewer(): Promise<Viewer | null> {
+/**
+ * The signed-in person, read once per page. The token's signature is checked
+ * here (getClaims), without asking the Auth server on every page: 200 people
+ * at once would use up its database connections. A failing service throws, so
+ * nobody is sent to the sign-in page or loses their role because it is busy.
+ */
+export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  // Apply pending staff invites for this email (R1.staff.invite-by-email).
-  const { data: roles } = await supabase.rpc('nl_claim_staff_invites');
-  const { data: profile } = await supabase
-    .from('nl_profiles')
-    .select('*')
-    .eq('user_id', user.id)
-    .maybeSingle();
+  const { data, error } = await supabase.auth.getClaims();
+  if (isAuthBusy(error)) throw error;
+  if (!data) return null;
+  const { sub: userId, email } = data.claims;
+  const [roles, profile] = await Promise.all([
+    // Apply pending staff invites for this email (R1.staff.invite-by-email).
+    supabase.rpc('nl_claim_staff_invites'),
+    supabase
+      .from('nl_profiles')
+      .select('*')
+      .eq('user_id', userId)
+      .maybeSingle(),
+  ]);
+  // A participant can hold a staff invite by mistake: no role, still welcome.
+  const refused = roles.error?.message === 'NL_STAFF_CANNOT_PARTICIPATE';
+  const failed = (refused ? null : roles.error) ?? profile.error;
+  if (failed) throw new Error(`Cannot read the viewer: ${failed.message}`);
   return {
-    userId: user.id,
-    email: user.email ?? '',
-    profile: profile ?? null,
-    roles: (roles ?? []) as StaffRole[],
+    userId,
+    email: email ?? '',
+    profile: profile.data,
+    roles: (roles.data ?? []) as StaffRole[],
   };
-}
+});
 
 export async function getSettings(): Promise<EventSettings> {
   const supabase = await createServerSupabase();
@@ -91,16 +105,49 @@ export async function createEmailAccount(
   return error ? (error.code ?? 'unknown') : undefined;
 }
 
+/**
+ * R1.auth.sign-in-limit. When the counter itself fails, people can still
+ * sign in: Supabase's own limit is behind it.
+ */
+async function signInAllowed(email: string): Promise<boolean> {
+  try {
+    const { data, error } = await createServiceSupabase().rpc(
+      'nl_sign_in_try',
+      { p_email: email }
+    );
+    if (error) throw error;
+    return data !== false;
+  } catch (e) {
+    console.error('sign-in tries not counted', e);
+    return true;
+  }
+}
+
+async function settleSignIn(email: string, signedIn: boolean): Promise<void> {
+  try {
+    const { error } = await createServiceSupabase().rpc('nl_sign_in_settle', {
+      p_email: email,
+      p_signed_in: signedIn,
+    });
+    if (error) throw error;
+  } catch (e) {
+    console.error('sign-in tries not settled', e);
+  }
+}
+
 export async function signInWithPassword(
   email: string,
   password: string
 ): Promise<string | undefined> {
+  if (!(await signInAllowed(email))) return 'nl_too_many_tries';
   const supabase = await createServerSupabase();
   const { error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
-  return error ? (error.code ?? 'unknown') : undefined;
+  const code = error ? (error.code ?? 'unknown') : undefined;
+  if (code !== 'invalid_credentials') await settleSignIn(email, !code);
+  return code;
 }
 
 export async function resendConfirmation(
@@ -143,7 +190,8 @@ export async function updatePassword(
   password: string
 ): Promise<string | undefined> {
   const supabase = await createServerSupabase();
-  const { error } = await supabase.auth.updateUser({ password });
+  const { data, error } = await supabase.auth.updateUser({ password });
+  if (!error && data.user.email) await settleSignIn(data.user.email, true);
   return error ? (error.code ?? 'unknown') : undefined;
 }
 

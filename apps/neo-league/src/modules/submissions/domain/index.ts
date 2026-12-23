@@ -3,6 +3,8 @@
 export type CheckpointKey = 'cp1' | 'cp2' | 'cp3';
 
 export const MAX_SUBMISSIONS = 3;
+/** R4.submit.file-limit: stored files per team and checkpoint. */
+export const MAX_FILES = 10;
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 export const MIN_DECK_PAGES = 5;
 export const DESCRIPTION_WORDS = { min: 100, max: 300 } as const;

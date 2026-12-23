@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const AUTH_COPY = {
   invalidEmail: 'Enter a valid email address.',
   wrongCredentials: 'Email or password is incorrect.',
+  tooManyTries:
+    'Too many wrong passwords for this email. Wait 15 minutes, continue with Google, or reset your password.',
   notConfirmed:
     'Confirm your email first: open the link in the confirmation email we sent you.',
   resetSent:
@@ -78,6 +80,7 @@ export type SignInOutcome =
   | 'ok'
   | 'wrong-credentials'
   | 'not-confirmed'
+  | 'too-many-tries'
   | 'error';
 
 export function signInOutcome(code: string | undefined): SignInOutcome {
@@ -85,6 +88,7 @@ export function signInOutcome(code: string | undefined): SignInOutcome {
   if (code === 'invalid_credentials' || code === 'user_not_found') {
     return 'wrong-credentials';
   }
+  if (code === 'nl_too_many_tries') return 'too-many-tries';
   if (code === 'email_not_confirmed') return 'not-confirmed';
   return 'error';
 }

@@ -32,6 +32,7 @@ export async function prepareUpload(
   }
   const team = await repo.prepare(key);
   if (!team.ok) return { ok: false, message: team.error.message };
+  await repo.makeRoom(team.data, key);
   const path = `${team.data}/${key}/${kind}-${randomUUID()}.pdf`;
   const uploadUrl = await repo.createUploadUrl(path);
   if (!uploadUrl) {
@@ -109,7 +110,9 @@ export async function submitCheckpoint(
 ): Promise<FormState> {
   const key = text(form, 'key');
   if (!isKey(key)) return { status: 'error', message: 'Unknown checkpoint.' };
-  const userId = await repo.viewerId();
+  const viewer = await repo.viewerId();
+  if (!viewer.ok) return { status: 'error', message: viewer.error.message };
+  const userId = viewer.data;
   if (!userId) return { status: 'error', message: 'Please sign in first.' };
   // Before any file read or outgoing request: may this team submit now?
   const team = await repo.prepare(key);

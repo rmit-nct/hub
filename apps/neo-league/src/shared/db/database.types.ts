@@ -881,6 +881,24 @@ export type Database = {
           },
         ];
       };
+      nl_sign_in_tries: {
+        Row: {
+          email_hash: string;
+          started_at: string;
+          tries: number;
+        };
+        Insert: {
+          email_hash: string;
+          started_at?: string;
+          tries: number;
+        };
+        Update: {
+          email_hash?: string;
+          started_at?: string;
+          tries?: number;
+        };
+        Relationships: [];
+      };
       nl_staff: {
         Row: {
           granted_at: string;
@@ -2590,6 +2608,11 @@ export type Database = {
         Args: { p_looking_for: string; p_open: boolean };
         Returns: undefined;
       };
+      nl_sign_in_settle: {
+        Args: { p_email: string; p_signed_in: boolean };
+        Returns: undefined;
+      };
+      nl_sign_in_try: { Args: { p_email: string }; Returns: boolean };
       nl_snapshot_tick: { Args: never; Returns: undefined };
       nl_submission_judge: { Args: { p_submission: string }; Returns: string };
       nl_submission_prepare: {

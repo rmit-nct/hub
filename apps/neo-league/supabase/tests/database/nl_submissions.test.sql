@@ -4,7 +4,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(44);
+select plan(47);
 
 select pg_temp.nl_clean();
 select pg_temp.nl_windows_open();
@@ -196,6 +196,21 @@ select public.nl_admin_undo_checkin(pg_temp.id('a1'), 'wrong card');
 select pg_temp.nl_as(pg_temp.id('a2'));
 select is((select count(*)::int from public.nl_submission_versions), 6,
   '[R3.checkin.undo] after the last check-in is undone, the submissions already made stay');
+
+-- ------------------------------------------------ R4.submit.file-limit
+create function pg_temp.store(p_checkpoint text, p_from int, p_to int) returns void
+language sql as $$
+  insert into storage.objects (bucket_id, name)
+  select 'nl-submissions', pg_temp.team_of('b1')::text || '/' || p_checkpoint || '/file-' || n || '.pdf'
+  from generate_series(p_from, p_to) n;
+$$;
+select pg_temp.nl_as_postgres();
+select lives_ok($$ select pg_temp.store('cp2', 1, 10) $$,
+  '[R4.submit.file-limit] a team stores 10 files for a checkpoint');
+select is(pg_temp.nl_err($$ select pg_temp.store('cp2', 11, 11) $$), 'NL_FILE_LIMIT',
+  '[R4.submit.file-limit] the 11th is refused by the database itself, whoever stores it');
+select lives_ok($$ select pg_temp.store('cp3', 1, 1) $$,
+  '[R4.submit.file-limit] the next checkpoint has its own 10');
 
 select * from finish();
 rollback;

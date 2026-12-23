@@ -7,7 +7,7 @@ begin;
 \ir _helpers.psql
 create extension if not exists dblink with schema extensions;
 
-select plan(19);
+select plan(27);
 
 create temp table saved_settings as select * from public.nl_event_settings;
 create temp table saved_checkpoints as select * from public.nl_checkpoints;
@@ -259,6 +259,63 @@ select is((select count(*)::int from public.nl_submission_versions v join public
   '[R4.submit.up-to-three] the team has exactly three submissions');
 select pg_temp.remote('b', 'reset role;');
 
+-- ------------------------------------------------ R8.control.final-lock: a late change vs the Lock
+-- A change in progress holds the settings row FOR SHARE, so the Lock (FOR
+-- UPDATE) waits for it; nothing can land after the Lock.
+select pg_temp.remote('setup', format('insert into public.nl_staff (user_id, role) values (%L, ''admin'')', pg_temp.cid('u')));
+select pg_temp.remote('b', 'set lock_timeout = ''300ms''; ' || pg_temp.as_user_sql(pg_temp.cid('u')));
+select pg_temp.remote('a', $s$begin; update public.nl_submissions set speed_revoked_at = now()
+  where team_id in (select id from public.nl_teams where name like 'Conc %');$s$);
+select extensions.dblink_send_query('b', 'select 1 from public.nl_admin_final_lock()');
+select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
+  '[R8.control.final-lock] the Lock waits for a Speed Points or score change in progress');
+select pg_temp.remote('a', 'rollback;');
+select pg_temp.remote('a', $s$begin; update public.nl_teams set status = 'disqualified'
+  where id in (select team_id from public.nl_submissions) and name like 'Conc %';$s$);
+select extensions.dblink_send_query('b', 'select 1 from public.nl_admin_final_lock()');
+select is(pg_temp.outcome('b'), 'canceling statement due to lock timeout',
+  '[R8.control.final-lock] the Lock waits for a disqualification in progress');
+select pg_temp.remote('a', 'rollback;');
+select pg_temp.remote('b', 'reset role; reset lock_timeout;');
+-- The other way round: the Lock is being set while a score changes.
+select pg_temp.remote('a', 'begin; set local session_replication_role = replica;
+  update public.nl_event_settings set final_locked_at = now() where id = 1;');
+select extensions.dblink_send_query('b', $s$update public.nl_submissions set speed_revoked_at = now()
+  where team_id in (select id from public.nl_teams where name = 'Conc S') returning 1$s$);
+select pg_temp.remote('a', 'commit;');
+select is(pg_temp.outcome('b'), 'NL_FINAL_LOCKED',
+  '[R8.control.final-lock] a change that starts while the Lock is being set waits, then is refused');
+select pg_temp.remote('setup', 'set session_replication_role = replica;
+  update public.nl_event_settings set final_locked_at = null where id = 1; set session_replication_role = origin;');
+-- One lock order (settings, then team): a reinstatement holds the settings row,
+-- so a status change waits without holding the team, and neither can deadlock.
+create or replace function pg_temp.waits_without_team(p_call text) returns text language plpgsql as $$
+declare
+  v_team text;
+begin
+  perform pg_temp.remote('a', 'begin;');
+  perform pg_temp.remote_call('a', 'select 1 from public.nl_event_settings where id = 1 for update');
+  perform pg_temp.remote('b', pg_temp.as_user_sql(pg_temp.cid('u')) || ' begin; set local lock_timeout = ''5s'';');
+  perform extensions.dblink_send_query('b', p_call);
+  perform pg_sleep(0.3);
+  begin
+    perform pg_temp.remote_call('a', format('select 1 from public.nl_teams where id = %L for update nowait', pg_temp.sid()));
+    v_team := 'free';
+  exception when others then
+    v_team := sqlerrm;
+  end;
+  perform pg_temp.remote('a', 'rollback;');
+  perform pg_temp.outcome('b');
+  perform pg_temp.remote('b', 'rollback; reset role;');
+  return v_team;
+end $$;
+select is(pg_temp.waits_without_team(format('select 1 from public.nl_admin_disqualify_team(%L, ''race'')', pg_temp.sid())), 'free',
+  '[R8.control.final-lock] disqualifying never deadlocks with a reinstatement of the same team');
+select is(pg_temp.waits_without_team(format('select 1 from public.nl_admin_withdraw_team(%L, ''race'')', pg_temp.sid())), 'free',
+  '[R3.withdraw.captain] withdrawing never deadlocks with a reinstatement of the same team');
+select is(pg_temp.waits_without_team(format('select 1 from public.nl_admin_remove_member(%L, %L, ''race'') x', pg_temp.sid(), pg_temp.cid('s3'))), 'free',
+  '[R1.team.drop-below-3] removing a member never deadlocks with a reinstatement of the same team');
+
 -- ------------------------------------------------ R3.checkin.one-time-code: two phones enter the same code
 select pg_temp.remote('setup', format($s$
   insert into public.nl_login_codes (user_id, code_hash, issued_by, expires_at)
@@ -275,6 +332,34 @@ select is((select count(*)::int from public.nl_audit_log where action = 'login_c
   '[R3.checkin.one-time-code] the code signs in one phone only');
 select count(*) from extensions.dblink_get_result('b') as t(r int);
 select pg_temp.remote('b', 'reset role;');
+
+-- ------------------------------------------------ limits: two requests at the same moment
+create function pg_temp.store_sql(p_from int, p_to int) returns text language sql as $$
+  select format('insert into storage.objects (bucket_id, name) select ''nl-submissions'', ''conc-limit/cp1/'' || n from generate_series(%s, %s) n', p_from, p_to);
+$$;
+select pg_temp.remote('setup', pg_temp.store_sql(1, 9));
+select pg_temp.remote('a', 'begin;');
+select pg_temp.remote('a', pg_temp.store_sql(10, 10));
+select extensions.dblink_send_query('b', pg_temp.store_sql(11, 11));
+select pg_sleep(0.2);
+select pg_temp.remote('a', 'commit;');
+select is(pg_temp.outcome('b'), 'NL_FILE_LIMIT',
+  '[R4.submit.file-limit] two members upload the 10th file at the same moment: one is refused');
+
+select pg_temp.remote('setup', $s$ do $d$ begin perform public.nl_sign_in_try('conc-limit@test.local') from generate_series(1, 9); end $d$ $s$);
+select pg_temp.remote('a', $s$ begin; do $d$ begin perform public.nl_sign_in_try('conc-limit@test.local'); end $d$ $s$);
+select extensions.dblink_send_query('b', $s$ select public.nl_sign_in_try('conc-limit@test.local')::int $s$);
+select pg_sleep(0.2);
+select pg_temp.remote('a', 'commit;');
+select is((select r from extensions.dblink_get_result('b') as t(r int)), 0,
+  '[R1.auth.sign-in-limit] two passwords sent at the same moment both count');
+select count(*) from extensions.dblink_get_result('b') as t(r int);
+select pg_temp.remote('setup', $s$
+  set session_replication_role = replica;
+  delete from storage.objects where name like 'conc-limit/%';
+  set session_replication_role = origin;
+  delete from public.nl_sign_in_tries where email_hash = encode(extensions.digest('conc-limit@test.local', 'sha256'), 'hex');
+$s$);
 
 -- Cleanup of committed data (audit rows need the append-only trigger off).
 select pg_temp.remote('setup', $s$

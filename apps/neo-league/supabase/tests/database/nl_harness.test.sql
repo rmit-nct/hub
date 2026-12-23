@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(6);
+select plan(7);
 
 -- Every NEO League table must have Row Level Security enabled.
 select is_empty(
@@ -133,6 +133,58 @@ select is_empty(
       )
   $$,
   '[harness] signed-in users can call only the allow-listed public.nl_* RPCs'
+);
+
+-- Every admin function is really called, by each kind of person who is not an
+-- admin; a new one that forgets its role check fails here.
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
+  select id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', email, now()
+  from (values
+    ('a0000000-0000-0000-0000-000000000001', 'visitor@harness.test'),
+    ('a0000000-0000-0000-0000-000000000002', 'judge@harness.test'),
+    ('a0000000-0000-0000-0000-000000000003', 'checkin@harness.test')) v (id, email);
+insert into public.nl_staff (user_id, role) values
+  ('a0000000-0000-0000-0000-000000000002', 'judge'),
+  ('a0000000-0000-0000-0000-000000000003', 'checkin');
+
+create function pg_temp.admin_answers()
+returns table (who text, fn text, answer text)
+language plpgsql
+as $$
+declare
+  v_fn record;
+  v_args text;
+begin
+  for who in select u.email from auth.users u where u.email like '%@harness.test' loop
+    perform set_config('request.jwt.claims', json_build_object(
+      'role', 'authenticated', 'sub', (select u.id from auth.users u where u.email = who))::text, true);
+    for v_fn in
+      select p.oid, p.proname from pg_proc p
+      where p.pronamespace = 'public'::regnamespace
+        and has_function_privilege('authenticated', p.oid, 'execute')
+        and (p.proname like 'nl\_admin\_%' or p.prosrc like '%nl_require_admin%')
+    loop
+      select coalesce(string_agg('null::' || format_type(a.t, null), ', ' order by a.n), '')
+        into v_args
+        from pg_proc p, unnest(p.proargtypes::oid[]) with ordinality a (t, n) where p.oid = v_fn.oid;
+      fn := v_fn.proname;
+      begin
+        set local role authenticated;
+        execute format('select * from public.%I(%s)', v_fn.proname, v_args);
+        answer := 'it ran';
+      exception when others then
+        answer := sqlerrm;
+      end;
+      reset role;
+      return next;
+    end loop;
+  end loop;
+end;
+$$;
+
+select is_empty(
+  $$ select * from pg_temp.admin_answers() where answer <> 'NL_NOT_ADMIN' $$,
+  '[harness] every admin function refuses participants, judges and check-in staff'
 );
 
 select * from finish();

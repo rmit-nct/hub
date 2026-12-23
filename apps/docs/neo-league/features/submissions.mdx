@@ -70,6 +70,15 @@ Then it cannot be submitted (NL_URL_NOT_ALLOWED / NL_FIELD_REQUIRED:ai_tools)
 When the description has fewer than 100 or more than 300 words
 Then the form shows the live word count, Submit is disabled, and the server refuses it too (NL_WORD_COUNT:description)
 
+## R4.submit.file-limit — At most 10 files per checkpoint
+status: approved
+
+Given a team with 10 files stored for a checkpoint
+When a member uploads another one on the Submissions page
+Then the team's oldest file that was never submitted is removed to make room, so a team can always submit
+And an upload by any other route is refused with NL_FILE_LIMIT
+And each checkpoint has its own 10; the limit of three submissions is unchanged
+
 ## R4.submit.files-private — Submission files are private
 status: approved
 

@@ -11,6 +11,26 @@ const auth = createClient(url, serviceKey, {
   auth: { persistSession: false },
 });
 
+/** Stops a tool that changes data unless everything it reaches is on this machine. */
+export function requireLocal(): void {
+  const docker =
+    process.env.DOCKER_HOST ||
+    execFileSync(
+      'docker',
+      ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'],
+      { encoding: 'utf8' }
+    ).trim();
+  if (
+    !/^http:\/\/(127\.0\.0\.1|localhost):81\d\d$/.test(url) ||
+    !docker.startsWith('unix://') ||
+    (process.env.NL_DB_CONTAINER ?? 'supabase_db_neo-league') !==
+      'supabase_db_neo-league'
+  ) {
+    console.error('Refusing to run: this is not the local database.');
+    process.exit(1);
+  }
+}
+
 export const PASSWORD = 'E2e-pass-123';
 
 export function sql(query: string): string {

@@ -37,9 +37,9 @@ select pg_temp.nl_as(pg_temp.id('a1'));
 select is(pg_temp.nl_err($$select public.nl_create_team('  Neo   Coders ')$$), 'ok',
   '[R1.team.create] a participant without a team creates a team');
 select is(
-  (select name || '|' || status || '|' || (invite_code ~ '^NEO-[2-9A-HJKMNP-Z]{4}$')::text from public.nl_teams),
+  (select name || '|' || status || '|' || (invite_code ~ '^NEO-[2-9A-HJKMNP-Z]{8}$')::text from public.nl_teams),
   'Neo Coders|forming|true',
-  '[R1.team.create] the team is forming, its name is tidied and its code looks like NEO-7KQ2 without 0/O/1/I/L'
+  '[R1.team.create] the team is forming, its name is tidied and its code looks like NEO-7KQ2M9XH without 0/O/1/I/L'
 );
 select is((select member_role::text from public.nl_team_members where user_id = auth.uid()), 'captain',
   '[R1.team.create] the creator becomes captain');

@@ -31,8 +31,8 @@ export const inviteCodeSchema = z
     z
       .string()
       .regex(
-        /^NEO-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4}$/,
-        'Codes look like NEO-7KQ2.'
+        /^NEO-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/,
+        'Codes look like NEO-7KQ2M9XH.'
       )
   );
 
