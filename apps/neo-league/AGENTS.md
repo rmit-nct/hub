@@ -20,7 +20,7 @@ file, the gate wins — fix the file.
    `it('[R1.team.cap-40] rejects the 41st team', …)` or, in pgTAP,
    `'[R1.team.cap-40] …'` as the description.
 3. **Implement** until `bun run gates` is green.
-4. **Independent review** by Cursor (via Orca, read-only), then open a PR to
+4. **Independent review** by the `neo-league-reviewer` agent, then open a PR to
    `feat/neo-league-s3-platform` with the Evidence Report (see §6).
 5. **Verify report**: a Claude Artifact with one ✓/✗ card per requirement,
    each with screenshot evidence. Fix every ✗ (with new screenshots) until
@@ -105,6 +105,7 @@ Run from `apps/neo-league`:
 
 Claude Code hooks (`.claude/settings.json`) run Biome after every edit in this
 app and run `gates --skip-db` before finishing a turn with uncommitted changes.
+The second one is skipped while nothing has changed since the last green run.
 
 ## 6. Definition of Done
 
