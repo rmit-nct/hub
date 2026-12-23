@@ -20,8 +20,9 @@ file, the gate wins — fix the file.
    `it('[R1.team.cap-40] rejects the 41st team', …)` or, in pgTAP,
    `'[R1.team.cap-40] …'` as the description.
 3. **Implement** until `bun run gates` is green.
-4. **Independent review** by Codex (`bash scripts/review.sh`; fallback: the
-   `neo-league-reviewer` agent), then open a PR to
+4. **Independent review** by Codex (`bash scripts/review.sh`), plus the
+   `neo-league-reviewer` agent for database, permission or locking changes,
+   then open a PR to
    `feat/neo-league-s3-platform` with the Evidence Report (see §6).
 5. **Verify report**: a Claude Artifact with one ✓/✗ card per requirement,
    each with screenshot evidence. Fix every ✗ (with new screenshots) until

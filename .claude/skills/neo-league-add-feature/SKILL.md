@@ -26,14 +26,17 @@ phase with one short line to the user summarising what was done.
    New module: use the `neo-league-add-module` skill.
 4. **Gates:** `cd apps/neo-league && bun run gates --require-db` until all 6
    are green. Never weaken a gate, rule or test to get green — ask instead.
-5. **Independent review by Codex.** Commit, then run in the background, from
-   `apps/neo-league`: `bash scripts/review.sh "<touched requirement IDs>"`.
-   Codex reads only and cannot reach the database, so check each finding
-   against the code or the local database yourself; fix the confirmed ones and
-   rerun step 4. Ask for a second review only when a fix changed a migration,
-   permissions or locking. Any exit code but 0 →
-   use the `neo-league-reviewer` agent and say so in the PR and in the Verify
-   report; never skip silently.
+5. **Independent review.** Commit first, then start in the background:
+   - always **Codex**, from `apps/neo-league`:
+     `bash scripts/review.sh "<touched requirement IDs>"`;
+   - **also** the `neo-league-reviewer` agent when the diff touches a
+     migration, permissions or locking (Codex cannot reach the database and
+     missed a planted race), or when the script exits with anything but 0.
+
+   Check each finding against the code or the local database; fix the
+   confirmed ones and rerun step 4. Review again only when a fix itself
+   changed a migration, permissions or locking. Say in the PR and in the
+   Verify report which reviewers ran; never skip silently.
 6. **PR** into `feat/neo-league-s3-platform` with the output of
    `bun run gates --require-db --report <file>`, a "Review" section (each
    finding and what you did, rejected ones with the reason) and a "Known gaps"

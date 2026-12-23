@@ -1,6 +1,6 @@
 ---
 name: neo-league-reviewer
-description: Fallback for the Codex review of a NEO League branch (step 5 of the neo-league-add-feature skill); use when Codex is unavailable. Finds correctness bugs, RLS and race holes, and requirements without a real test. Reports only; does not fix.
+description: Second reviewer of a NEO League branch, next to Codex (step 5 of the neo-league-add-feature skill), for changes to migrations, permissions or locking, or when Codex fails. Finds correctness bugs, RLS and race holes, and requirements without a real test. Reports only; does not fix.
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high

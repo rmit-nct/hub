@@ -25,7 +25,7 @@ command -v codex >/dev/null && codex login status >/dev/null 2>&1 || {
 out="$(mktemp)"
 trap 'rm -f "$out" "$out.log"' EXIT
 {
-  # The same instructions as the fallback agent, without its frontmatter.
+  # The same instructions as the Claude reviewer, without its frontmatter.
   awk '/^---$/ && n < 2 { n++; next } n == 2' .claude/agents/neo-league-reviewer.md
   echo
   echo "Diff range: git diff $base...HEAD"
@@ -41,7 +41,7 @@ NOTE
   echo; echo "===== apps/neo-league/AGENTS.md"; cat apps/neo-league/AGENTS.md
   for id in $(grep -oE 'R[0-9]+\.[a-z-]+\.[a-z0-9-]+' <<<"$about" | sort -u); do
     echo "===== requirement $id"
-    grep -rh -A 25 -F "$id" apps/docs/neo-league/features | head -40 || true
+    grep -rhF -A 25 "## $id " apps/docs/neo-league/features | head -40 || true
   done
   echo "===== commits"; git log --format='%h %s' "$base..HEAD"
   echo "===== diff, with the whole surrounding functions"
