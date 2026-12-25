@@ -1,0 +1,42 @@
+.flake {
+  position: absolute;
+  top: 0;
+  animation: fall linear infinite;
+}
+
+.dot {
+  display: block;
+  border-radius: 9999px;
+  animation: sway ease-in-out infinite alternate;
+}
+
+@keyframes fall {
+  from {
+    transform: translateY(-5vh);
+  }
+  to {
+    transform: translateY(105vh);
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: translateX(-12px);
+  }
+  to {
+    transform: translateX(12px);
+  }
+}
+
+/* Lighter snowfall on phones. */
+@media (max-width: 640px) {
+  .flake:nth-child(even) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    display: none;
+  }
+}
