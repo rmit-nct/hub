@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Anton } from 'next/font/google';
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
+import SantaHat from './santa-hat';
 
 // Wordmark font — Anton (ultra-condensed display), a free stand-in for Agrandir Tight.
 const anton = Anton({ subsets: ['latin'], weight: ['400'] });
@@ -159,6 +160,8 @@ export default function HeroSection() {
               sizes="(min-width: 2560px) 1400px, (min-width: 1024px) 900px, 1px"
               className="filter-[drop-shadow(22px_22px_0_rgba(0,0,0,0.4))] object-contain"
             />
+            {/* Placed in % of the logo box, so it stays on the N at any size */}
+            <SantaHat className="absolute bottom-[67.5%] left-[35%] w-[23%] -rotate-6" />
           </motion.div>
 
           {/* Right — recruitment + Join Now + stats */}
