@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Departments from './departments';
 import History from './history';
 import Members from './members';
@@ -12,7 +13,10 @@ export default function AboutPage() {
         <Members />
       </section>
       <section className="mb-6">
-        <Departments />
+        {/* Departments reads the URL's search params */}
+        <Suspense>
+          <Departments />
+        </Suspense>
       </section>
     </div>
   );
