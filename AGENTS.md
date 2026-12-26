@@ -18,7 +18,9 @@ This file provides context and instructions for AI agents (and human developers)
 
 ## 2. Operational Commands
 
-**IMPORTANT:** Always use `bun` instead of `npm`, `yarn`, or `pnpm`.
+Always use `bun` instead of `npm`, `yarn`, or `pnpm`. Write `bun run build` and
+`bun run test`: without `run`, Bun starts its own bundler or test runner
+instead of the project's scripts.
 
 ### Installation
 ```bash
@@ -45,11 +47,11 @@ bun install
 ### Building
 -   **Build All:**
     ```bash
-    bun build
+    bun run build
     ```
 -   **Build Specific:**
     ```bash
-    bun build --filter @ncthub/web
+    bun run build --filter @ncthub/web
     ```
 
 ### Linting & Formatting (Biome)
@@ -69,11 +71,11 @@ The project uses [Biome](https://biomejs.dev/) for fast linting and formatting.
 ### Testing (Vitest)
 -   **Run All Tests:**
     ```bash
-    bun test
+    bun run test
     ```
 -   **Run Tests in Specific Package:**
     ```bash
-    bun test --filter @ncthub/web
+    bun run test --filter @ncthub/web
     ```
 -   **Run Single Test File:**
     Inside a package (e.g., `apps/web`):
@@ -135,7 +137,12 @@ The project uses [Biome](https://biomejs.dev/) for fast linting and formatting.
     -   `@ncthub/utils` -> `packages/utils`
     -   `@ncthub/types` -> `packages/types`
 
+### NEO League S3 Platform
+Work in `apps/neo-league` or on `nl_*` database objects follows
+`apps/neo-league/AGENTS.md` (architecture rules, gates, Definition of Done).
+
 ## 4. Cursor/Agent Specifics
 -   **Environment Variables:** Check `turbo.json` `globalEnv` for required keys (e.g., `NEXT_PUBLIC_SUPABASE_URL`, `OPENAI_API_KEY`).
 -   **Supabase:** The project uses local Supabase (`apps/db`). Ensure it is running (`bun sb:start`) if working on database-related features.
--   **Brevity:** When modifying code, keep changes minimal and focused. Run `bun format:fix` before submitting changes to ensure Biome compliance.
+    NEO League has its own separate Supabase project in `apps/neo-league/supabase` (ports 81xx, `bun sb:nl:start`); never put `nl_*` objects in `apps/db`.
+-   **Brevity:** When modifying code, keep changes minimal and focused. Before submitting, run `bunx biome check --write <changed files>`; `bun format:fix` rewrites the whole repository.

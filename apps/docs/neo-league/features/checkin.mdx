@@ -1,0 +1,80 @@
+---
+title: 'Check-in — QR codes and scanner (R3, Phase 2 part)'
+description: 'Personal check-in QR, check-in staff, scanner and team check-in status'
+updated: '2026-12-19'
+---
+
+Module: `attendance`. One-time login codes for people who cannot sign in
+with Google are specified in Phase 3.
+
+## R3.checkin.qr — Each participant has a personal QR code
+status: approved
+
+Given a member of a registered team, from 13 Apr 2027 until the end of Hackathon Day
+When they open their team page
+Then they see a personal QR code and the same code as short text, for showing at the desk
+And the code is random, belongs to that person only, and reveals no name, email or student ID
+Given a member of a withdrawn or not-participating team, or anyone before 13 Apr
+Then no QR code is shown
+
+## R3.checkin.staff-role — Check-in staff can only scan
+status: approved
+
+Given an admin invites an email as check-in staff (D24)
+When that person signs in
+Then they can open the scanner page and nothing else of the Admin Console
+And they cannot see scores, submissions or other admin pages (RLS and route checks)
+
+## R3.checkin.scan — Scanning a code shows who it is
+status: approved
+
+Given check-in staff or an admin with the scanner open on a phone
+When they scan a participant's QR code, or type the short code
+Then the screen shows the person's full name, university, student ID, team name and the team's status
+And a Check in button that records the time and who checked them in
+When the code is unknown, or the person's team is withdrawn, not participating or disqualified
+Then check-in is refused with a clear reason (NL_CHECKIN_CODE_UNKNOWN / NL_TEAM_NOT_REGISTERED)
+When the person is already checked in
+Then the screen says when and by whom, and nothing changes
+
+## R3.checkin.window — Check-in is open only on Hackathon Day
+status: approved
+
+Given the check-in window in the settings (default 17 Apr 2027 00:00 – 23:59:59 Vietnam time)
+When a scan is recorded outside it
+Then it is refused (NL_CHECKIN_CLOSED)
+And late arrivals can be checked in at any time during the day (D25)
+
+## R3.checkin.team-status — One member checks the team in
+status: approved
+
+Given a registered team with no checked-in member
+When the first member is checked in
+Then the team counts as Checked-in and its members can submit open checkpoints
+And the team page shows which members are checked in
+And the scanner page shows how many teams and people are checked in so far
+
+## R3.checkin.undo — Admin can undo a mistaken check-in
+status: approved
+
+Given a check-in recorded by mistake
+When an admin undoes it with a reason
+Then the person is no longer checked in and the change is in the audit log
+And if no member is left checked in, the team is no longer Checked-in, but submissions it already made stay
+When check-in staff try to undo
+Then it is rejected (NL_NOT_ADMIN)
+
+## R3.checkin.one-time-code — One-time login code on Hackathon Day
+status: approved
+
+Given a participant who cannot sign in on Hackathon Day (D30)
+When an admin issues a one-time code for them with a reason
+Then the admin sees an 8-character code once; it works for one sign-in within 30 minutes, on Hackathon Day only
+When the participant enters it on the sign-in page
+Then they are signed in to their own account and can show their QR code and submit
+When the code is wrong, used, expired or it is not Hackathon Day
+Then sign-in is refused with one message, without saying which
+And issuing and using a code are both in the audit log
+And if the code is accepted but signing in then fails, the code still works for another try
+When many wrong codes are entered, from any network
+Then nobody is locked out: a right code still works at once

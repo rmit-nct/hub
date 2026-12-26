@@ -1,0 +1,51 @@
+---
+title: 'Notifications — emails (R1, R3)'
+description: 'Withdrawal reminders, team withdrawn or dissolved, the check-in reminder'
+updated: '2026-12-20'
+---
+
+Module: `notifications`. Emails are written to an outbox in the same
+transaction as the event and sent by a server job through Resend from
+`no-reply@rmitneoleague.com` (D34). `R3.withdraw.email-members` (team
+withdrawn) is specified in [attendance](/neo-league/features/attendance)
+and ships with this module.
+
+## R3.notify.withdraw-reminders — Withdrawal reminder
+status: approved
+
+Given a registered team on 11 Apr 2027 at 09:00 Vietnam time (one reminder only; changed with the owner on 2026-12-21)
+Then every member gets one email reminding them that the team can withdraw on the platform until 12 Apr 23:59, with a link to the team page and the deterrent notice
+And members of withdrawn, disqualified or not-participating teams get none
+
+## R1.notify.team-dissolved — Team dissolved by the captain
+status: approved
+
+Given a captain dissolved their team (R1.team.captain-leaves-dissolves, D7)
+Then every former member except the captain gets an email saying the team was dissolved and that they can join or create another team while registration is open
+
+## R3.notify.checkin-reminder — Check-in reminder
+status: approved
+
+Given a registered team on 16 Apr 2027 at 18:00 Vietnam time
+Then every member gets an email with the time and place of check-in and a link to their personal QR code on the team page
+And the email holds no QR image or code, so a forwarded email cannot be used to check someone in
+
+## R9.notify.outbox — Every email is sent once and failures are visible
+status: approved
+
+Given an email in the outbox
+When the sending job runs, even twice at the same time or after a restart
+Then it is sent at most once and the send time or error is stored
+And admins see failed emails on the dashboard and can retry them
+And no email goes out from a local or test environment
+
+## R9.notify.stuck-alert — Admins are told when emails do not go out
+status: approved
+
+Given an admin opens the Admin Console
+When the email service key is missing
+Then "At a glance" warns that no reminder or team email can be sent, even when none is waiting
+When an email has been waiting for more than 10 minutes
+Then it warns how many are waiting and since when
+And the warning disappears by itself when the key is set and nothing is stuck
+And neither the key nor any part of it is ever shown

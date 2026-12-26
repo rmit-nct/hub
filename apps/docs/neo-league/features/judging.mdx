@@ -1,0 +1,94 @@
+---
+title: 'Judging — panels, queue and rubric scoring (R5)'
+description: 'Five one-judge panels, even split at checkpoint close, judge queue, viewer, mobile scoring'
+updated: '2026-12-19'
+---
+
+Module: `judging`. Judges are invited as staff in Phase 1
+(`R1.staff.invite-by-email`).
+
+## R5.judge.panels — Five fixed panels, one judge each
+status: approved
+
+Changed with the owner on 2026-12-20: five judges, one per panel, instead of panels of two.
+
+Given invited judges
+When an admin puts one judge in each of panels 1 to 5 (D19)
+Then the panels are saved and shown with their judges
+When a panel would have no judge or more than one, or a judge would be in two panels
+Then it is rejected (NL_PANEL_SIZE / NL_JUDGE_IN_PANEL)
+And there are always exactly five panels, whatever the number of teams
+
+## R5.judge.assign — Teams are split evenly when a checkpoint closes
+status: approved
+
+Given five panels with a judge each
+When a checkpoint closes for submissions
+Then the teams that submitted it are put in team-number order and split into five consecutive groups, one per panel, in the same transaction
+And the groups differ by at most one team; when the teams do not divide evenly, the extra teams go to panel 1, then panel 2, and so on (27 teams: 6, 6, 5, 5, 5)
+And for each later checkpoint the order starts one group further on, so a team that submits every checkpoint is scored by a different judge each time
+And admins see the split before judging starts
+When a panel has no judge
+Then its submissions are stored and appear to admins as "unassigned"
+
+## R5.judge.reassign — Admin moves a submission
+status: approved
+
+Given an assigned submission
+When an admin moves it to another panel, with a reason
+Then the new judge sees it in their queue and the old one no longer does, and the change is audited
+When the judge being removed has already scored it
+Then the move is rejected unless the admin also confirms that score will be deleted (audited with the old score)
+
+## R5.judge.replace — Replacing a judge keeps the scores already given
+status: approved
+
+Before 2026-12-23 this was part of R5.judge.reassign and deleted the scores; moving one submission stayed as it was.
+
+Given a panel whose judge has scored some of its submissions
+When an admin puts another judge on the panel, with a reason
+Then every score already given stays and counts, also in checkpoints whose judging is closed, and the change is audited
+And the new judge gets the panel's submissions that have no score, and the panel's later checkpoints
+And the new judge sees the already scored ones as "Scored by the previous judge" and cannot change them (NL_SCORED_BY_OTHER); an admin can, with Set score
+And the replaced judge can no longer open or score the panel's submissions
+And admins see who gave each score
+When a team submits again after a checkpoint is reopened, so its old score is gone
+Then the panel's current judge scores it
+
+## R5.judge.queue — Judges see their queue update by itself
+status: approved
+
+Given a judge on the Judge Portal
+Then they see only submissions assigned to them, grouped by checkpoint, with "to score" and "scored" filters
+And a checkpoint's submissions stay hidden from judges until that checkpoint closes for submissions (the last submission is then final)
+When a checkpoint closes
+Then its assigned submissions appear within 10 seconds without reloading the page
+And the queue never shows team member names or emails, only team name and submission time
+
+## R5.judge.viewer — Submissions open inside the portal
+status: approved
+
+Given a judge opens an assigned submission of a closed checkpoint
+Then the team's last submission is shown: CP1/CP2 PDFs and the CP3 flow PDF open in an in-page viewer, the CP3 description is shown in the page, and the demo link opens in a new tab
+And the CP3 check result (reachable or not) and the AI tools list are shown
+When a judge opens a submission not assigned to them, or one whose checkpoint is still open
+Then it is refused (RLS)
+
+## R5.judge.score — Mobile rubric scoring
+status: approved
+
+Given an assigned submission in a checkpoint that has closed for submissions and whose judging is open
+When the judge taps a value from 0 to the maximum for every sub-criterion and saves (D23)
+Then the score and its total are stored with the time
+And the form works one-handed on a 360 px wide phone, with buttons large enough to tap
+When a sub-criterion is missing or out of range
+Then saving is refused (NL_SCORE_INVALID:<criterion>)
+And the judge may edit their own score until judging closes (D21, R8.control.close-judging)
+
+## R5.judge.flag — Judge flags a submission as not a genuine attempt
+status: approved
+
+Given a judge scoring a submission
+When they tick "Not a genuine attempt" and write why
+Then admins see the flag and the note in the Admin Console, with a shortcut to revoke its Speed Points (R6.score.revoke)
+And the flag alone changes no points

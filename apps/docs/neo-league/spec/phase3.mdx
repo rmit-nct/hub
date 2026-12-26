@@ -1,0 +1,104 @@
+---
+title: 'Phase 3 Plan — Polish (Hallway Display, admin, exports, emails)'
+description: 'Plan, owner decisions and requirement approval for Freeze and Reveal, the live display, the admin dashboard and alerts, exports, one-time codes and emails'
+updated: '2026-12-20'
+---
+
+Status: **requirements approved (2026-12-21)**, recorded in the table below.
+The feature files keep `status: draft` until the PR that implements each
+requirement flips it together with its tagged tests. Roadmap row "4. Polish" (16 Mar – 4 Apr 2027;
+checkpoint 4 Apr: submissions, judging and leaderboard ready).
+
+Sources: *NEO League S3 Competition Platform Proposal v1.1* (R3, R7, R8, R9)
+and the *NEO League 2027 Proposal* (Hackathon Day 17 Apr 2027, withdrawal
+deadline 12 Apr). Where the two disagree, the newer 2027 Proposal wins.
+Matching (also in the roadmap row) already shipped in Phase 1.
+
+## Requirement approval
+
+| File | Requirements | Approved |
+|---|---|---|
+| [leaderboard](/neo-league/features/leaderboard) (new part) | 6 | ✅ 2026-12-20 (changed: teams see no scores or rank during the Freeze) |
+| [event-control](/neo-league/features/event-control) (new part) | 1 | ✅ 2026-12-20 |
+| [admin](/neo-league/features/admin) | 3 | ✅ 2026-12-20 |
+| [exports](/neo-league/features/exports) | 2 | ✅ 2026-12-20 (changed: no catering export); ✅ 2026-12-22 (snapshot after a reopened checkpoint; guest list = registered teams only) |
+| [checkin](/neo-league/features/checkin) (new part) | 1 | ✅ 2026-12-21; ✅ 2026-12-22 (code survives a failed sign-in; no limit on wrong codes) |
+| [notifications](/neo-league/features/notifications) | 4 (+ `R3.withdraw.email-members` in attendance) | ✅ 2026-12-21 (changed: one withdrawal reminder, 11 Apr) |
+
+## Hackathon Day, the end of the day (Vietnam time, 17 Apr 2027)
+
+| Time | What happens | Platform |
+|---|---|---|
+| 17:30 | Scoreboard Freeze | The hallway display stops updating and says "Leaderboard frozen"; scoring goes on |
+| 18:00 – 19:15 | Demo judging | Judges score CP3; admins watch the live board |
+| 19:15 – 19:40 | Final tally | Admins close judging and lock the results (Final Lock) |
+| 19:40 | Reveal | The display uncovers the ranking from last place to first, ending with the Top 5 |
+
+## Scope
+
+**In Phase 3**
+
+- `leaderboard`: Freeze and Reveal, movement arrows, a live event feed,
+  the countdown on the display, Supabase Realtime with a 5-second polling
+  fallback (display, admin board, judge queue).
+- `event-control`: Final Lock.
+- Admin Console (route group, no new module): a dashboard of the day and
+  of registration, capacity alerts, marking no-shows.
+- `exports`: CSV exports for organisers and a full snapshot after each
+  checkpoint closes.
+- `attendance`: one-time login codes for people who cannot sign in.
+- `notifications`: one withdrawal reminder (11 Apr), the emails D6
+  and D7 promised (team withdrawn, team dissolved), and check-in
+  reminders, sent through Resend.
+- Test tooling: the first Playwright flows in CI (sign-in with a test
+  session, submit, score, board).
+
+**Later**
+
+Load test (k6, 200 users), security review and RMIT Wi-Fi test (roadmap
+row 5), the operator guide for Hackathon Day (row 6), the AI score
+suggestions (extra feature), the data-deletion script (row 7).
+
+## Approach
+
+- **Realtime without trusting the browser.** The display and boards
+  subscribe to a small `nl_board_events` table (one row per change, no
+  personal data) and then reload their data from the same SECURITY DEFINER
+  functions as today; if the WebSocket is blocked (some RMIT networks),
+  they poll every 5 seconds. The secret display token keeps working
+  without sign-in.
+- **Freeze is data, not code.** The board keeps a snapshot taken at the
+  freeze time; the public display reads the snapshot while frozen, admins
+  always see the live board. Reveal steps are stored so a reload or a
+  second screen shows the same step.
+- **Emails go through a queue table** (`nl_email_outbox`) written in the
+  same transaction as the event (withdraw, dissolve) and sent by a server
+  job through Resend; each email is sent once and the result is stored.
+- **Exports are generated on the server** from the same views, as UTF-8
+  CSV with a header row, only for admins, and every export is audited.
+
+## New tables (draft)
+
+| Table | Key fields |
+|---|---|
+| `nl_event_settings` (+ columns) | `freeze_at`, `final_locked_at`, `reminder_dates` |
+| `nl_board_snapshots` | `taken_at`, `kind` (freeze / checkpoint), `rows` (json) |
+| `nl_reveal_state` | `step`, `started_at`, `updated_at` |
+| `nl_board_events` | `at`, `kind` (submission, score, speed, revoke, freeze, reveal), `team_name`, `detail` |
+| `nl_login_codes` | `user_id`, `code_hash`, `issued_by`, `expires_at`, `used_at` |
+| `nl_email_outbox` | `to_email`, `template`, `data` (json), `created_at`, `sent_at`, `error` |
+| `nl_teams` (+ column) | `no_show_at`, `no_show_reason` |
+
+## Decisions needed from the owner
+
+| # | Question | Default in this spec |
+|---|---|---|
+| **D27** | What does the hallway display show during the Freeze, and what do teams see? | ✅ 2026-12-20 (changed). From **17:30** the display shows the ranking as it was at 17:30 with a "Leaderboard frozen" banner. Teams see **neither their scores nor their rank** from the Freeze until the Reveal has finished; then every team sees both again. Admins always see the live board. The freeze time is a setting. |
+| **D28** | How does the Reveal run? | ✅ 2026-12-20. An admin starts it at 19:40 and presses **Next** for each step: ranks are uncovered from last place upwards, one team per step; the last step shows the Top 5 together. Every screen on the display link shows the same step. |
+| **D29** | What does the Final Lock freeze? | ✅ 2026-12-20. After the Lock, nothing can change scores or ranks: no score edits, overrides, Speed Points revocations, moves or disqualifications. Only the owner (via SQL) can unlock. The Reveal can only start after the Lock. |
+| **D30** | One-time login codes: who, when, how? | ✅ 2026-12-21. An admin issues a code for one participant on Hackathon Day only. It is **8 characters, single use, valid 30 minutes**, shown once to the admin; the participant types it on the sign-in page and is signed in for that day. Every issue and use is audited. |
+| **D31** | What does "mark no-show" do? | ✅ 2026-12-20. After the day, an admin marks a registered team that never checked in as **No-show** with a reason. It changes nothing on the board (the team already scores 0); it is recorded for future club events and appears in exports. |
+| **D32** | Which exports, and snapshots? | ✅ 2026-12-20 (changed: no catering export). CSV: registrations (people and teams), the RMIT Security guest list, the check-in list, submissions with timestamps, raw judge scores, the final leaderboard. A **full snapshot** (all of the above) is saved automatically to private storage when each checkpoint closes and at the Final Lock. |
+| **D33** | Capacity alerts with five one-judge panels? | ✅ 2026-12-20. Assignment stays automatic (R5.judge.assign); the dashboard warns when registered teams reach **35** (update catering and rooms) and **40** (registration full), when a judge has **more than 8** submissions to score in a checkpoint, and when a checkpoint closes with submissions still unassigned. |
+| **D34** | Which emails, and when? | ✅ 2026-12-21 (changed: one reminder). (1) One withdrawal reminder to every member of a registered team on **11 Apr** at 09:00, with a link to the team page; (2) team withdrawn (D6) and team dissolved (D7) to every member; (3) a check-in reminder with the personal QR code link on **16 Apr** at 18:00. All from `no-reply@rmitneoleague.com` through Resend; an email is sent at most once. |
+| **D35** | Realtime target? | ✅ 2026-12-20. A change reaches the display within **about 2 seconds** on a normal network; when WebSockets are blocked the page polls every **5 seconds** and says "Live updates: slow mode". |

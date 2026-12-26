@@ -1,0 +1,132 @@
+---
+title: 'Team Finder and matching (R2)'
+description: 'R2 Team Finder and automatic matching'
+updated: '2026-12-18'
+---
+
+Module: `matching`. Team Finder ships in Phase 2 (live 21 Feb). The automatic
+matching run ships in Phase 4 (used on 5 Apr, after registration closes; see
+D12); its criteria are fixed now so they can be reviewed early.
+
+## R2.finder.window — Team Finder is open 22 Feb – 4 Apr
+status: approved
+
+Given the time is between 22 Feb 2027 00:00 and 4 Apr 2027 23:59:59 Vietnam time
+Then participants can publish cards, list people and teams, send and answer requests
+Outside the window
+Then these actions are rejected with NL_FINDER_CLOSED and the page says when it opens/closed
+And joining by invite code still follows the registration window
+
+## R2.finder.solo-card — Solo participants publish a card
+status: approved
+
+Given a participant without a team
+When they publish their card with a one-line intro (≤ 140 chars)
+Then other participants see their full name, university, background and intro
+And never their email or student ID
+
+## R2.finder.open-team — Teams can be open to new members
+status: approved
+
+Given a team with fewer than 4 members
+When the captain turns on "Open to new members" and describes who they need (≤ 200 chars)
+Then the team appears in the finder with its name, member count, members' backgrounds and "looking for" text
+And never its invite code or member names
+
+## R2.finder.request-to-join — A solo asks to join a team
+status: approved
+
+Given a solo participant and an open team
+When the solo sends a request (optional message ≤ 280 chars)
+Then the team's captain sees it and can accept or decline
+When the captain accepts
+Then the solo joins the team under all join rules (max 4, one team per person, windows)
+
+## R2.finder.invite-solo — A captain invites a solo
+status: approved
+
+Given a captain of a team with fewer than 4 members and a published solo card
+When the captain invites that person
+Then the person can accept (joins the team under all join rules) or decline
+
+## R2.finder.one-pending — No duplicate requests
+status: approved
+
+Given a pending request or invite between a person and a team
+When either side sends another one
+Then it is rejected with NL_REQUEST_EXISTS
+And the sender can cancel their own pending request
+
+## R2.finder.cleanup-on-join — Finder tidies itself
+status: approved
+
+When a person joins any team by any route
+Then their card is unpublished and their other pending requests and invites are cancelled
+When a team reaches 4 members
+Then it is no longer open and its pending requests are cancelled
+
+## R2.match.preview — The system drafts matching, an admin reviews it
+status: approved
+
+Given registration has closed and the closing job has run
+When the time reaches 5 Apr 2027 00:00 Vietnam time (or an admin runs it again)
+Then a draft is built from every participant with a profile and no team, and only admins can see it
+And the admin can edit the draft (move people, change groups) or discard it before publishing
+
+## R2.match.new-teams-balanced — Form balanced new teams
+status: approved
+
+Given N participants in the pool and F free slots under the cap
+When matching forms new teams
+Then existing teams are never topped up; a team of 3 stays at 3 (D8)
+And only new teams are formed, each with 3 or 4 members, never fewer than 3
+And the number of new teams is as small as possible with teams of 4, but never more than F (sizing rule below)
+And each new team has at least one Tech and one non-Tech member whenever the pool allows it; when it does not, teams are still filled to their size
+And no participant is placed twice
+And everyone left over is listed for admins to handle manually
+
+### Sizing rule
+
+1. Teams wanted: T = ceil(N / 4).
+2. If T > F: form F teams of 4; the other N − 4F people stay in the pool.
+3. Otherwise, if N ≥ 3T: form T teams, of which N − 3T have 4 members and the
+   rest have 3 (spread the people evenly instead of leaving a short team).
+4. Otherwise (only N = 5, or N < 3): form one team of 4 if N = 5; the 1–2
+   people left stay in the pool.
+
+| Pool N | Free slots F | New teams | Left in pool |
+|---|---|---|---|
+| 6 | 2 | 3 + 3 (not 4 + 2) | 0 |
+| 7 | 5 | 4 + 3 | 0 |
+| 9 | 5 | 3 + 3 + 3 (not 4 + 4 + 1) | 0 |
+| 12 | 5 | 4 + 4 + 4 | 0 |
+| 14 | 3 | 4 + 4 + 4 | 2 |
+| 5 | 3 | 4 | 1 |
+| 2 | 3 | — | 2 |
+
+### Balancing rule
+
+Within the chosen sizes, place Tech people first, then everyone else
+(Business, Design, Other), each time into the team that has fewest people
+of that group (ties: the team with fewest members). This gives every team
+one Tech and one non-Tech member whenever there are at least as many of
+each as teams; otherwise the teams simply fill up.
+
+## R2.match.respects-cap — Matching never exceeds 40 teams
+status: approved
+
+Given F free slots under the 40-team cap
+When matching runs
+Then at most F new teams are proposed, and remaining participants stay in the pool for admins (D8)
+
+## R2.match.accept-window — Matched participants accept by 7 April
+status: approved
+
+When an admin publishes the matching result
+Then each matched participant sees their proposed team and can accept or decline until 7 Apr 2027 23:59:59 Vietnam time
+And accepting requires ticking the commitment to attend Hackathon Day on 17 April 2027 and to withdraw by 12 April if they cannot (D12)
+When the window ends and 3 or 4 people in a proposed team have accepted
+Then the team is created as `registered` (via `matching`); the member who accepted first becomes captain and can hand the captaincy on later (R1.team.transfer-captain)
+When fewer than 3 have accepted
+Then no team is created and nobody in that group is placed
+And the slot it would have used stays free, so it is available to other teams; since registration has closed, the only way to use it is an admin reinstating a withdrawn team before 12 Apr (D13)

@@ -1,0 +1,142 @@
+---
+title: 'Project owner tasks'
+description: 'Setup and database tasks that only the NEO League project owner can do'
+updated: '2026-12-23'
+---
+
+## Create the first admin (R1.staff.first-admin)
+
+There is no self-service way to become admin. After the first admin exists,
+they invite everyone else from the Admin console (Invite staff).
+
+1. The person signs in once at `/sign-in` (Google, or an email account whose
+   address they have confirmed), so that they exist in Supabase Auth.
+2. The project owner opens the NEO League Supabase project → SQL Editor and runs:
+
+```sql
+insert into public.nl_staff (user_id, role)
+select id, 'admin' from auth.users
+where email = lower('their.name@gmail.com') and email_confirmed_at is not null;
+```
+
+3. The person reloads the site and lands on `/admin`.
+
+Staff cannot also be participants: do this only for organisers.
+
+## Remove a staff member
+
+The site has no button for this. In the SQL Editor (role: `admin`, `judge` or
+`checkin`):
+
+```sql
+delete from public.nl_staff s using auth.users u
+where u.id = s.user_id and u.email = lower('their.name@gmail.com') and s.role = 'judge';
+```
+
+A judge stays on their panel after this. Put another judge on it first; the
+scores already given stay.
+
+## Reminder emails
+
+The team emails (withdrawal and check-in reminders, team withdrawn or
+dissolved) are sent by the **database**, not by the website. They need the
+Resend key in Supabase Vault, in addition to the SMTP settings below. Without
+it nothing is sent, and **At a glance** on the Admin console says so. It also
+warns when an email has waited for more than 10 minutes.
+
+Add it once in Supabase → Integrations → Vault as a secret named
+`resend_api_key`. Check it, and look for emails that are stuck:
+
+```sql
+select exists (select 1 from vault.secrets where name = 'resend_api_key') as key_is_set;
+select template, count(*) from public.nl_email_outbox where sent_at is null group by 1;
+```
+
+The first answer must be `true`. The second must be empty a few minutes after
+a reminder.
+
+## Undo the Final Lock
+
+Only before the Reveal, and only when the organisers agree. Judging is still
+closed afterwards: an admin uses **Set score**, or **Reopen judging** for the
+judge and then **Close judging**. Then lock again.
+
+```sql
+update public.nl_reveal_state set step = 0, started_at = null, finished_at = null where id = 1;
+update public.nl_event_settings set final_locked_at = null where id = 1;
+```
+
+This is not in the audit log, so write down when and why. A second lock saves a
+second snapshot and keeps the first.
+
+## Scheduled jobs
+
+`pg_cron` runs these by itself (Supabase → Integrations → Cron). All are safe
+to run again.
+
+| Job | How often | What it does |
+|---|---|---|
+| `nl-close-registration` | every minute | once, after 4 Apr 23:59:59: registers forming teams of 3–4 while slots remain; the rest become not participating |
+| `nl-matching-tick` | every minute | builds the matching draft on 5 Apr 00:00; creates the teams after 7 Apr 23:59:59 |
+| `nl-assign-judging` | 5 seconds | gives the submissions of a closed checkpoint to the panels |
+| `nl-board-tick` | 5 seconds | the Freeze and the movement arrows |
+| `nl-export-snapshots` | every minute | saves a snapshot after each checkpoint and after the lock |
+| `nl-email-reminders` | every minute | queues the emails of 11 Apr 09:00 and 16 Apr 18:00 |
+| `nl-email-send` | every second | sends one waiting email through Resend |
+| `nl-live-ticks-cleanup`, `nl-sign-in-tries-cleanup` | every minute | delete old technical rows |
+
+## University list (D9)
+
+Admin console → Event settings → University list (one per line), with a reason.
+"Other (type it)" is always offered.
+
+## Email accounts in production (D26)
+
+Email-and-password accounts need these settings in the NEO League Supabase
+dashboard; local development reads them from `supabase/config.toml`.
+
+1. **Authentication → Sign In / Providers → Email**: enabled, *Confirm email*
+   on, and *Secure password change* on (Supabase then refuses a password
+   change from a session older than 24 hours, even when called directly; the
+   app itself allows it only within 1 hour of an emailed link).
+2. **Authentication → Sign In / Providers → Email**: minimum password length
+   8, required characters *Letters and digits* (the same rule as the app).
+3. **Authentication → Emails → Templates**: copy the subject and body of
+   `apps/neo-league/supabase/templates/confirmation.html` into *Confirm signup*
+   and `recovery.html` into *Reset password*. The links use
+   `{{ .SiteURL }}/auth/confirm`, so *URL Configuration → Site URL* must be
+   `https://rmitneoleague.com`.
+4. **Authentication → Emails → SMTP Settings**: Resend's SMTP (host
+   `smtp.resend.com`, port `465`, username `resend`, password a Resend API key
+   with *Sending access* for this domain only), sender
+   `no-reply@rmitneoleague.com`, sender name `NEO League`. First add
+   `rmitneoleague.com` in Resend → Domains and copy exactly the records Resend
+   lists (in December 2026: a TXT `resend._domainkey` for DKIM and two CNAMEs,
+   `send` and `rsend`, pointing to `*.forge.rmta.net`) to the domain's DNS host
+   until it shows *Verified*. A host that has a CNAME cannot have any other
+   record, so remove any older TXT or MX on `send`. Supabase's built-in mailer only sends to the project's team
+   members, so sign-up does not work for participants until this is set.
+   Resend's free plan sends at most 100 emails a day and 3,000 a month; switch
+   to the paid plan for February (registration opens 22 Feb) and around
+   Hackathon Day, or emails past the daily limit are not sent.
+5. **Authentication → Rate Limits**: emails per hour at least 300 for the
+   opening day (22 Feb); when it is reached, new people still see "Check your
+   inbox" but get no email until they press "Resend email" later. Raise
+   *sign-ups and sign-ins* and *token verifications* to 600 per 5 minutes, and
+   *token refreshes* to 1800 per 5 minutes: the app calls Supabase from its
+   server, so Supabase counts every participant as one address. Check on opening day that email sign-in and "Continue" on an
+   emailed link still work after a burst.
+
+Emailed links open a page with a "Continue" button; only that press uses the
+link, so mail scanners (Microsoft Defender Safe Links on RMIT mail) that open
+links first do not spend them. "Continue" on either kind of link replaces any
+earlier password, and the person then chooses theirs, so a password set by
+someone who registered the address first stops working. Known gap: for the
+moment between "Continue" and that replacement (or if Supabase keeps
+refusing it), the earlier password still works until the person saves a new
+one.
+
+Support: pressing "Continue" on a reset link normally invalidates the old
+password already (see the known gap above). Someone who leaves "Set a new
+password" without saving asks for a new reset link (or uses Google with the
+same address); saving a new password always replaces the old one.

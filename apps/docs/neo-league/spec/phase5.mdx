@@ -1,0 +1,123 @@
+---
+title: 'Phase 5 Plan — Test (hand test, security, full-day simulation, load)'
+description: 'Plan, owner decisions, findings and evidence for the test phase before Hackathon Day'
+updated: '2026-12-22'
+---
+
+Status: **in progress**. Roadmap row "5. Test" (22 Mar – 13 Apr 2027). The parts
+that need no deployed site are done early, in December 2026.
+
+## Requirement approval
+
+| File | Requirements | Approved |
+|---|---|---|
+| [event-control](/neo-league/features/event-control) (`R8.control.adjust-window`, `R8.control.final-lock`) | 2 changed | ✅ 2026-12-22 (reopening a checkpoint reopens its judging; the Lock is refused while a ranked submission has no score) |
+| [teams](/neo-league/features/teams) (`R1.team.create`) | 1 changed | ✅ 2026-12-23 (invite codes have 8 characters) |
+| [identity](/neo-league/features/identity) (`R1.auth.sign-in-limit`, `R1.auth.safe-pages`) | 2 new | ✅ 2026-12-23 (10 wrong passwords per email in 15 minutes) |
+| [submissions](/neo-league/features/submissions) (`R4.submit.file-limit`) | 1 new | ✅ 2026-12-23 (10 files per team and checkpoint) |
+
+## Scope
+
+| # | Part | How | When |
+|---|---|---|---|
+| 1 | Flow of each role | State charts checked by a model checker, then replayed on the real code; a numbered hand-test list for the owner | Now |
+| 2 | Full-day simulation | The hand-test list driven in real Chrome, from registration to the Reveal and the exports (all roles, one shared database) | Now |
+| 3 | Security review | Database permissions, row policies, server routes, file links, demo-link checker, sign-in, HTTP headers, dependencies | Now |
+| 4 | Load test | k6, 200 people on Hackathon Day pages. Local run to find slow queries; the real figures need the deployed site | Local now, deployed in March |
+| 5 | RMIT Wi-Fi test | Phones on the hall's Wi-Fi: sign-in, scan, upload, display | 22 Mar – 13 Apr, on site |
+
+## Hand testing
+
+`apps/neo-league/scripts/stage.ts` moves the **local** event to any moment
+(registration, matching, Hackathon Day, Freeze) and creates one account per
+role. It refuses to run against anything but the local database.
+
+```bash
+cd apps/neo-league
+bun sb:start
+bun scripts/stage.ts people
+bun dev
+```
+
+`bun scripts/stage.ts` lists the commands; `reset` removes all test accounts.
+
+## Findings
+
+| # | Found by | Finding | Fix |
+|---|---|---|---|
+| 1 | State chart | The Final Lock was accepted with unscored submissions; they counted as 0 without a warning | `nl_admin_final_lock` refuses and names each checkpoint and how many (`NL_LOCK_UNSCORED`) |
+| 2 | State chart | A checkpoint could be reopened after its judging closed: a resubmission lost its score and no judge could score it again | Reopening a checkpoint reopens its judging; the Lock is refused while one is open (`NL_LOCK_CHECKPOINT_OPEN`) |
+| 3 | Security review | A change by one admin running at the same moment as another admin's Lock could land after it | Changes and the Lock wait for each other on the settings row |
+| 4 | Simulation | A person moved out of the matching draft vanished from the admin page | "Left in the pool" is now everyone without a team or a group |
+| 4b | Independent review | Two admins changing the status of one team at the same moment could deadlock; people who declined or whose group fell apart were missing from "Left in the pool" | One lock order (settings, then team); the list drops declined and finished groups |
+| 5 | Security review | Pages could be shown inside a frame on another site (clickjacking on admin buttons) | `X-Frame-Options`, `frame-ancestors`, `nosniff` and `Referrer-Policy` on every page |
+| 6 | Security review | Supabase allows 30 sign-ins per 5 minutes and per IP address by default. Sign-in goes through our server and the hall shares one address, so 200 people arriving together would be refused | Owner setting, below |
+| 7 | Load test | Each page asked the Auth server 2–3 times. With 200 people its database connections ran out, and about 10% of page loads sent a signed-in person to the sign-in page | The token is verified on our server (`getClaims`), once per page; a busy service shows "try again" instead of signing people out; a refused session refresh (429) keeps the session |
+| 8 | Attack test | An invite code had 4 characters and no limit on guesses (830 per second measured): a team among 40 was found in about half a minute | 8 characters |
+| 9 | Attack test | A checked-in team could upload any number of 20 MB files and fill the storage | At most 10 files per team and checkpoint, enforced by the database; the site removes the oldest file that was never submitted, so honest mistakes never lock a team out |
+| 10 | Security review | Supabase counts sign-ins per address and sees only our server's, so everyone shares one limit | On the site, wrong passwords are also counted per email. See "Known gaps in sign-in" |
+| 11 | Dependency audit | Next.js 16.2.10 had critical advisories, among them code execution through the image optimiser, which the landing page uses | Next.js 16.5.3 for every app in the repository |
+| 12 | Attack test | Scripts on a page could read the session cookie | `HttpOnly`, and `Secure` on the deployed site |
+| 13 | Operator guide review | On a page left open, the countdown moved on at the first checkpoint change only; at the next one it stayed at 0:00 | Every new target starts a new countdown; a browser test covers two changes in a row |
+
+## Attack test (2026-12-23)
+
+Run on the local site and rolled back or cleaned up afterwards.
+
+| Attack | Result |
+|---|---|
+| SQL injection: 6 payloads in every text argument of 146 database functions, as participant and admin (1,752 calls) | None ran; no data changed |
+| Every admin, judge and check-in function called by people without that role | All refused (now a permanent test for the admin functions) |
+| Reading and writing tables directly with a visitor's, participant's or judge's key | Nothing readable beyond their own, nothing writable |
+| Files: read, list, replace, delete, other team's folder, HTML instead of PDF, closed checkpoint | All refused |
+| Script in team and person names | Shown as text |
+| Demo link to 21 internal addresses (IPv6, hex, DNS tricks) | None reached |
+| Form sent from another website | Refused |
+| Staff pages and exports opened by visitors and participants | Refused |
+
+## Local load test
+
+`bun scripts/load.ts`: 40 teams, 160 team members, 5 judges, 3 admins, 2 displays and
+30 visitors for 35 seconds, then all 160 members reload within a second, as
+when a checkpoint closes. Everything (site, database, k6) ran on one laptop.
+
+| | Before | After |
+|---|---|---|
+| Page loads that showed the right page | 89.5% | 100% |
+| Average / p95 response | 2.7 s / 8.3 s | 0.9 s / 3.7 s |
+| Reload when a checkpoint closes, p95 | 10.8 s | 4.4 s |
+| Calls to the Auth server while browsing | about 2,400 | 0 |
+
+Team pages still miss their target on this laptop (p95 2.7 s, target 2 s). The figures that count need the deployed site (March).
+
+Checked with no finding: every table has row-level security and no write
+grant for participants; `anon` can only call the four functions of the public
+counter and the display; every admin function checks the role in the
+database; files open only for the team, the assigned judge and admins
+(row policy on Storage), and the site's own links last 5 minutes; the demo-link
+checker refuses private addresses at every redirect and at connection time;
+CSV cells cannot run as formulas; no HTML is built from user text.
+
+## Known gaps in sign-in
+
+- **Direct calls to Supabase Auth.** Its address and public key are visible in
+  every browser, so an attacker can send passwords straight to it and skip the
+  limit per email. Only Supabase's limit per network address applies there.
+  Closing this needs a CAPTCHA
+  ([Supabase docs](https://supabase.com/docs/guides/auth/auth-captcha)); the
+  [password verification hook](https://supabase.com/docs/guides/auth/auth-hooks/password-verification-hook)
+  is listed for the Team and Enterprise plans.
+- **One shared limit.** Someone who tries many different emails on the site
+  can use up the limit everybody shares.
+- **Blocking someone on purpose.** 10 wrong passwords every 15 minutes keep a
+  known email from signing in with a password. Staff should sign in with
+  Google; participants can also use a one-time code on Hackathon Day.
+
+## Owner settings before Hackathon Day
+
+In the Supabase dashboard, Authentication → Rate Limits
+([Supabase docs](https://supabase.com/docs/guides/auth/rate-limits)):
+
+- sign-ups and sign-ins: 30 → 600 per 5 minutes
+- token verifications: 30 → 600 per 5 minutes
+- token refreshes: 150 → 1800 per 5 minutes

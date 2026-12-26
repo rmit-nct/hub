@@ -91,6 +91,54 @@
       ]
     },
     {
+      "group": "NEO League",
+      "pages": [
+        "neo-league/index",
+        {
+          "group": "Operator guide",
+          "pages": [
+            "neo-league/guide/index",
+            "neo-league/guide/checkin",
+            "neo-league/guide/judge",
+            "neo-league/guide/admin",
+            "neo-league/guide/incidents",
+            "neo-league/operator-guide"
+          ]
+        },
+        {
+          "group": "Spec",
+          "pages": [
+            "neo-league/spec/index",
+            "neo-league/spec/data-model",
+            "neo-league/spec/team-lifecycle",
+            "neo-league/spec/rls-matrix",
+            "neo-league/spec/phase2",
+            "neo-league/spec/phase3",
+            "neo-league/spec/phase5"
+          ]
+        },
+        {
+          "group": "Feature Map",
+          "pages": [
+            "neo-league/features/index",
+            "neo-league/features/identity",
+            "neo-league/features/teams",
+            "neo-league/features/matching",
+            "neo-league/features/attendance",
+            "neo-league/features/event-control",
+            "neo-league/features/checkin",
+            "neo-league/features/submissions",
+            "neo-league/features/judging",
+            "neo-league/features/scoring",
+            "neo-league/features/leaderboard",
+            "neo-league/features/admin",
+            "neo-league/features/exports",
+            "neo-league/features/notifications"
+          ]
+        }
+      ]
+    },
+    {
       "group": "Learn",
       "pages": ["learn/index", "learn/examples/index"]
     }

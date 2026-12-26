@@ -1,0 +1,90 @@
+---
+title: 'Team lifecycle'
+description: 'Team state machine, timeline and concurrency rules'
+updated: '2026-12-18'
+---
+
+## Timeline (Vietnam time, from `nl_event_settings`)
+
+```
+live 21 Feb ── 22 Feb 00:00 ──────────────── 4 Apr 23:59 ── 5 Apr ──── 7 Apr 23:59 ── 12 Apr 23:59 ── 17 Apr
+  │ staff only   │ sign in, profile, teams,     │ close + lock, │ matching │ accept ends  │ withdraw and  │ Hackathon
+  │ (D11)        │ Team Finder                  │ auto-register │ draft    │              │ reinstate end │ Day
+```
+
+## States
+
+```
+                 captain commits (3–4 members, slot free, before close)
+   ┌─────────┐ ───────────────────────────────────────────────▶ ┌────────────┐
+   │ forming │                                                   │ registered │
+   └─────────┘ ◀─────────────────────────────────────────────── └────────────┘
+     │   ▲      member leaves/removed → 2 members (D4)              │     ▲
+     │   │                                                          │     │ admin reinstates
+     │   │                                         captain withdraws│     │ (until 12 Apr,
+     │   │                                         (until 12 Apr)   ▼     │  slot free)
+     │   │                                                    ┌───────────┐
+     │   │                                                    │ withdrawn │
+     │   │                                                    └───────────┘
+     │   │
+     │   └── (team deleted when its captain leaves before the close; members become teamless, D7)
+     │
+     │ registration closes (4 Apr 23:59) while still forming:
+     │   3–4 members and a slot left → registered (auto, earliest to reach 3 first, D12)
+     │   otherwise ↓
+     ▼
+ ┌───────────────────┐        any state ── admin, with reason ──▶ ┌──────────────┐
+ │ not_participating │                                             │ disqualified │
+ └───────────────────┘                                             └──────────────┘
+```
+
+| State | Meaning | Holds one of the 40 slots? |
+|---|---|---|
+| `forming` | 1–4 members, not committed (or fell below 3) | No |
+| `registered` | 3–4 members and captain committed | **Yes** |
+| `withdrawn` | Captain withdrew; members may still leave before the close; admin may reinstate until 12 Apr if 3–4 members remain (D13) | No |
+| `not_participating` | At the close it had fewer than 3 members, or no slot was left (D12) | No |
+| `disqualified` | Admin decision with reason | No |
+
+Check-in, no-show and disqualification during Hackathon Day are attendance
+flags added in Phase 3; they do not change this state machine.
+
+## What each state allows (before the lock)
+
+| Action | forming | registered | withdrawn | not_participating / disqualified |
+|---|---|---|---|---|
+| Join (code, request, invite) | ✅ if fewer than 4 | ✅ if fewer than 4 (also when cap is full, D3) | ❌ | ❌ |
+| Leave / remove member | ✅ (captain leaving dissolves the team, D7) | ✅ (may drop to forming, D4; captain leaving dissolves the team and frees the slot, D7) | Leave only (captain leaving dissolves the team; R3.withdraw.members-can-leave) | ❌ |
+| Commit | ✅ if 3–4 members and slot free | — | ❌ | ❌ |
+| Withdraw | — | ✅ captain, until 12 Apr | — | — |
+| Transfer captaincy | ✅ until 12 Apr | ✅ until 12 Apr | ❌ (admin only) | ❌ (admin only) |
+| Open to new members | ✅ | ✅ if fewer than 4 | ❌ | ❌ |
+
+After the lock (4 Apr 23:59) only admins can change members, always with a
+reason in the audit log. Handing over the captaincy does not change members, so
+the captain can still do it until 12 Apr.
+
+## Concurrency rules
+
+These are the places where two people acting at the same second could break a
+rule. Each is one RPC in one transaction, and each gets a concurrency test.
+
+| Race | How it is prevented |
+|---|---|
+| 5th member joins at the same time as the 4th | `nl_join_team` locks the team row (`for update`) and counts members inside the lock |
+| One person joins two teams at once | unique index on `nl_team_members.user_id` |
+| Closing job runs twice, or a write lands at the close | `nl_close_registration` locks `nl_event_settings` FOR UPDATE and runs once (`registration_closed_processed_at`). Every registration write locks the same row FOR SHARE: the job waits for writes in progress, and a write that waited for the job sees it has run and is rejected (NL_REGISTRATION_CLOSED), even if its transaction started before the deadline |
+| Captain accepts a request while the same person joins by code | Both lock in the order settings → team → request, so one waits for the other; the second fails with NL_ALREADY_IN_TEAM (no deadlock) |
+| 40th and 41st team commit at the same time | `nl_commit_team` / reinstate lock the `nl_event_settings` row, then count `registered` teams |
+| Captain hands over to a member who is leaving at the same moment | `nl_transfer_captain` and `nl_leave_team` both lock the team row; the second one sees the new state and fails cleanly |
+| Two teams take the same name | unique index on `name_key` |
+| Accepting a request after the team filled up | `nl_respond_team_request` reuses the join logic under the same lock |
+| Request accepted after the deadline | every RPC checks the window against `now()` inside the transaction |
+
+## Side effects of joining a team
+
+When someone joins a team by any route:
+- their Team Finder card is unpublished;
+- their other pending requests and invites are cancelled;
+- if the team now has 4 members, `open_to_members` becomes false and the
+  team's other pending requests are cancelled.
