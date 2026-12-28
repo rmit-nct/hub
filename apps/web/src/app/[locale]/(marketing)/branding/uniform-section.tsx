@@ -49,6 +49,27 @@ const uniformVariants = [
       },
     ],
   },
+  {
+    id: 'club-jersey-2026',
+    title: 'Club Jersey 2026',
+    subtitle: 'The 2026 club jersey',
+    description:
+      'Our 2026 collared jersey carrying the "Stronger Together" spirit, with a personalised name and number printed on the back for every member.',
+    images: [
+      {
+        src: '/uniform/club-jersey-2026-front.png',
+        alt: 'Club Jersey 2026 Front',
+        label: 'Front View',
+        theme: 'dark' as const,
+      },
+      {
+        src: '/uniform/club-jersey-2026-back.png',
+        alt: 'Club Jersey 2026 Back',
+        label: 'Back View',
+        theme: 'dark' as const,
+      },
+    ],
+  },
 ];
 
 const stagger = {
@@ -151,10 +172,10 @@ export default function UniformSection() {
         </h2>
 
         <p className="mx-auto max-w-2xl text-center text-muted-foreground leading-relaxed">
-          Our official club apparel. We offer two variations: a smart polo for
-          formal events and meetings, and a lightweight sport t-shirt for active
-          engagements. Both uniform styles proudly feature the Neo Culture Tech
-          identity.
+          Our official club apparel. We offer three variations: a smart polo for
+          formal events and meetings, a lightweight sport t-shirt for active
+          engagements, and our 2026 club jersey. Every uniform style proudly
+          features the Neo Culture Tech identity.
         </p>
       </motion.div>
 
