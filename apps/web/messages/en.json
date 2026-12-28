@@ -3092,5 +3092,20 @@
     "next_step": "Next step",
     "start_over": "Start over"
   },
+  "music-player": {
+    "now-playing": "Currently playing",
+    "title": "Music player",
+    "open": "Open music player",
+    "expand": "Expand player",
+    "collapse": "Shrink player",
+    "play": "Play",
+    "pause": "Pause",
+    "previous": "Previous song",
+    "next": "Next song",
+    "playlist": "Playlist",
+    "volume": "Volume",
+    "seek": "Song position",
+    "error": "This song couldn't be played"
+  },
   "benefits:": "Benefits:"
 }
