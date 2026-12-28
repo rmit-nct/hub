@@ -132,9 +132,9 @@ const stripPhotos: { src: string; alt: string; caption: string }[] = [
   { src: `${ABOUT}/club_day_sem_B_2.jpg`, caption: 'Club Day sem B' },
   { src: `${ABOUT}/club_day_sem_B.jpg`, caption: 'Club Day sem B' },
   { src: `${ABOUT}/hobby_horizon.jpg`, caption: 'Hobby Verse 2026' },
-  { src: `${ABOUT}/NCTxFTC_7v7_award.jpg`, caption: 'Hobby Verse 2026' },
-  { src: `${ABOUT}/phan_thiet_trip_1.jpeg`, caption: 'Hobby Verse 2026' },
-  { src: `${ABOUT}/phan_thiet_trip_2.jpeg`, caption: 'Hobby Verse 2026' },
+  { src: `${ABOUT}/NCTxFTC_7v7_award.jpg`, caption: 'NCTxFTC 7v7 Award' },
+  { src: `${ABOUT}/phan_thiet_trip_1.jpeg`, caption: 'NCT Phan Thiet Trip' },
+  { src: `${ABOUT}/phan_thiet_trip_2.jpeg`, caption: 'NCT Phan Thiet Trip' },
 ].map((p) => ({ ...p, alt: p.caption }));
 
 const MARQUEE_CSS = `
