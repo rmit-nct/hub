@@ -40,6 +40,10 @@
     "sb:new": "cd apps/db && bun sb:new",
     "sb:up": "cd apps/db && bun sb:up && bun sb:typegen",
     "sb:typegen": "cd apps/db && bun sb:typegen",
+    "sb:nl:start": "cd apps/neo-league && bun sb:start",
+    "sb:nl:stop": "cd apps/neo-league && bun sb:stop",
+    "sb:nl:status": "cd apps/neo-league && bun sb:status",
+    "sb:nl:reset": "cd apps/neo-league && bun sb:reset",
     "ui:add": "bun --filter ui ui:add",
     "ui:diff": "bun --filter ui ui:diff",
     "update-all": "bun ./scripts/package-update.js"
@@ -57,7 +61,10 @@
     "node": ">=22"
   },
   "packageManager": "bun@1.3.14",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "trustedDependencies": [
     "@tailwindcss/oxide",
     "@vercel/speed-insights",

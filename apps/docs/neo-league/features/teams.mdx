@@ -1,0 +1,164 @@
+---
+title: 'Teams — create, join, commit, lock (R1)'
+description: 'R1 team creation, joining, commitment, cap and lock'
+updated: '2026-12-18'
+---
+
+Module: `teams`. State machine and race rules:
+[../spec/team-lifecycle.md](/neo-league/spec/team-lifecycle).
+
+## R1.team.create — Create a team
+status: approved
+
+Given a participant without a team, inside the registration window
+When they create a team with a name of 3–40 characters
+Then the team is created in state `forming`
+And they become its captain
+And the team gets an invite code like NEO-7KQ2M9XH (8 random characters, no 0/O/1/I/L) and an invite link
+
+## R1.team.name-unique — Team names are unique
+status: approved
+
+Given a team named "Neo  Coders" exists
+When someone creates "neo coders" (case and extra spaces ignored)
+Then it is rejected with NL_TEAM_NAME_TAKEN
+
+## R1.team.one-team-per-person — One team per person
+status: approved
+
+Given a participant who is already in a team
+When they try to create or join another team (by any route)
+Then it is rejected with NL_ALREADY_IN_TEAM
+And this also holds when the two actions happen at the same moment
+
+## R1.team.join-by-code — Join with code or link
+status: approved
+
+Given a team with fewer than 4 members in state forming or registered, inside the registration window
+When a participant without a team enters its code (or opens its invite link)
+Then they join as a member
+
+Given an unknown or regenerated (old) code
+Then joining is rejected with NL_INVALID_CODE
+
+## R1.team.max-4 — At most 4 members
+status: approved
+
+Given a team with 4 members
+When anyone tries to join (code, request, invite, matching)
+Then it is rejected with NL_TEAM_FULL
+And when two people join a 3-member team at the same moment, exactly one succeeds
+
+## R1.team.invite-code-regenerate — Captain can regenerate the code
+status: approved
+
+When the captain regenerates the invite code
+Then a new unique code is issued and the old code no longer works
+
+## R1.team.leave-and-remove — Leaving and removing members
+status: approved
+
+Given registration is still open
+When a member leaves, or the captain removes a member
+Then that person is no longer in the team and may join another team
+And the captain's Leave button dissolves the team instead (see R1.team.captain-leaves-dissolves)
+
+## R1.team.captain-leaves-dissolves — The captain leaving dissolves the team
+status: approved
+
+Given registration is still open and the user is the captain
+When the captain clicks Leave
+Then a confirmation dialog says the whole team will be dissolved, lists the members who will be removed, and offers "Hand over captaincy instead" (R1.team.transfer-captain) when the team has other members
+And nothing changes if they cancel
+When they confirm
+Then the team is deleted, a registered team's slot is freed, and every member is teamless and may join another team (D7)
+And every member gets an email saying the team was dissolved by the captain (R1.notify.team-dissolved, Phase 3)
+And the change is recorded in the audit log
+Given registration has closed
+Then the captain cannot leave; only Withdraw is available (D6)
+
+## R1.team.transfer-captain — The captain hands the captaincy to a member
+status: approved
+
+Given a team in state `forming` or `registered` with at least 2 members, before 12 Apr 2027 23:59:59 Vietnam time
+When the captain picks another member and confirms "Make <name> captain"
+Then that member becomes captain and the old captain becomes a member, in one step (no acceptance needed)
+And the team keeps its state, slot, commitment and invite code
+And every member sees a notice on the team page, and the change is recorded in the audit log
+And the new captain can hand it on again the same way
+When a non-captain tries, or the chosen person is not in the team
+Then it is rejected (NL_NOT_CAPTAIN / NL_NOT_A_MEMBER)
+Given 12 Apr 23:59:59 has passed, or the team is withdrawn, not participating or disqualified
+Then only an admin can change the captain (R1.team.admin-edit-after-lock)
+And when the chosen member leaves at the same moment, either the transfer or the leave fails; the team always has exactly one captain
+
+## R1.team.commit — Attendance commitment registers the team
+status: approved
+
+Given a forming team with 3 or 4 members and fewer than 40 registered teams
+When the captain ticks the commitment "Our team commits to attend Hackathon Day on 17 April 2027 and will withdraw on the platform by 12 April if we cannot."
+Then the team becomes `registered` and the commitment time and captain are stored
+When the team has fewer than 3 members, or a non-captain tries
+Then it is rejected (NL_TEAM_TOO_SMALL / NL_NOT_CAPTAIN)
+
+## R1.team.cap-40 — Hard cap of 40 registered teams
+status: approved
+
+Given 40 teams are registered (D2)
+When any captain tries to commit
+Then it is rejected with NL_REGISTRATION_FULL and the site shows registration as full
+And when the 40th and 41st teams commit at the same moment, exactly one succeeds
+And registered teams of 3 can still add a 4th member (D3)
+
+## R1.team.drop-below-3 — Falling below 3 members loses the slot
+status: approved
+
+Given a registered team with 3 members
+When a member clicks Leave, or the captain clicks Remove
+Then a confirmation dialog warns that the team will lose its slot and must commit again
+And nothing changes if they cancel
+When they confirm
+Then the team returns to `forming`, its commitment is cleared and its slot is freed (D4)
+And all members are told they must reach 3 members and commit again
+
+## R1.team.registration-close — Registration closes on 4 April
+status: approved
+
+Given the time is after 4 Apr 2027 23:59:59 Vietnam time (D5)
+Then creating, joining, leaving, removing and committing are all rejected with NL_REGISTRATION_CLOSED
+
+## R1.team.auto-register-at-close — Forming teams of 3+ are registered at the close
+status: approved
+
+Given registration has just closed and F slots are free under the 40-team cap
+When the closing job runs
+Then forming teams with 3–4 members become `registered` (via `auto_at_close`), earliest to reach 3 members first, until the F slots are used
+And every other forming team, including all teams under 3 members, becomes `not_participating` together with its members (D12)
+And members of those teams are not added to the matching pool
+And running the job again changes nothing
+
+## R1.team.auto-register-notice — Forming teams of 3+ are told in advance
+status: approved
+
+Given a forming team with 3–4 members before the close
+When its members open the team page
+Then they see that the team will be registered automatically at the close if a slot is left, that registering commits the team to attend Hackathon Day on 17 April 2027 and to withdraw on the platform by 12 April if it cannot, and that committing now secures a slot (D2, D12)
+
+## R1.team.admin-edit-after-lock — Only admins change teams after the lock
+status: approved
+
+Given registration has closed
+When an admin adds, removes or moves a member, or changes the captain
+Then the change is made only with a written reason
+And it is recorded in the audit log with before and after values
+And the 4-member maximum and one-team-per-person rules still apply
+Given registration is still open
+When an admin changes the captain of a team (for example when the captain cannot be reached, D7)
+Then the same reason and audit rules apply
+
+## R1.team.registration-status — Public registration counter
+status: approved
+
+Given any visitor (signed in or not)
+Then the site can show how many teams are registered out of 40 and whether registration is open, closed or full
+And no team names or member data are exposed

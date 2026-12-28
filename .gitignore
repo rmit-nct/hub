@@ -41,3 +41,8 @@ next-env.d.ts
 
 # Mypy cache
 .mypy_cache/
+# NEO League: local Supabase state and live-verification evidence
+apps/neo-league/supabase/.temp
+apps/neo-league/supabase/.branches
+apps/neo-league/supabase/.env
+apps/neo-league/.verify-evidence/

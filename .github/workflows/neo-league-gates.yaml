@@ -1,0 +1,99 @@
+name: NEO League Gates
+
+on:
+  pull_request:
+    paths:
+      - "apps/neo-league/**"
+      - "apps/docs/neo-league/**"
+      - "packages/**"
+      - "bun.lock"
+      - ".github/workflows/neo-league-gates.yaml"
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/neo-league/**"
+      - "apps/docs/neo-league/**"
+      - "packages/**"
+      - "bun.lock"
+      - ".github/workflows/neo-league-gates.yaml"
+
+concurrency:
+  group: neo-league-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: Gates & Evidence Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.14"
+
+      - name: Use Node.js 25
+        uses: actions/setup-node@v4
+        with:
+          node-version: 25
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Start NEO League's local Supabase (database only)
+        working-directory: apps/neo-league
+        run: bun supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor
+
+      - name: Run all gates
+        working-directory: apps/neo-league
+        run: bun run gates --require-db --report "$RUNNER_TEMP/evidence.md"
+
+      - name: Prove the gates catch violations
+        working-directory: apps/neo-league
+        run: bun run gates:selftest --require-db | tee "$RUNNER_TEMP/selftest.log"
+
+      - name: Install Chromium for the end-to-end flows
+        working-directory: apps/neo-league
+        run: bunx playwright install --with-deps chromium
+
+      - name: End-to-end flows (sign in, submit, score, board, one-time code)
+        working-directory: apps/neo-league
+        run: set -o pipefail; bun e2e | tee "$RUNNER_TEMP/e2e.log"
+
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neo-league-playwright-report
+          path: |
+            apps/neo-league/playwright-report
+            apps/neo-league/test-results
+          retention-days: 7
+
+      - name: Publish Evidence Report
+        if: always()
+        run: |
+          {
+            echo "# NEO League Evidence Report"
+            if [ -f "$RUNNER_TEMP/evidence.md" ]; then
+              cat "$RUNNER_TEMP/evidence.md"
+            fi
+            echo
+            if [ -f "$RUNNER_TEMP/selftest.log" ]; then
+              sed -n '/^## Gate self-test/,$p' "$RUNNER_TEMP/selftest.log"
+            fi
+            if [ -f "$RUNNER_TEMP/e2e.log" ]; then
+              echo
+              echo "## End-to-end flows (Playwright)"
+              echo
+              echo '```'
+              grep -E '✓|✘|passed|failed|flaky' "$RUNNER_TEMP/e2e.log"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

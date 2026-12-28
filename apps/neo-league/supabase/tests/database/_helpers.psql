@@ -1,0 +1,238 @@
+-- Shared pgTAP helpers, included with \ir from each NEO League test file.
+-- Creates temporary helper functions for the current session only.
+
+create extension if not exists pgtap with schema extensions;
+
+-- Functions are private by default (20261220000050). The helpers below are
+-- called while acting as other roles, so let everyone run functions created
+-- in this test transaction (rolled back at the end).
+alter default privileges for role postgres grant execute on functions to public;
+
+-- A user in auth.users with the given, confirmed email; returns its id.
+create or replace function pg_temp.nl_user(p_email text)
+returns uuid language sql as $$
+  insert into auth.users (id, email, aud, role, email_confirmed_at)
+  values (gen_random_uuid(), p_email, 'authenticated', 'authenticated', now())
+  returning id;
+$$;
+
+-- An email-and-password user who has not opened the confirmation link yet.
+create or replace function pg_temp.nl_unconfirmed_user(p_email text)
+returns uuid language sql as $$
+  insert into auth.users (id, email, aud, role)
+  values (gen_random_uuid(), p_email, 'authenticated', 'authenticated')
+  returning id;
+$$;
+
+-- Act as that user for the following statements (until nl_as_postgres).
+create or replace function pg_temp.nl_as(p_uid uuid)
+returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  select set_config('role', 'authenticated', true);
+$$;
+
+create or replace function pg_temp.nl_as_anon()
+returns void language sql as $$
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+  select set_config('role', 'anon', true);
+$$;
+
+-- Back to the test owner (RESET ROLE works from any role).
+create or replace function pg_temp.nl_as_postgres()
+returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
+-- Run a statement; return 'ok' or '<message>' or '<message>:<detail>'.
+create or replace function pg_temp.nl_err(p_sql text)
+returns text language plpgsql as $$
+declare
+  v_msg text;
+  v_detail text;
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then
+  get stacked diagnostics v_msg = message_text, v_detail = pg_exception_detail;
+  return v_msg || coalesce(':' || nullif(v_detail, ''), '');
+end;
+$$;
+
+-- Make a user an admin directly (tests only; production uses the operator SQL).
+create or replace function pg_temp.nl_admin(p_email text)
+returns uuid language plpgsql as $$
+declare
+  v_uid uuid := pg_temp.nl_user(p_email);
+begin
+  insert into public.nl_staff (user_id, role) values (v_uid, 'admin');
+  return v_uid;
+end;
+$$;
+
+-- Open every window: registration and finder open now, deadlines ahead.
+create or replace function pg_temp.nl_windows_open()
+returns void language sql as $$
+  update public.nl_event_settings set
+    registration_opens_at = now() - interval '1 day',
+    registration_closes_at = now() + interval '10 days',
+    finder_opens_at = now() - interval '1 day',
+    finder_closes_at = now() + interval '10 days',
+    withdraw_deadline_at = now() + interval '20 days',
+    reinstate_until_at = now() + interval '20 days',
+    match_draft_at = now() + interval '11 days',
+    match_accept_until_at = now() + interval '13 days'
+  where id = 1;
+$$;
+
+-- A participant with a complete profile; returns the user id.
+create or replace function pg_temp.nl_participant(
+  p_email text,
+  p_background public.nl_background default 'tech'
+)
+returns uuid language plpgsql as $$
+declare
+  v_uid uuid := pg_temp.nl_user(p_email);
+begin
+  insert into public.nl_profiles (
+    user_id, email, full_name, university, student_id, background,
+    is_adult_confirmed, is_undergrad_confirmed, consent_at, consent_version
+  ) values (
+    v_uid, p_email, initcap(split_part(p_email, '@', 1)), 'RMIT University',
+    upper(substr(replace(v_uid::text, '-', ''), 1, 10)), p_background,
+    true, true, now(), '2027-1'
+  );
+  return v_uid;
+end;
+$$;
+
+-- A team built directly (no windows checked): captain plus members.
+create or replace function pg_temp.nl_team(p_name text, p_captain uuid, variadic p_members uuid[] default '{}')
+returns uuid language plpgsql as $$
+declare
+  v_team uuid;
+  v_member uuid;
+begin
+  insert into public.nl_teams (name, name_key, invite_code, created_by)
+  values (p_name, public.nl_team_name_key(p_name), public.nl_new_invite_code(), p_captain)
+  returning id into v_team;
+  perform public.nl_add_member(v_team, p_captain, 'create', 'captain');
+  foreach v_member in array p_members loop
+    perform public.nl_add_member(v_team, v_member, 'code');
+  end loop;
+  return v_team;
+end;
+$$;
+
+create or replace function pg_temp.nl_register(p_team uuid)
+returns void language sql as $$
+  update public.nl_teams set status = 'registered', registered_via = 'commit',
+    registered_at = now(), committed_at = now() where id = p_team;
+$$;
+
+-- Start from empty NEO League tables and default settings, inside the test
+-- transaction (rolled back at the end), so local dev data never affects a
+-- test. Not for nl_concurrency (its sessions cannot see uncommitted changes).
+create or replace function pg_temp.nl_clean()
+returns void language plpgsql as $$
+begin
+  truncate public.nl_email_outbox, public.nl_login_codes, public.nl_export_snapshots, public.nl_board_ranks, public.nl_board_events, public.nl_board_snapshots, public.nl_scores, public.nl_score_overrides, public.nl_judge_assignments, public.nl_submission_versions, public.nl_submissions, public.nl_checkins, public.nl_checkin_codes, public.nl_match_proposals, public.nl_match_runs, public.nl_team_requests,
+    public.nl_finder_cards, public.nl_team_members, public.nl_teams, public.nl_staff,
+    public.nl_staff_invites, public.nl_audit_log, public.nl_profiles;
+  update public.nl_judge_panels set judge_id = null;
+  update public.nl_reveal_state set step = 0, started_at = null, finished_at = null;
+  update public.nl_event_settings set final_locked_at = null,
+    freeze_at = '2027-04-17 17:30:00+07', reveal_at = '2027-04-17 19:40:00+07' where id = 1;
+  -- Checkpoints and rubric back to their defaults (local runs may have changed them).
+  update public.nl_checkpoints set judging_closed_at = null,
+    opens_at = '2100-01-01'::timestamptz + (case key when 'cp1' then 0 when 'cp2' then 2 else 4 end) * interval '1 day',
+    closes_at = '2100-01-01'::timestamptz + (case key when 'cp1' then 1 when 'cp2' then 3 else 5 end) * interval '1 day';
+  update public.nl_checkpoints set opens_at = '2027-04-17 09:30:00+07', closes_at = '2027-04-17 12:00:00+07' where key = 'cp1';
+  update public.nl_checkpoints set opens_at = '2027-04-17 12:00:00+07', closes_at = '2027-04-17 15:30:00+07' where key = 'cp2';
+  update public.nl_checkpoints set opens_at = '2027-04-17 15:30:00+07', closes_at = '2027-04-17 18:00:00+07' where key = 'cp3';
+  delete from public.nl_rubric_criteria;
+  insert into public.nl_rubric_criteria (checkpoint_key, position, label, max_points) values
+    ('cp1', 1, 'Insight', 10), ('cp1', 2, 'Target users', 8), ('cp1', 3, 'Relevance', 7),
+    ('cp2', 1, 'Logic', 10), ('cp2', 2, 'Feasibility', 8), ('cp2', 3, 'Deck clarity', 7),
+    ('cp3', 1, 'Functionality', 15), ('cp3', 2, 'Usability', 10), ('cp3', 3, 'Solves the problem', 10);
+  delete from auth.users;
+  update public.nl_event_settings set max_teams = 40, registration_closed_processed_at = null,
+    universities = '{}' where id = 1;
+end;
+$$;
+
+-- Hackathon Day fixtures: p_n registered teams 'T01'.. (three members each,
+-- registered in that order, captain checked in), all checkpoints closed.
+create or replace function pg_temp.nl_day_teams_more(p_from int, p_to int)
+returns void language plpgsql as $$
+declare
+  v_team uuid;
+  v_members uuid[];
+begin
+  for i in p_from..p_to loop
+    v_members := array[
+      pg_temp.nl_participant(format('t%s-a@gmail.com', lpad(i::text, 2, '0'))),
+      pg_temp.nl_participant(format('t%s-b@gmail.com', lpad(i::text, 2, '0'))),
+      pg_temp.nl_participant(format('t%s-c@gmail.com', lpad(i::text, 2, '0')))];
+    v_team := pg_temp.nl_team('T' || lpad(i::text, 2, '0'), v_members[1], v_members[2], v_members[3]);
+    update public.nl_teams set status = 'registered', registered_via = 'commit',
+      registered_at = now() - interval '30 days' + i * interval '1 minute' where id = v_team;
+    insert into public.nl_checkins (user_id, team_id, checked_in_by) values (v_members[1], v_team, v_members[1]);
+  end loop;
+end;
+$$;
+
+create or replace function pg_temp.nl_day_teams(p_n int)
+returns void language sql as $$ select pg_temp.nl_day_teams_more(1, p_n) $$;
+
+create or replace function pg_temp.nl_team_id(p_name text)
+returns uuid language sql security definer as $$ select id from public.nl_teams where name = p_name $$;
+
+-- Close every checkpoint (in the past, in order) so judging can start.
+create or replace function pg_temp.nl_day_over()
+returns void language sql as $$
+  update public.nl_checkpoints set opens_at = now() - interval '9 hours', closes_at = now() - interval '8 hours' where key = 'cp1';
+  update public.nl_checkpoints set opens_at = now() - interval '8 hours', closes_at = now() - interval '7 hours' where key = 'cp2';
+  update public.nl_checkpoints set opens_at = now() - interval '7 hours', closes_at = now() - interval '6 hours' where key = 'cp3';
+$$;
+
+-- A team's version at a given server time (fixtures bypass the RPC to set times).
+create or replace function pg_temp.nl_version(p_team text, p_key text, p_at timestamptz, p_eligible boolean default true)
+returns uuid language plpgsql as $$
+declare
+  v_team uuid := pg_temp.nl_team_id(p_team);
+  v_sub uuid;
+  v_no int;
+  v_ver uuid;
+begin
+  insert into public.nl_submissions (team_id, checkpoint_key) values (v_team, p_key::public.nl_checkpoint_key)
+    on conflict (team_id, checkpoint_key) do nothing;
+  select id into v_sub from public.nl_submissions where team_id = v_team and checkpoint_key = p_key::public.nl_checkpoint_key;
+  select count(*) + 1 into v_no from public.nl_submission_versions where submission_id = v_sub;
+  insert into public.nl_submission_versions (submission_id, version_no, submitted_by, submitted_at, file_path, file_pages, file_size, speed_eligible)
+    select v_sub, v_no, m.user_id, p_at, v_team || '/' || p_key || '/f' || v_no || '.pdf', 6, 1000, p_eligible
+    from public.nl_team_members m where m.team_id = v_team and m.member_role = 'captain'
+    returning id into v_ver;
+  update public.nl_submissions set current_version_id = v_ver where id = v_sub;
+  return v_sub;
+end;
+$$;
+
+-- Five judges on panels 1..5; returns nothing. Judges are judge1..judge5@gmail.com.
+create or replace function pg_temp.nl_five_judges()
+returns void language plpgsql as $$
+declare
+  v_judge uuid;
+begin
+  for p in 1..5 loop
+    v_judge := pg_temp.nl_user(format('judge%s@gmail.com', p));
+    insert into public.nl_staff (user_id, role) values (v_judge, 'judge');
+    update public.nl_judge_panels set judge_id = v_judge where panel_no = p;
+  end loop;
+end;
+$$;
+
+create or replace function pg_temp.nl_judge(p int)
+returns uuid language sql security definer as $$ select id from auth.users where email = format('judge%s@gmail.com', p) $$;

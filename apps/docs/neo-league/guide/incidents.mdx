@@ -1,0 +1,134 @@
+---
+title: 'When something goes wrong'
+description: 'Step-by-step fixes for problems on Hackathon Day'
+updated: '2026-12-23'
+---
+
+Work through the steps in order. **Owner** means that the project owner has to
+do it in Supabase; keep their phone number at hand.
+
+| Problem | Go to |
+|---|---|
+| The programme is running late | [The day runs late](#the-day-runs-late) |
+| Teams need more time for a checkpoint | [Give teams more time](#give-teams-more-time) |
+| A judge is missing | [A judge leaves or does not come](#a-judge-leaves-or-does-not-come) |
+| A team cannot submit | [A team cannot submit](#a-team-cannot-submit) |
+| A score is wrong | [A score is wrong](#a-score-is-wrong) |
+| Internet or the site is down | [Internet or the site is down](#internet-or-the-site-is-down) |
+| The display is wrong or its link leaked | [The hallway display](#the-hallway-display) |
+
+## Give teams more time
+
+Two checkpoints can never be open together, so the **next** checkpoint has to
+move first. Example: CP1 gets 15 more minutes.
+
+1. **Hackathon Day → CP2 → Change times**: set **Opens** to 12:15, write a
+   reason and press **Save times**.
+2. **CP1 → Change times**: set **Closes** to 12:15 and save.
+3. Announce it. Every page shows the new countdown after a reload.
+
+"Two checkpoints would be open at the same time" means that step 1 is missing.
+
+The same steps **reopen** a checkpoint that has already closed. CP2 then stops
+taking submissions until its new opening time; what teams already submitted
+stays. Judges cannot score CP1 until it closes again. Warn the teams: whoever
+submits again loses the earlier score **and** the earlier time, so their Speed
+Points can drop.
+
+This works for the checkpoint that has just closed. Do not reopen an older one:
+CP1 cannot open again while CP3 is running.
+
+For CP3 there is no next checkpoint, so change only its **Closes** time. If CP3
+now ends after about 18:30, read the next section too.
+
+## The day runs late
+
+1. Move the checkpoints, starting with the **last** one: CP3, then CP2, then
+   CP1.
+2. **Leaderboard → Change times**: set the new **Freeze** and **Reveal**, write
+   a reason and press **Save times**. Do this **before 17:30**. Once the board
+   is frozen only the Reveal can move, because moving the Freeze would show the
+   live scores to everyone.
+3. Check the new times at the top of **Leaderboard**. The hallway display follows
+   by itself.
+
+Only the Freeze happens by itself. The Reveal time is just the countdown; an
+admin starts the Reveal, so a delay of a few minutes needs no change.
+
+## A judge leaves or does not come
+
+1. The spare judge must have signed in once. They appear in the list within a
+   minute.
+2. **Hackathon Day → Judges and panels**: choose the spare judge for that panel,
+   write a reason and press **Save**.
+
+**Every score already given stays and counts**, also in checkpoints whose judging
+is closed. The new judge receives the panel's submissions without a score, and
+the panel's next checkpoints. Submissions that already have a score say "Scored
+by the previous judge"; the new judge cannot change them. If such a score is
+wrong, use **Set score**.
+
+The old judge can no longer open the panel's submissions.
+
+**There is no spare judge.** The other four share the work. In **Judging**, find
+the submissions that say **pending**, choose another panel next to each one and
+press **Move**. Do the same after the next checkpoint closes.
+
+If a panel had no judge when a checkpoint closed, the dashboard says so. Put a
+judge on that panel and the submissions appear in their list.
+
+## A team cannot submit
+
+First ask them to **reload the page**. It does not update by itself
+after check-in or when an admin changes the times.
+
+| What the team sees | What to do |
+|---|---|
+| Your team has not checked in yet | One member checks in at the desk |
+| This checkpoint is not open | They are early or late. Only the server's time counts. More time is a decision for all teams, not for one |
+| Your team has used all 3 submissions | Nothing. The last one counts |
+| This file is not a PDF, larger than 20 MB, or needs at least 5 pages | Export the file as PDF again, make it smaller, or add pages (CP2) |
+| The demo link is not reachable | They can still submit, but get no Speed Points for CP3 |
+| Cannot sign in | Give them a [one-time login code](/neo-league/guide/admin#one-time-login-code), or let a teammate submit. Any member can |
+
+Submit from a phone on mobile data if the Wi-Fi is slow. The time that counts
+is when the server receives the submission.
+
+## A score is wrong
+
+**Hackathon Day → Judging** shows the score and who gave it.
+
+- **Judging is still open:** the judge opens the submission and presses **Save
+  changes**.
+- **Judging is closed:** press **Reopen judging**, let the judge correct it,
+  and close it again.
+- **The judge has left:** use **Set score** with a reason. Write down who
+  decided it.
+- **The results are locked:** stop. If the Reveal has not started, the
+  **owner** can [undo the lock](/neo-league/operator-guide#undo-the-final-lock).
+  After the Reveal, the organisers decide first.
+
+## Internet or the site is down
+
+1. Check with a phone on **mobile data**. If the site works there, only the
+   Wi-Fi is the problem: judges, admins and the display switch to a hotspot.
+2. "Live updates: slow mode" is not a failure. The page then updates every 5
+   seconds.
+3. If the site is down for everyone, call the **owner**, who checks the status
+   pages of Vercel and Supabase.
+4. Note the time it started. Nothing that was already submitted or scored is
+   lost.
+5. When it works again, give all teams the lost time back with
+   [Give teams more time](#give-teams-more-time).
+6. If it does not come back: teams email their files to the organisers before
+   the deadline, and judges score on paper with the rubric.
+
+## The hallway display
+
+| Problem | What to do |
+|---|---|
+| "Invalid display link" | Reload the page: a short outage shows the same message. Still there: someone made a new link, so copy it again from **Leaderboard** |
+| The last teams are missing | They are below the edge. Zoom out with Ctrl and −, or scroll |
+| The link was shared publicly | **Leaderboard → Make a new link**, then open the new one on the screen |
+| It does not change after 17:30 | This is the Freeze and is correct |
+| It hangs | Reload the page. The Reveal continues at the same step |

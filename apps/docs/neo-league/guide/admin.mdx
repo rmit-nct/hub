@@ -1,0 +1,213 @@
+---
+title: 'Admins'
+description: 'How to prepare and run Hackathon Day from the Admin Console'
+updated: '2026-12-23'
+---
+
+The Admin Console has five pages in the top menu: **Admin console**,
+**Hackathon Day**, **Leaderboard**, **Exports** and **Check-in**. Most changes
+ask for a reason of at least 3 characters and are kept in the audit log at the
+bottom of **Admin console**.
+
+![A dialog that asks for a reason before CP1 opens](/images/neo-league/admin-reason.png)
+
+## Before the day
+
+### Invite staff
+
+**Admin console → Invite staff.** Enter the email, choose the role, write a
+reason and press **Send invite**.
+
+- The platform does **not** send an email. Tell the person yourself, with the
+  address of the site.
+- The invitation works for that email only. Ask each person which **Gmail**
+  they will use, and invite that one. With another address they must press
+  **Create an account** on the sign-in page first. Google sign-in does not work
+  with RMIT student addresses.
+- It changes from **Pending** to **Claimed** when the person signs in.
+- Someone who already filled in a participant profile cannot become staff with
+  that account. Invite another email.
+- Admins and judges should use **Continue with Google**: nobody can block their
+  account by typing wrong passwords.
+- There is no button to remove staff. The
+  [project owner](/neo-league/operator-guide#remove-a-staff-member) can.
+
+### Put judges on panels
+
+**Hackathon Day → Judges and panels.** There are five panels with one judge
+each. A judge appears in the list only after signing in once.
+
+![Five panels, each with a judge, a reason and a Save button](/images/neo-league/admin-panels.png)
+
+Finish this **before CP1 closes**. You can still replace a judge later: see
+[A judge leaves or does not come](/neo-league/guide/incidents#a-judge-leaves-or-does-not-come).
+
+### Check the rubric
+
+**Hackathon Day → Checkpoints → Rubric.** The points must add up to 25 for CP1,
+25 for CP2 and 35 for CP3. Once a judge has scored a checkpoint, its rubric is
+locked.
+
+### Hallway display
+
+**Leaderboard → Hallway display → Copy link**, and open it full screen on the
+real screen. It needs no sign-in, so do not share it. The screen must not go to
+sleep.
+
+The board does not scroll or shrink by itself. At normal size only about 12 to
+15 teams fit, and the Reveal starts with the **last** place. Zoom the browser
+out (Ctrl and −) until the last team is visible. With close to 40 teams the
+text gets small: have someone at that computer scroll during the Reveal.
+
+### Matching, 5 – 7 April
+
+**Admin console → Matching.** On 5 April at 00:00 the system drafts teams from
+people without a team. Move people if needed, then press **Publish**. Nobody
+sees the draft until you publish it. People accept until 7 April 23:59; a group
+with 3 or more acceptances becomes a registered team.
+
+## Morning checks
+
+1. **Hackathon Day → Checkpoints**: CP1 09:30 – 12:00, CP2 12:00 – 15:30, CP3
+   15:30 – 18:00, all with **Judging open**.
+2. **Leaderboard**: "Freeze 17:30:00 · Reveal 19:40:00 · Results not locked
+   yet".
+3. **At a glance**: every panel has a judge and none says **No judge**. A
+   message about rooms or full registration is normal with 35 teams or more.
+4. The hallway display is on, and [the last team is visible](#hallway-display).
+5. Scan one real QR code from the check-in phone.
+
+![The hallway display with the ranking, the countdown and the latest events](/images/neo-league/display-live.png)
+
+## During the day
+
+Keep **Admin console** open. It and **Hackathon Day** update by themselves
+within about 2 seconds; what you are typing stays. **At a glance** warns you
+when a judge has more than 8 submissions, and when a checkpoint has closed and
+some of its submissions have no judge.
+
+It also warns you about emails. Pass both messages on to the project owner:
+
+- "No email can be sent: the email service key is missing."
+- "3 emails have been waiting since 09:12", after more than 10 minutes.
+
+![Numbers of teams, check-ins and submissions, and the scores done by each judge](/images/neo-league/admin-dashboard.png)
+
+Checkpoints open and close by themselves. Press **Open now** or **Close now**
+only when the schedule has changed.
+
+![CP1 with its status, Close now and the times form](/images/neo-league/admin-checkpoint.png)
+
+### After each checkpoint closes
+
+1. On **Hackathon Day**, **Judging** shows which judge has which team, and who
+   gave each score.
+2. Look for **pending** in the Score column, and call judges who are behind.
+   (**Scored / assigned** under At a glance counts all checkpoints together.)
+3. Look for **Flagged** submissions. If you agree with the judge, press
+   **Revoke Speed**. The points do not pass to the next team.
+4. When every submission has a score, press **Close judging** for that
+   checkpoint.
+
+![The split of CP1 submissions with Move, Revoke Speed and Set score](/images/neo-league/admin-judging.png)
+
+**Set score** replaces the judge's score everywhere. Use it only for a mistake
+the judge can no longer correct. An empty box removes your change.
+
+### One-time login code
+
+For a participant who cannot sign in. **Admin console → One-time login code**:
+enter the email of their account and a reason, and press **Issue a code**.
+Check their student card first, because the code opens their account.
+
+![A one-time code shown after pressing Issue a code](/images/neo-league/admin-code.png)
+
+The code is shown once, works once and lasts 30 minutes. On the sign-in page
+they open **Got a one-time code from an organiser?** and type it. They need an
+account with a finished profile.
+
+### Undo a check-in
+
+**Hackathon Day → Check-in**: find the person and press **Undo**, with a reason.
+The list shows the latest 100. If nobody of the team is left checked in, the
+team can no longer submit; what it already submitted stays.
+
+### Change a team
+
+**Admin console → Teams**, then open the team. You can add or remove members,
+change the captain, withdraw or disqualify the team.
+
+![An open team with its members and status buttons](/images/neo-league/admin-team.png)
+
+<Warning>
+  **Disqualify** can never be undone on the site, and **Withdraw** cannot be
+  undone after 12 April. The team leaves the ranking at once, and **Withdraw**
+  also emails every member. Agree on it with the organisers first.
+</Warning>
+
+## The evening
+
+### 17:30 Freeze
+
+This happens by itself. The hallway display keeps the ranking of 17:30, and
+teams see no scores until the Reveal has finished. Admins still see the live
+board, marked "Live (display frozen)".
+
+![The hallway display with the Leaderboard frozen banner](/images/neo-league/display-frozen.png)
+
+To move the Freeze or the Reveal, open **Leaderboard → Change times**. After the
+Freeze only the Reveal can still move.
+
+![The Freeze and Reveal times with Change times open](/images/neo-league/admin-times.png)
+
+### 19:15 Lock the results
+
+1. Close judging for CP3. All three checkpoints must say **Judging closed**.
+2. On **Leaderboard**, read the ranking with a second organiser: no "pending",
+   and no surprises in the Top 5.
+3. Press **Lock the results** and confirm.
+
+<Warning>
+  After the lock nobody can change a score, Speed Points or a team's place.
+  Only the project owner can undo it. Take the two minutes for step 2.
+</Warning>
+
+The lock is refused while something is unfinished, and the message says what:
+
+![The lock is refused because CP1 submissions have no score](/images/neo-league/admin-lock-refused.png)
+
+| Message | What to do |
+|---|---|
+| Close judging for every checkpoint | Press **Close judging** where it is still open |
+| Submissions without a score: CP3: 2 | Press **Reopen judging** and let the judge score them, or use **Set score**. Then close judging again |
+| CP3 is taking submissions | Close it and finish its judging |
+
+### 19:40 Reveal
+
+1. Check that the hallway display or stage screen shows the display link.
+2. Press **Start the Reveal** when the host is ready. This press **already shows
+   the last-placed team**; it does not ask you to confirm. The Reveal never
+   starts by itself, even when the countdown ends.
+3. Press **Next** for each following team, upwards. The last step shows the
+   Top 5 together. The page says "Step 1 of 26", for example, with 30 teams.
+
+![The Reveal controls: step, number of steps and the Next button](/images/neo-league/admin-reveal.png)
+
+There is no way back to an earlier step, so press **Next** only on the host's
+signal. After the last step every team sees its scores again.
+
+![The display during the Reveal, with the higher places still hidden](/images/neo-league/display-reveal.png)
+
+## Afterwards
+
+- **Exports**: download **Final leaderboard**, **Raw judge scores** and
+  **Check-in list**. The files open in Excel and Google Sheets.
+- **Snapshots** on the same page are copies saved automatically after each
+  checkpoint and at the lock.
+- **18 April**: for each registered team that never came, open it under
+  **Teams** and press **Mark no-show**.
+
+![The Exports page with the six CSV files; the snapshots are below them](/images/neo-league/admin-exports.png)
+
+The files contain names, student IDs and scores. Send them only to people who
+need them, and delete your copies when you are done.

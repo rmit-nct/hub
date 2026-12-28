@@ -1,0 +1,57 @@
+---
+title: 'Attendance — withdrawal and reinstatement (R3, Phase 2 part)'
+description: 'R3 withdrawal and reinstatement'
+updated: '2026-12-18'
+---
+
+Module: `attendance`. Check-in, QR codes, final lists and reminder emails are
+specified before Phase 3/4.
+
+## R3.withdraw.captain — Captain withdraws the team
+status: approved
+
+Given a registered team before 12 Apr 2027 23:59:59 Vietnam time
+When the captain clicks Withdraw and confirms in a dialog
+Then the team becomes `withdrawn`, its slot is freed and the time is stored
+And the captain may give a reason, but does not have to
+When a non-captain tries, or the deadline has passed
+Then it is rejected (NL_NOT_CAPTAIN / NL_WITHDRAW_CLOSED) (D6)
+When an admin withdraws the team (for example when the captain cannot be reached)
+Then a reason is required and written to the audit log
+
+## R3.withdraw.members-can-leave — Members of a withdrawn team are not stuck
+status: approved
+
+Given a withdrawn team before registration closes (4 Apr 2027 23:59:59)
+When a member clicks Leave
+Then they leave the team and may create or join another team, or use Team Finder
+When the captain clicks Leave
+Then the team is dissolved as in R1.team.captain-leaves-dissolves (D7)
+Given registration has closed
+Then nobody can leave a withdrawn team; only admins change members
+
+## R3.withdraw.email-members — Members are emailed when the team withdraws
+status: approved
+
+Given a team that has just been withdrawn, by its captain or by an admin
+Then every member gets an email saying the team was withdrawn, by whom and when
+And the email is sent once, even if the request is retried
+Ships with the `notifications` module in Phase 3 (D6, D34)
+
+## R3.withdraw.notice — Deterrent notice is shown
+status: approved
+
+Given a registered team's members open their team page
+Then they see that teams which do not attend without withdrawing may face consequences in future club events
+And no automatic penalty is applied by the system
+
+## R3.reinstate.admin — Admin can reinstate until 12 April
+status: approved
+
+Given a withdrawn team that still has 3–4 members and fewer than 40 registered teams
+When an admin reinstates it before 12 Apr 2027 23:59:59 Vietnam time with a reason (D13)
+Then the team becomes `registered` again and the change is in the audit log
+When no slot is free or the date has passed
+Then reinstatement is rejected (NL_REGISTRATION_FULL / NL_REINSTATE_CLOSED)
+When the team has fewer than 3 members
+Then reinstatement is rejected (NL_TEAM_TOO_SMALL)

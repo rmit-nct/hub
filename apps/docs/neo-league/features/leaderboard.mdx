@@ -1,0 +1,98 @@
+---
+title: 'Leaderboard — basic board and own scores (R7, Phase 2 part)'
+description: 'Admin live board, team own-score view and the basic Hallway Display'
+updated: '2026-12-19'
+---
+
+Module: `leaderboard`. Freeze, Reveal, movement arrows, the event feed,
+countdown and Realtime are specified in Phase 3.
+
+## R7.board.admin — Admins see the live board
+status: approved
+
+Given an admin opens the leaderboard page
+Then they see every ranked team with rank, CP1, CP2, CP3 judge scores (or pending), Speed Points per checkpoint with rank 1st–5th, revocation markers, total and a "Top 5 – Advancing" line
+And the page refreshes by itself at least every 5 seconds
+
+## R7.board.own-scores — Teams see their own scores
+status: approved
+
+Given a member of a ranked team
+When they open the Scores page
+Then they see their Speed Points per checkpoint, each checkpoint's judge score once the judge has scored (D20), their total and their current rank
+And they never see sub-criteria, flags, the judge's name or other teams' details beyond the public board
+
+## R7.board.display — Basic Hallway Display on a secret URL
+status: approved
+
+Given the display URL with its secret token
+When it is opened on a screen without signing in
+Then it shows the ranking (rank, team, total, Speed Points per checkpoint, Top 5 line) full-screen and refreshes every 5 seconds
+And it shows no personal data and offers no way to change anything
+When the token is wrong, or an admin has rotated it
+Then the page shows nothing but "Invalid display link"
+
+## R7.board.freeze — Scoreboard Freeze at 17:30
+status: approved
+
+Given the freeze time in the settings (default 17 Apr 2027 17:30 Vietnam time, D27)
+When the server clock reaches it
+Then the hallway display keeps showing the ranking as it was at that moment, with a "Leaderboard frozen" banner, while scoring goes on
+And teams see neither their own scores nor their rank from the Freeze until the Reveal has finished: their Scores page says "Scores are hidden until the Reveal" (this pauses R7.board.own-scores; changed with the owner on 2026-12-20)
+And once the Reveal has finished, every team sees its scores and rank again
+And admins always see the live board, marked "Live (display frozen)"
+
+## R7.board.reveal — Reveal from last place to the Top 5
+status: approved
+
+Given the Final Lock is set (R8.control.final-lock)
+When an admin starts the Reveal and presses Next (D28)
+Then the display uncovers one team per step from the last rank upwards, and the last step shows the Top 5 together
+And every screen on the display link, and a reloaded one, shows the same step
+When the Final Lock is not set
+Then the Reveal cannot start (NL_NOT_LOCKED)
+
+## R7.board.change-times — Admin changes the Freeze and Reveal times
+status: approved
+
+Given an admin on the Leaderboard page, before the Freeze
+When they save new Freeze and Reveal times (Vietnam time) with a reason
+Then the display, the teams' pages and the countdown follow the new times, and the change is audited
+When the display is already frozen
+Then only the Reveal time can change, and a new Freeze time is refused (NL_FREEZE_STARTED), because moving it would show the live scores
+And the Reveal time can still change after the Final Lock, until the Reveal has started (NL_REVEAL_STARTED)
+When a new time is in the past, or the Reveal is not after the Freeze
+Then it is refused (NL_INVALID_FIELD)
+And an admin still starts the Reveal by hand; its time only drives the countdown
+
+## R7.board.movement — Movement arrows
+status: approved
+
+Given the live board or the display (before the Freeze)
+When a team's rank changes
+Then its row shows an up or down arrow with the number of places for the next minute
+And a new team in the ranking shows "new"
+
+## R7.board.feed — Live event feed
+status: approved
+
+Given the display or the admin board
+When a team submits, a checkpoint opens or closes, a score is published, or Speed Points are revoked
+Then a feed line appears within seconds with the time and the team name, newest first, at most 8 lines
+And the feed never shows personal data or individual judge scores, and stops with the Freeze on the display
+
+## R7.board.countdown — Countdown on the display
+status: approved
+
+Given Hackathon Day
+Then the display shows the open checkpoint and the time left, or the next opening, from server time (as R4.control.status-banner)
+And after the last checkpoint it counts down to the Reveal time
+
+## R7.board.realtime — Live updates with a fallback
+status: approved
+
+Given the display, the admin board, a team's Scores page or a judge's queue
+When something they show changes
+Then the page updates within about 2 seconds (D35) without reloading
+When the live connection is blocked or drops
+Then the page reloads its data every 5 seconds, says "Live updates: slow mode", and reconnects when it can

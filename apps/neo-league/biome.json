@@ -6,5 +6,58 @@
     "domains": {
       "next": "recommended"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/modules/**",
+        "src/shared/**",
+        "src/app/(auth)/**",
+        "src/app/(participant)/**",
+        "src/app/judge/**",
+        "src/app/admin/**",
+        "src/app/display/**",
+        "src/app/api/**",
+        "scripts/**"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "error"
+          },
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": {
+                    "importNames": ["useEffect", "useLayoutEffect"],
+                    "message": "useEffect/useLayoutEffect are banned in NEO League platform code. Derive state during render, use a Server Component, or an event handler. See apps/neo-league/AGENTS.md."
+                  }
+                }
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Date": "Read time through src/shared/clock so deadlines use server time in Asia/Ho_Chi_Minh and tests can fake the clock."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/shared/clock/**", "scripts/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": "off"
+          }
+        }
+      }
+    }
+  ]
 }
