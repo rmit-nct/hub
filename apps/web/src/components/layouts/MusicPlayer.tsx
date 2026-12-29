@@ -30,8 +30,8 @@ const ARM_REST = 8;
 const ARM_START = 24;
 const ARM_END = 42;
 
-// Songs are mastered loud and autoplay, so the top of the slider is half of full
-// output and the default (mid) is a quarter.
+// Songs are mastered loud and start by themselves, so the top of the slider is
+// half of full output and the default (mid) is a quarter.
 const MAX_OUTPUT = 0.5;
 
 const iconButton =
@@ -95,8 +95,8 @@ export default function MusicPlayer() {
       // Read the volume off the howl: it may have changed since this closure.
       onend: () => playTrack(wrapped + 1, howl.volume()),
       onloaderror: () => setStatus('error'),
-      // Browsers block sound before the first interaction, so autoplay waits
-      // for it. The visitor may have pressed play themselves by then.
+      // The browser can still refuse, e.g. when the first key was Escape. Wait
+      // for the next interaction, unless the visitor pressed play by then.
       onplayerror: () => {
         setStatus('paused');
         howl.once('unlock', () => {
@@ -108,11 +108,29 @@ export default function MusicPlayer() {
     howl.play();
   };
 
-  // Autoplay once, on mount.
+  // Start on the first click or key press. Browsers block sound before that, and
+  // creating the Howl earlier downloads megabytes the visitor may never hear.
   // biome-ignore lint/correctness/useExhaustiveDependencies: playTrack changes every render
   useEffect(() => {
-    playTrack(0);
+    const stopWaiting = () => {
+      document.removeEventListener('click', start);
+      document.removeEventListener('keydown', start);
+    };
+    const start = () => {
+      stopWaiting();
+      playTrack(0);
+    };
+
+    // Already interacted, e.g. arrived here from another page of the app.
+    if (navigator.userActivation?.hasBeenActive) {
+      start();
+    } else {
+      document.addEventListener('click', start);
+      document.addEventListener('keydown', start);
+    }
+
     return () => {
+      stopWaiting();
       howlRef.current?.unload();
       setNowPlaying(null);
     };

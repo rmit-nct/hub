@@ -50,6 +50,27 @@ beforeEach(() => {
   click('open');
 });
 
+it('should download nothing until the first interaction, then start once', () => {
+  cleanup();
+  howls.length = 0;
+  render(<MusicPlayer />);
+  expect(howls).toHaveLength(0);
+  fireEvent.keyDown(document.body, { key: 'Tab' });
+  expect(howls).toHaveLength(1);
+  expect(howls[0].play).toHaveBeenCalledTimes(1);
+  fireEvent.click(document.body);
+  expect(howls).toHaveLength(1);
+});
+
+it('should not start after leaving the page without interacting', () => {
+  cleanup();
+  howls.length = 0;
+  render(<MusicPlayer />);
+  cleanup();
+  fireEvent.click(document.body);
+  expect(howls).toHaveLength(0);
+});
+
 it('should autoplay at a quarter of full output, then pause and resume one song', () => {
   expect(howls).toHaveLength(1);
   expect(howls[0].options.volume).toBe(0.25);
@@ -62,7 +83,7 @@ it('should autoplay at a quarter of full output, then pause and resume one song'
   expect(howls[0].play).toHaveBeenCalledTimes(2);
 });
 
-it('should start on the first interaction when autoplay is blocked', () => {
+it('should start on the next interaction when playback is blocked', () => {
   act(() => howls[0].options.onplayerror());
   expect(screen.getByRole('button', { name: 'play' })).toBeTruthy();
   const [event, unlock] = howls[0].once.mock.calls[0];
